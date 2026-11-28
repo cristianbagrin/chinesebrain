@@ -218,7 +218,7 @@ function setView(v,first){
 function dots(){
   const seen=lsGet('seen-review')||'';
   document.getElementById('dot-essays').hidden=!(ES.lastReview&&ES.lastReview>seen&&VIEW!=='essays');
-  document.getElementById('dot-today').hidden=!(typeof testOpen==='function'&&testOpen()&&!steps().every(s=>s.a.answer)&&VIEW!=='today');
+  document.getElementById('dot-today').hidden=!(typeof testOpen==='function'&&testOpen()&&!steps().every(fin)&&VIEW!=='today');
 }
 TABS.addEventListener('click',e=>{const b=e.target.closest('[role="tab"]');if(b&&b.id.slice(4)!==VIEW){sfx('tap');setView(b.id.slice(4));}});
 TABS.addEventListener('keydown',e=>{

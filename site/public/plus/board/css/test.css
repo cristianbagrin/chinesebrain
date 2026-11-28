@@ -101,6 +101,19 @@
 .q-choices.done li{font-size:var(--fs-zh);line-height:var(--lh-zh);color:var(--ink-3);padding-left:var(--s2);border-left:2px solid transparent}
 .q-choices.done li.right{color:var(--ink);border-left-color:var(--green-deep, #2e7d4f)}
 .q-choices.done li.wrong{text-decoration:line-through;border-left-color:var(--red, #c0392b)}
+
+/* a leak's lesson, before its drill items: the rule, why English pulls the other way, his own misses put right */
+.q-rule{font-size:var(--fs-m);line-height:var(--lh);color:var(--ink);text-wrap:pretty;overflow-wrap:anywhere}
+.q-rule .zh,.q-pull .zh{font-size:1.14em;line-height:var(--lh-zh)}
+.q-pull{font-size:var(--fs-s);line-height:var(--lh);color:var(--ink-2);text-wrap:pretty;overflow-wrap:anywhere}
+/* each pair: his miss struck through, the right one under it (one reading order at every width) */
+.q-pairs{list-style:none;margin:0;padding:0;display:grid;gap:var(--s3)}
+.q-pairs li{display:grid;font-family:var(--zh);font-size:var(--fs-zh);line-height:var(--lh-zh);overflow-wrap:anywhere}
+.q-pairs s{color:var(--ink-3);text-decoration:line-through 1.5px var(--red-soft)}
+.q-pairs span{color:var(--ink)}
+.q-pairs span::before{content:"→";margin-right:var(--s3);color:var(--ink-4);font-family:var(--ui)}
+/* a lesson read: done, nothing graded */
+.qp.l{background:var(--ink-4)}
 /* answers to his Todoist questions, above the test */
 .answers{display:grid;gap:var(--s2);margin-bottom:var(--s4)}
 .ans{position:relative;padding:var(--s3) var(--s5) var(--s3) var(--s4);border-radius:var(--r);background:var(--wash)}

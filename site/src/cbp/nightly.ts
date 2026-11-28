@@ -26,6 +26,8 @@ const FIRST_SINCE = Date.parse('2026-11-19T07:33:00Z');
 type Stmt = { bind(...v: unknown[]): Stmt; first<T>(): Promise<T | null>; all<T>(): Promise<{ results: T[] }>; run(): Promise<unknown> };
 export type Env = {
   CBP: { prepare(sql: string): Stmt; batch(s: Stmt[]): Promise<unknown[]> };
+  /** the release switches (production's flags table, staging too) */
+  FLAGS?: { prepare(sql: string): Stmt };
   FILES: { put(k: string, v: ArrayBuffer | string, o?: { httpMetadata?: { contentType?: string } }): Promise<unknown>; get(k: string): Promise<{ body: ReadableStream } | null>; list(o: { prefix: string; cursor?: string; limit?: number }): Promise<{ objects: { key: string; uploaded: Date }[]; truncated: boolean; cursor?: string }>; delete(k: string | string[]): Promise<unknown> };
   AI?: { run(model: string, input: Record<string, unknown>): Promise<{ image?: string }> };
   AZURE_SPEECH_KEY?: string;
@@ -220,11 +222,17 @@ ${rows}
 ${short ? 'This is a comeback test after days he missed: one item per retest in the plan, nothing else (no listening drill, no TOCFL item). Keep each ask simple.\n\n' : `One item per numbered plan line, no more, no fewer. A READ line is a reading item, never a situation he answers by speaking. How to write the LISTEN and TOCFL lines:
 - A listening drill (kind "listen"). hear: a 2–3 line exchange between two people, each line on its own line starting with the speaker's voice letter and a colon ("f: …", "m: …", "g: …"; two different voices), everyday Taiwan speech at his level, built around one of the plan's words where it fits (target: that word, else "listening"). ask: an English question about what was said, which he answers in Chinese. Each drill has one echo trap and one paraphrase: the ask states or offers something that repeats a word he heard but is wrong, and the right answer is said in the exchange in other words than the ask uses (他說不行 in the exchange, "did he agree?" in the ask). check: what shows he understood; an answer that just repeats the echoed word is a fail. Never hint at the trap in the ask (no "careful", no second question pointing at it).
 - A TOCFL Band B item (kind "tocfl"; his TOCFL is ${E.TOCFL_DATE}), in the exam's format: single choice, four options in Traditional characters, a question in Chinese as the exam asks it. Mix the types: a cloze (read: a short paragraph, 60–120 characters, with one blank written （　）; ask: 請選出最適合的詞), reading comprehension (read: a notice, message, ad or short article of 60–150 characters; ask: a question about it), listening (hear: a dialogue in the voice-letter format above, or one speaker's short passage; ask: the question; the choices are shown on screen). Write your own; never copy a real exam's question. The three wrong choices always include a near-word (a word like the right one in characters or meaning that is wrong here: 經過/經驗, 本來/原來) and an echo (repeats a word from the passage but says something it doesn't). Fields: choices (the four), key (the right one's index 0–3, varied), target (one of the plan's words when the item tests it, else "TOCFL reading" or "TOCFL listening"), model (the right choice), check (why it's right and what each trap is), explain (one short English line he sees after answering), label, kind.
-`}Mix the targets so he has to choose: where two targets (or a target and a word he knows) compete for the same slot (又 / 再, 經過 / 路過, 過 / 了), put them in different situations next to each other, each one's situation making only one of them right. Vary the situations: a message someone sends him, a question a local asks, something he's standing in front of. One item per target, as far as they fit; keep at least one word-order item.
+`}${/kind (lesson|drill) /.test(plan) ? `How to write the LESSON and DRILL lines (a leak he keeps failing: taught today, then drilled on spaced days until it holds):
+- The lesson (kind "lesson") is the first item. He reads it, presses Next, and its drill items follow. Fields: label (two to four words, like "How long goes after"), kind, target (the leak's name exactly), rule, pull, pairs. No ask, model or check. It reads in under a minute.
+  - rule: the rule in one or two short plain-English sentences (30 words at most), the way a friend would put it, with one tiny Chinese example inside. He has no grammar background: no terms beyond "verb" (never complement, aspect, particle, clause, object, modal, separable); show it with the words instead.
+  - pull: one short sentence on why English pulls him the other way, quoting the English he thinks in.
+  - pairs: 3–4 of his own misses from the plan line, as [wrong, right], each cut down to the few words around where they differ (both sides the same span). Only from that list; never invent or improve the wrong side.
+- A drill item (kind "drill", target the leak's name exactly) is a SAY item like the others (label, ask, model, check): a one-line everyday situation where only this structure answers naturally, each one different from the others in the way its plan line says. One clear situation per ask, every detail in it pointing at the same answer. The model uses the structure exactly as the lesson teaches it (never a way around it, like 一個小時都沒睡 for a length). The line marked OPEN gets "open": true. check: what a clean answer shows; an answer that avoids the structure is none.
+` : ''}Mix the targets so he has to choose: where two targets (or a target and a word he knows) compete for the same slot (又 / 再, 經過 / 路過, 過 / 了), put them in different situations next to each other, each one's situation making only one of them right. Vary the situations: a message someone sends him, a question a local asks, something he's standing in front of. One item per target, as far as they fit; keep at least one word-order item.
 
 Each item is a JSON object:
 - label: a short situation name he sees (never the target)
-- kind: new, old, leak or burst, as the plan says (a learning word is old; the word that holds is old), or listen / tocfl as above
+- kind: new, old, leak, burst, drill or lesson, as the plan says (a learning word is old; the word that holds is old), or listen / tocfl as above
 - target: the word, or the tracked item's name exactly as the plan writes it
 - ask: the situation, in English, never naming the target, a synonym of it, or the sentence he has to say
 - hear (optional): a line a local says, in Traditional characters, which the page speaks before he answers; it may hold the target. With it, voice: "m" for an 阿伯, "g" for an 阿嬤 or a young woman, "f" for an 阿姨
@@ -293,15 +301,26 @@ export async function media(env: Env, doc: { items?: Record<string, unknown>[] }
   }
 }
 
-/** Write the next test, check it the way words.py send did (twice at most), voice it. */
-export async function writeTest(env: Env, files: E.Files, today: string, said: string[], o: { refresh?: { id: string; missed: number }; force?: boolean } = {}) {
+/** The plus.drill switch, for the CBP owner (the account with plus.write, as ownerBrain in worker.js) or everyone. */
+export async function drillOn(env: Env) {
+  if (!env.FLAGS) return false;
+  const r = await env.FLAGS.prepare("SELECT 1 AS on1 FROM flags WHERE flag = 'plus.drill' AND (who = '*' OR who = (SELECT who FROM flags WHERE flag = 'plus.write' AND who != '*' ORDER BY at, who LIMIT 1)) LIMIT 1").first<{ on1: number }>();
+  return !!r;
+}
+
+/** Write the next test, check it the way words.py send did (twice at most), voice it. drill: the plus.drill switch
+ *  (read when not given; try-test forces it with ?drill=1). */
+export async function writeTest(env: Env, files: E.Files, today: string, said: string[], o: { refresh?: { id: string; missed: number }; force?: boolean; drill?: boolean } = {}) {
   const short = (o.refresh?.missed ?? 0) >= E.COMEBACK_AFTER;
-  const slots = E.planItems(files, today, { short });
-  const plan = E.planText(files, today, slots, { short });
+  const drill = o.drill ?? (await drillOn(env).catch(() => false));
+  const slots = E.planItems(files, today, { short, drill });
+  const plan = E.planText(files, today, slots, { short, drill });
   let problems: string[] = [];
   for (let tries = 0; tries < 2; tries++) {
     const out = json((await ai.text(env, await modelFor(env, 'test-model'), testPrompt(files, today, plan, problems), { effort: 'medium', maxTokens: 24000, job: 'daily test' })).text);
     const doc: { items: Record<string, unknown>[]; id?: string; missed?: number } = { items: Array.isArray(out.items) ? out.items : [] };
+    // a lesson's pairs and a drill's open item are set right by code, not asked again
+    said.push(...E.drillRepair(files, doc));
     problems = E.testProblems(files, doc, !!o.refresh || !!o.force);
     // the plan left out or bent: refused once; on the last try a test still goes out, with what it missed reported
     const missed = E.planProblems(slots, doc);
@@ -368,7 +387,7 @@ export async function nightly(env: Env, brain: Brain | null, o: { day?: string; 
       try {
         const g = await gradeOne(env, item, a);
         Object.assign(a, g);
-        said.push(E.logRows(files, [{ date: String(a.at || test.done || day).slice(0, 10), target: String(item.target), kind: String(item.kind), result: g.result, note: `${a.answer}` + (g.natural && g.natural !== a.answer ? ` → ${g.natural}` : '') }]));
+        said.push(E.logRows(files, [{ date: String(a.at || test.done || day).slice(0, 10), target: String(item.target), kind: String(item.kind), result: g.result, note: (item.kind === 'drill' && item.open ? 'open: ' : '') + `${a.answer}` + (g.natural && g.natural !== a.answer ? ` → ${g.natural}` : '') }]));
       } catch (e) {
         said.push(`! couldn't grade ${item.target}: ${(e as Error).message}`);
       }
