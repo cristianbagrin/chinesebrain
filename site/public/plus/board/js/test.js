@@ -46,38 +46,92 @@ async function sampler(){
   try{SAMPLE=await window.claude?.use?.('sample')||null;}catch(e){SAMPLE=null;}
   return SAMPLE;
 }
+// The grading prompt, picked on a gold set of 30 of his real answers (Dec 2: docs/improve-plan.md, lane B). The 10 pm
+// job grades the answers the page couldn't with the same words (nightly.ts gradeOne): change both together.
+// A second try is graded against its own situation only: the first item's model, check and line heard don't apply.
 function gradePrompt(s){
-  const it=s.it, a=s.a;
-  return `You grade one answer in Chris's Taiwan Mandarin speaking test. He is high A2 and answers by voice through speech-to-text.
+  const it=s.it, a=s.a, r=s.retry, ask=(r?a.ask:it.ask)||'';
+  const english=/english/i.test(ask), listen=!r&&it.kind==='listen', hear=!r&&it.hear, read=!r&&it.read;
+  const tgt=listen?`understanding the exchange he heard (it is built around ${it.target}, which he doesn't have to say)`:it.target;
+  return `You grade one answer in Chris's Taiwanese Chinese test. He is high A2, lives in Taipei, and answers by voice through speech-to-text.
 Reply with only this JSON: {"result": "pass" | "partial" | "fail" | "none", "natural": string, "why": string, "followup": string}
 
-Grade the target only: ${it.target}
-What the answer must show: ${it.check}
-A model answer: ${it.model}
-
-- Ignore the characters the transcriber picked (在/再, 的/得, 他/她) and punctuation; grade words, word order and completeness.
-- A slip that turns what he clearly meant into other characters: grade what he meant, and start why with "Likely meant …". Read the answer aloud in your head: sound-alikes can hide the target itself (回答 huídá for 會打 huì dǎ hides 打赤腳 in 您也回答赤腳走嗎).
-- pass: the target is used correctly and every part of the ask is answered.
-- partial: the target is right but part of the ask is missing, or the target is only half right.
-- fail: the target is wrong, or missing where the situation required it (a dropped half, a question instead of the statement asked for, English in its place).
-- none: no evidence either way: a synonym or paraphrase in place of the target, or a use where he couldn't have gone wrong.${it.kind==='listen'?`
-- This is a listening drill: grade whether his answer shows he understood the exchange (what was really said, often in other words than the question uses). An answer that goes by a word he heard but gets the meaning wrong (the echo trap) is a fail; Chinese that is clumsy but shows he understood is a pass.`:it.hear?`
-- This is a listening item: pass means his reply shows he understood "${it.target}" in the line he heard. Repeating the word back from that line without showing what it means is none, not partial.`:''}${it.read?`
-- This is a reading item: pass means his reply shows he understood "${it.target}" in the line he read; an answer that skips it or gets it wrong is a fail, not none.`:''}
-
-The three text fields:
-- natural: ${/english/i.test((s.retry?s.a.ask:it.ask)||'')?'the situation asks for English, so natural is a good plain-English version of what the line says. English only, not Chinese.':'how a Taiwanese friend would say what he meant, in one short line: Traditional characters, Taiwan usage, Chinese punctuation (，。？！ never , . ? !). Keep his tone: casual stays casual, polite stays polite. Use words people really say every day and keep to his level; a new word only where it is clearly the natural choice.'}
-- why: one or two short, friendly, plain-English lines about the target: what to change and the frame to use (兩碗 + noun), never a grammar rule, never blaming. Say the point straight; no label or title before it. Empty for a clean pass.
-- followup: ${s.retry?'always ""':'only when result is none: a new everyday situation in English where the target is the only natural answer, never naming the target or a synonym of it. Otherwise ""'}.
-
-The situation: ${s.retry?s.a.ask:it.ask||''}${it.overlay&&!s.retry?`
-The text in front of him (real text, the part to read): ${overlayText(it)}`:''}${it.img&&!s.retry?`
-${s.photo?'The attached photo is exactly what he is looking at: grade anything he describes against it.':'He is looking at a photo: '+(it.alt||'')}`:''}${it.hear?`
-The line he heard: ${it.hear}`:''}${it.read&&!s.retry?`
-The line he read: ${it.read}`:''}
+The target: ${tgt}
+The situation he answered: ${ask}${hear?`
+The line he heard: ${it.hear}`:''}${read?`
+The line he read: ${it.read}`:''}${it.overlay&&!r?`
+The text in front of him (real text, the part to read): ${overlayText(it)}`:''}${it.img&&!r?`
+${s.photo?'The attached photo is exactly what he is looking at: grade anything he describes against it.':'He is looking at a photo: '+(it.alt||'')}`:''}
+${r?'This is a second try in a new situation: grade it against this situation only.':`What a clean answer shows: ${it.check}
+A model answer: ${it.model}`}
 His answer: ${a.answer}
 
-Before you reply, check: natural is in the language the situation asks for; Chinese text has only Chinese punctuation; why is short, kind and starts with the point. Reply with the JSON only.`;
+The result is about the target, nothing else:
+- pass: the target is right and he did what the situation asked.
+- partial: he has the target but not all of it: right in one half and missing in the other, the right word in a slightly wrong spot (卻 before the subject), a part the situation explicitly asks for (a second question, "then…", both halves) missing.
+- fail: the target itself is wrong every time he uses it (wrong word order, wrong meaning, broken into pieces), or he didn't do what was asked: a question where a statement was asked, English where Chinese was asked.
+- Another correct way to use the target (份 for a portion where the check expects 碗) is not a miss.
+- none: no evidence either way: he said it another way (a synonym or paraphrase, even a natural one), or used it where he couldn't go wrong. This holds even if the check above calls a synonym a fail.
+- Details outside the target never lower the result: 你 for 您, a different but fine word for a side detail, a setup detail he left out, a small slip elsewhere. Those go in why, if they matter.${listen?`
+- A listening drill: what counts is whether he understood what was really said (often in other words than the question uses). Going by an echoed word but getting the meaning wrong is a fail. Clumsy Chinese that shows he understood is a pass, whatever words he picks; a side detail misheard while the main points are right is a partial; an answer in English that shows he understood is a partial.`:hear?`
+- He heard the line: pass means his reply shows he understood "${it.target}" in it. Repeating the word back without showing what it means is none.`:''}${read?`
+- A reading item: pass means his English shows he understood "${it.target}" in the line; getting it wrong is a fail.`:''}
+- Speech-to-text picks characters by sound: grade what he said, not the characters (在/再, 的/得, 他/她, 八哥 for 八個, 包包 for 寶寶, 不一件 for 不建議). Read it aloud in your head (回答 huídá can hide 會打 huì dǎ); when a slip hides what he meant, grade what he meant and start why with "Likely meant …".
+- No real attempt (he says he can't see or hear it, or answers something else entirely): none.
+
+natural: ${english?'the situation asks for English, so a plain-English version of what the line says. English only.':`his own sentence, fixed. Start from his words and change only what is wrong or clearly unnatural in Taiwan; keep his order, his words and his tone where they work (想到就運動 stays; casual stays casual). Never keep a mistake, never change what he meant or who does what, never add a sentence, reason or detail he didn't say (fixing a number he got wrong is fine). 你 to friends, coworkers and anyone his age; 您 only to elders and in service. Taiwan usage (禮拜, 台, 計畫, 傳訊息, 很 + adjective). Use words from his answer, the situation or the model, or plain everyday words; never a rarer word he didn't reach for. One or two short sentences, Traditional characters, Chinese punctuation (，。？！), never , . ? !
+If he made no real attempt, natural is the model answer.`}
+why: at most two short plain-English sentences (about 30 words), friendly, never blaming. Say the one thing to fix first, with the frame to use (要先 + verb, 兩碗 + noun); then, if there is room, one more slip that matters: above all one of his known leaks (English word order: who you do it with and when go before the verb, how long goes after it; 先/跟 after 要/會/想; measure words for dishes; 又 vs 再; dropping half the ask). No grammar terms, no label before the point. Empty for a clean pass with nothing worth saying.
+followup: ${r?'always ""':`only when result is none: a new everyday situation in English where the target is the only natural answer, never naming the target or a synonym of it.${read?` The target is read here, not said: the followup holds a new short written line in characters with the target in it (a sign, a message), then "Tell me in English what it says".`:''} Otherwise ""`}.
+
+Examples of the calls (other items, not this one):
+- Target 心意. Situation: tell her it's only a small token and ask her to please take it. He: 這只是小心意 → partial (心意 right, the asking half missing). natural: 阿姨，這只是一點小心意，請您收下。 why: 心意 is right. Then ask her to take it: 請您收下.
+- Target 關節. Situation: tell 伯母 which part of 阿嬤 hurts and when. He: 您的膝蓋哪裡會痛啊？ → fail (a question where he had to tell). why: Tell her, don't ask: 阿嬤膝蓋的關節早上會痛.
+- Target 受傷. Situation: say she hurt her leg dancing last night. He: 她昨天晚上把她的腿弄傷了。 → none (弄傷 is a fine way to say it, so no evidence on 受傷). natural: 她昨天晚上把腿弄傷了。 why: 弄傷 works. With 受傷 it's 腿受傷了.
+- Target 效果. Situation: ask 阿嬤 whether she has seen any difference from the walking. He: 膝蓋還是會痛，但是你有看到什麼效果嗎？ → pass (效果 right; 你 for 您 is a side note). why: To 阿嬤, say 您.
+
+Reply with the JSON only.`;
+}
+// the answer's JSON: the last {...} that reads as one (a model that corrects itself writes two)
+function QZ_json(t){
+  const m=String(t||'').match(/\{[^{}]*\}/g)||[];
+  for(let i=m.length-1;i>=0;i--){try{const o=JSON.parse(m[i]);if(o&&o.result)return o;}catch(e){}}
+  return null;
+}
+// Chinese punctuation in a Chinese line, by code: , ? ! ; : and a sentence-ending . become ， ？ ！ ； ： 。
+function QZ_punct(t){
+  t=String(t||'');
+  if(!QZ_zh(t)) return t;
+  return t.replace(/\s*,\s*/g,'，').replace(/\s*\?\s*/g,'？').replace(/\s*!\s*/g,'！').replace(/\s*;\s*/g,'；').replace(/([㐀-鿿])\s*:\s*/g,'$1：').replace(/\.(?=\s|$|[㐀-鿿])\s*/g,'。');
+}
+// the words he knows (K and L, the card kit) and the site's lexicon, to catch a fix that hands him a word he never
+// learned (想多練一點模擬考): the lexicon is the one the pinyin uses, kept offline by sw.js
+let QZ_kl=null;
+function QZ_known(){
+  return QZ_kl||(QZ_kl=Promise.all([
+    (typeof CD!=='undefined'&&CD.kit)?CD.kit:DBH.doc('board/cardkit').get().then(s=>s.exists?s.data():null),
+    fetch('/plus/pinyin.txt?v=1').then(r=>r.ok?r.text():''),
+  ]).then(([kit,lex])=>{
+    const words=new Set((String(kit&&kit.known||'')+' '+String(kit&&kit.learning||'')).split(/\s+/).filter(Boolean)), L=new Map();
+    for(const l of lex.split('\n')){const p=l.split('\t');if(p.length>=3&&[...p[0]].length>1)L.set(p[0],+p[2]||0);}
+    if(!words.size||!L.size) throw new Error('no word list');
+    return {words,lex:L,chars:new Set([...words].flatMap(w=>[...w]))};
+  }).catch(e=>{QZ_kl=null;throw e;}));
+}
+// a line split into words, the most likely split by how common each word is (as pinyin.ts segment)
+function QZ_words(L,t){
+  return (String(t||'').match(/[㐀-鿿]+/g)||[]).flatMap(run=>{
+    const c=[...run], n=c.length, best=new Array(n+1).fill(-Infinity), back=new Array(n+1).fill(0); best[0]=0;
+    for(let i=0;i<n;i++){if(best[i]===-Infinity)continue;for(let k=1;k<=8&&i+k<=n;k++){const w=c.slice(i,i+k).join('');if(k>1&&!L.has(w))continue;const z=k>1?L.get(w):0,v=best[i]+(k>1?(z>0?z/10-9:-8.6):-10);if(v>best[i+k]){best[i+k]=v;back[i+k]=i;}}}
+    const out=[]; for(let j=n;j>0;j=back[j]) out.push(c.slice(back[j],j).join('')); return out.reverse();
+  });
+}
+// the words of a fix he doesn't know and didn't meet in this item: not K or L, and holding a character none of his
+// K or L words has (the list misses everyday words like 同事, not their characters; as engine.ts modelNewWords)
+async function QZ_new(s,nat){
+  if(!QZ_zh(nat)) return [];
+  const k=await QZ_known(), it=s.it, seen=[it.target,s.a.answer,s.a.ask,it.ask,it.hear,it.read,it.model,it.check,overlayText(it)].join(' ');
+  return [...new Set(QZ_words(k.lex,nat).filter(w=>[...w].length>1&&k.lex.has(w)&&!k.words.has(w)&&!seen.includes(w)&&[...w].some(c=>!k.chars.has(c))))];
 }
 async function grade(s){
   const sm=await sampler();
@@ -87,10 +141,17 @@ async function grade(s){
     const opts={modelTier:'default',model:`claude-${LAB.get('grade-model')||'sonnet'}-5-5`}; // Settings › AI › Tests graded by
     // a photo item: Claude sees the same photo, where this view can send images
     if(s.it.img&&!s.retry){try{const lim=await sm.limits();if(lim&&lim.images){const r=await fetch(s.it.img);if(r.ok){opts.images=[await r.blob()];s.photo=true;}}}catch(e){}}
-    const out=await sm.json(gradePrompt(s),opts);
+    const p=gradePrompt(s);
+    let out=QZ_json((await sm(p,opts)).text);
+    // a fix may only use words he knows (K or L), his own, or the item's: else asked once more
+    const extra=out?await QZ_new(s,out.natural).catch(()=>[]):[];
+    if(extra.length){
+      const again=QZ_json((await sm([{role:'user',content:p},{role:'assistant',content:JSON.stringify(out)},{role:'user',content:`Your natural uses ${extra.join(', ')}, which he hasn't learned. Write it again with his own words or words he already knows; keep the result. The JSON only.`}],opts).catch(()=>({text:''}))).text);
+      if(again&&again.natural&&(await QZ_new(s,again.natural).catch(()=>extra)).length<extra.length) out={...out,natural:again.natural,why:again.why??out.why};
+    }
     const r=String(out&&out.result||'').toLowerCase();
     if(RES[r]){
-      s.a.result=r; s.a.natural=String(out.natural||''); s.a.why=String(out.why||'');
+      s.a.result=r; s.a.natural=QZ_punct(out.natural||''); s.a.why=String(out.why||'');
       sfx(r==='none'?'tap':r);
       if(r==='none'&&!s.retry&&out.followup&&!s.it.retry){
         const L=TEST.items.length, n=+s.id, nx=TEST.items.findIndex((x,i)=>i>n&&!x.answer&&x.kind!=='lesson');
@@ -99,7 +160,7 @@ async function grade(s){
       }
       if(steps().every(fin)) TEST.done=TEST.done||K(today()); else TEST.done=null;
       save();
-    }
+    } else s.a.later=true;
   }catch(e){
     if(e&&e.code==='not_granted') SAMPLE=null;
     s.a.later=true;

@@ -14,7 +14,7 @@ fresh subagent) pick, never the agent that wrote them. Lessons only go in `docs/
 | Lane | Owner | Files (only these) | State |
 |---|---|---|---|
 | A · Essays corrections rebuild | agent | board/js/essays.js, improve.js, board/css/essays.css, improve.css, site/src/cbp/essays.ts, jobs.ts `essayPrompt` + essay() | todo |
-| B · Tests + grading quality | agent | site/src/cbp/nightly.ts (testPrompt, grading), engine.ts, board/js/test.js, css/test.css, grading prompt wherever it lives | todo |
+| B · Tests + grading quality | agent | site/src/cbp/nightly.ts (testPrompt, grading), engine.ts, board/js/test.js, css/test.css, grading prompt wherever it lives | done on branch, not merged (Dec 2): new grading prompt (gold set 30: Sonnet 22→26/30, Opus 23→30/30; feedback defects 29→5 on Opus), retest right-form fix, writer prompt + code checks, test audio pauses. Waiting: Opus for grading is his Settings call; form backfill (15) for the lead |
 | C · Reviews on the phone | agent | site/src/cbp/review/** (main.ts…), plus/anki.css | todo |
 | D · Cards | lead | board/js/cards.js, plus/review.js, board/css/cards.css, cards.ts `voice` | todo |
 | E · Two-way status sync incl. 新 | lead (after B) | site/src/cbp/brain.ts, nightly.ts writeBack only (coordinate with B) | todo |

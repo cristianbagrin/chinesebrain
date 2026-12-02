@@ -14,6 +14,7 @@ import { exportText, backPlan, taiForms, newForm, type Item } from './brain.ts';
 import { plan as marksPlan, essayToday, norm } from './essays.ts';
 import { loadFiles, listDocs, getDoc, hex, today as taipeiToday } from './plus.ts';
 import { keepMedia, lexicon } from './cards.ts';
+import { segment } from './pinyin.ts';
 
 /** The jobs and their models: tests are graded by Sonnet (his pick), written and essays corrected by Opus. */
 // the defaults; Settings › AI can change the grader, the test writer and the essay marker (settings.ts, saved to his account)
@@ -165,29 +166,77 @@ const json = (t: string) => {
   return JSON.parse(m[0]);
 };
 
+/** The board's grading prompt (board/js/test.js gradePrompt), word for word: the answers the page couldn't grade are
+ *  graded here the same way. Change both together. */
+const overlayText = (it: Record<string, any>) => (it.overlay ? [it.overlay.title, it.overlay.text, it.overlay.sig].filter(Boolean).join(' ') : '');
+export function gradePrompt(s: { it: Record<string, any>; a: Record<string, any>; retry: boolean; photo?: boolean }) {
+  const it=s.it, a=s.a, r=s.retry, ask=(r?a.ask:it.ask)||'';
+  const english=/english/i.test(ask), listen=!r&&it.kind==='listen', hear=!r&&it.hear, read=!r&&it.read;
+  const tgt=listen?`understanding the exchange he heard (it is built around ${it.target}, which he doesn't have to say)`:it.target;
+  return `You grade one answer in Chris's Taiwanese Chinese test. He is high A2, lives in Taipei, and answers by voice through speech-to-text.
+Reply with only this JSON: {"result": "pass" | "partial" | "fail" | "none", "natural": string, "why": string, "followup": string}
+
+The target: ${tgt}
+The situation he answered: ${ask}${hear?`
+The line he heard: ${it.hear}`:''}${read?`
+The line he read: ${it.read}`:''}${it.overlay&&!r?`
+The text in front of him (real text, the part to read): ${overlayText(it)}`:''}${it.img&&!r?`
+${s.photo?'The attached photo is exactly what he is looking at: grade anything he describes against it.':'He is looking at a photo: '+(it.alt||'')}`:''}
+${r?'This is a second try in a new situation: grade it against this situation only.':`What a clean answer shows: ${it.check}
+A model answer: ${it.model}`}
+His answer: ${a.answer}
+
+The result is about the target, nothing else:
+- pass: the target is right and he did what the situation asked.
+- partial: he has the target but not all of it: right in one half and missing in the other, the right word in a slightly wrong spot (卻 before the subject), a part the situation explicitly asks for (a second question, "then…", both halves) missing.
+- fail: the target itself is wrong every time he uses it (wrong word order, wrong meaning, broken into pieces), or he didn't do what was asked: a question where a statement was asked, English where Chinese was asked.
+- Another correct way to use the target (份 for a portion where the check expects 碗) is not a miss.
+- none: no evidence either way: he said it another way (a synonym or paraphrase, even a natural one), or used it where he couldn't go wrong. This holds even if the check above calls a synonym a fail.
+- Details outside the target never lower the result: 你 for 您, a different but fine word for a side detail, a setup detail he left out, a small slip elsewhere. Those go in why, if they matter.${listen?`
+- A listening drill: what counts is whether he understood what was really said (often in other words than the question uses). Going by an echoed word but getting the meaning wrong is a fail. Clumsy Chinese that shows he understood is a pass, whatever words he picks; a side detail misheard while the main points are right is a partial; an answer in English that shows he understood is a partial.`:hear?`
+- He heard the line: pass means his reply shows he understood "${it.target}" in it. Repeating the word back without showing what it means is none.`:''}${read?`
+- A reading item: pass means his English shows he understood "${it.target}" in the line; getting it wrong is a fail.`:''}
+- Speech-to-text picks characters by sound: grade what he said, not the characters (在/再, 的/得, 他/她, 八哥 for 八個, 包包 for 寶寶, 不一件 for 不建議). Read it aloud in your head (回答 huídá can hide 會打 huì dǎ); when a slip hides what he meant, grade what he meant and start why with "Likely meant …".
+- No real attempt (he says he can't see or hear it, or answers something else entirely): none.
+
+natural: ${english?'the situation asks for English, so a plain-English version of what the line says. English only.':`his own sentence, fixed. Start from his words and change only what is wrong or clearly unnatural in Taiwan; keep his order, his words and his tone where they work (想到就運動 stays; casual stays casual). Never keep a mistake, never change what he meant or who does what, never add a sentence, reason or detail he didn't say (fixing a number he got wrong is fine). 你 to friends, coworkers and anyone his age; 您 only to elders and in service. Taiwan usage (禮拜, 台, 計畫, 傳訊息, 很 + adjective). Use words from his answer, the situation or the model, or plain everyday words; never a rarer word he didn't reach for. One or two short sentences, Traditional characters, Chinese punctuation (，。？！), never , . ? !
+If he made no real attempt, natural is the model answer.`}
+why: at most two short plain-English sentences (about 30 words), friendly, never blaming. Say the one thing to fix first, with the frame to use (要先 + verb, 兩碗 + noun); then, if there is room, one more slip that matters: above all one of his known leaks (English word order: who you do it with and when go before the verb, how long goes after it; 先/跟 after 要/會/想; measure words for dishes; 又 vs 再; dropping half the ask). No grammar terms, no label before the point. Empty for a clean pass with nothing worth saying.
+followup: ${r?'always ""':`only when result is none: a new everyday situation in English where the target is the only natural answer, never naming the target or a synonym of it.${read?` The target is read here, not said: the followup holds a new short written line in characters with the target in it (a sign, a message), then "Tell me in English what it says".`:''} Otherwise ""`}.
+
+Examples of the calls (other items, not this one):
+- Target 心意. Situation: tell her it's only a small token and ask her to please take it. He: 這只是小心意 → partial (心意 right, the asking half missing). natural: 阿姨，這只是一點小心意，請您收下。 why: 心意 is right. Then ask her to take it: 請您收下.
+- Target 關節. Situation: tell 伯母 which part of 阿嬤 hurts and when. He: 您的膝蓋哪裡會痛啊？ → fail (a question where he had to tell). why: Tell her, don't ask: 阿嬤膝蓋的關節早上會痛.
+- Target 受傷. Situation: say she hurt her leg dancing last night. He: 她昨天晚上把她的腿弄傷了。 → none (弄傷 is a fine way to say it, so no evidence on 受傷). natural: 她昨天晚上把腿弄傷了。 why: 弄傷 works. With 受傷 it's 腿受傷了.
+- Target 效果. Situation: ask 阿嬤 whether she has seen any difference from the walking. He: 膝蓋還是會痛，但是你有看到什麼效果嗎？ → pass (效果 right; 你 for 您 is a side note). why: To 阿嬤, say 您.
+
+Reply with the JSON only.`;
+}
+
+/** The last {...} in a reply that reads as a grade (a model that corrects itself writes two). */
+export function lastGrade(t: string): Record<string, unknown> | null {
+  const m = String(t ?? '').match(/\{[^{}]*\}/g) ?? [];
+  for (let i = m.length - 1; i >= 0; i--) {
+    try {
+      const o = JSON.parse(m[i]);
+      if (o && o.result) return o;
+    } catch {}
+  }
+  return null;
+}
+/** Chinese punctuation in a mostly-Chinese line, by code (the board's QZ_punct). */
+export function zhPunct(t: string) {
+  const s = String(t ?? '').replace(/\s/g, '');
+  if (!s.length || (s.match(/[㐀-鿿]/g) ?? []).length / s.length < 0.6) return String(t ?? '');
+  return String(t).replace(/\s*,\s*/g, '，').replace(/\s*\?\s*/g, '？').replace(/\s*!\s*/g, '！').replace(/\s*;\s*/g, '；').replace(/([㐀-鿿])\s*:\s*/g, '$1：').replace(/\.(?=\s|$|[㐀-鿿])\s*/g, '。');
+}
+
 /** An answer the test page couldn't grade (it was offline, the call failed): graded the same way here. */
 async function gradeOne(env: Env, it: Record<string, unknown>, a: Record<string, unknown>) {
-  const english = /english/i.test(String(a.ask ?? it.ask ?? ''));
-  const p = `You grade one answer in Chris's Taiwan Mandarin speaking test. He is high A2 and answers by voice through speech-to-text.
-Reply with only this JSON: {"result": "pass" | "partial" | "fail" | "none", "natural": string, "why": string}
-
-Grade the target only: ${it.target}
-What the answer must show: ${it.check}
-A model answer: ${it.model}
-
-- Ignore the characters the transcriber picked (在/再, 的/得, 他/她) and punctuation; grade words, word order and completeness.
-- A slip that turns what he clearly meant into other characters: grade what he meant, and start why with "Likely meant …".
-- pass: the target is used correctly and every part of the ask is answered. partial: the target is right but part of the ask is missing, or it is only half right. fail: the target is wrong, or missing where the situation required it. none: a synonym or paraphrase in place of the target, or a use where he couldn't have gone wrong.${it.hear ? `
-- A listening item: repeating the word back from the line he heard without showing what it means is none.` : ''}
-- natural: ${english ? 'the situation asks for English: a plain-English version of what the line says.' : 'how a Taiwanese friend would say what he meant, one short line, Traditional characters, Chinese punctuation.'}
-- why: one or two short plain-English lines about the target; empty for a clean pass.
-
-The situation: ${a.ask ?? it.ask ?? ''}${it.hear ? `\nThe line he heard: ${it.hear}` : ''}${it.read ? `\nThe line he read: ${it.read}` : ''}
-His answer: ${a.answer}`;
-  const out = json((await ai.text(env, await modelFor(env, 'grade-model'), p, { effort: 'medium', job: 'grading' })).text);
-  const r = String(out.result ?? '').toLowerCase();
-  if (!E.RESULTS.includes(r)) throw new Error('no result');
-  return { result: r, natural: String(out.natural ?? ''), why: String(out.why ?? '') };
+  const out = lastGrade((await ai.text(env, await modelFor(env, 'grade-model'), gradePrompt({ it, a, retry: a !== it }), { effort: 'medium', job: 'grading' })).text);
+  const r = String(out?.result ?? '').toLowerCase();
+  if (!out || !E.RESULTS.includes(r)) throw new Error('no result');
+  return { result: r, natural: zhPunct(String(out.natural ?? '')), why: String(out.why ?? '') };
 }
 
 /** What a test is written from: his rules (chinese.md Part 1, Tests and Voice), where he is (Part 3), the plan. */
@@ -232,43 +281,49 @@ ${short ? 'This is a comeback test after days he missed: one item per retest in 
 - A drill item (kind "drill", target the leak's name exactly) is a SAY item like the others (label, ask, model, check): a one-line everyday situation where only this structure answers naturally, each one different from the others in the way its plan line says. One clear situation per ask, every detail in it pointing at the same answer. The model uses the structure exactly as the lesson teaches it (never a way around it, like 一個小時都沒睡 for a length). The line marked OPEN gets "open": true. check: what a clean answer shows; an answer that avoids the structure is none.
 ` : ''}Mix the targets so he has to choose: where two targets (or a target and a word he knows) compete for the same slot (又 / 再, 經過 / 路過, 過 / 了), put them in different situations next to each other, each one's situation making only one of them right. Vary the situations: a message someone sends him, a question a local asks, something he's standing in front of. One item per target, as far as they fit; keep at least one word-order item.
 
+Taiwan, not the Mainland, in every line he hears, reads or is shown: ${part('**Taiwan usage.**', '**Typing slips**').replace('**Taiwan usage.**', '').trim()}
+
 Each item is a JSON object:
-- label: a short situation name he sees (never the target)
+- label: a short name for the situation in its ask (the same place and the same people), never the target
 - kind: new, old, leak, burst, drill or lesson, as the plan says (a learning word is old; the word that holds is old), or listen / tocfl as above
 - target: the word, or the tracked item's name exactly as the plan writes it
-- ask: the situation, in English, never naming the target, a synonym of it, or the sentence he has to say
+- ask: the situation in English, at most about 35 words: who he is with, what just happened, what he wants to get done. One thing to do, or two when finishing both halves is the point. Plain English, the way anyone would put the situation: "you play basketball every Saturday" is fine. Never the Chinese target or a Chinese sentence, never a riddle or a gloss that describes the word instead of saying it ("the game with the orange ball", "the person who pays you for your video work", "(the open wound on the skin)"), and never a script of what he says ("say that your body's overall condition is not good"): give the situation and the goal; he finds the words.
 - hear (optional): a line a local says, in Traditional characters, which the page speaks before he answers; it may hold the target. With it, voice: "m" for an 阿伯, "g" for an 阿嬤 or a young woman, "f" for an 阿姨
-- read (optional): a written line he reads (a sign, a notice, a message), in characters; it may hold the target; the ask then says "Tell me in English what it says"
-- model: a model answer in Traditional characters (in English when the ask asks for English)
-- check: what a clean answer shows, and which near-misses are partial or none
+- read (optional): a written line he reads (a sign, a notice, a message), in characters; it may hold the target; the ask then says "Tell me in English what it says". An ask about something written always has its read line.
+- model: the short answer a Taiwanese friend would give, matching every fact in the ask, in Traditional characters (in English when the ask asks for English). Only words he knows or is learning (the lists above), the target, and words from the ask, hear or read line.
+- check: what a clean answer shows, and which near-misses are partial or none. A synonym or paraphrase in place of the target is none, never fail.
 
 Reply with only {"items": [...]}.${problems?.length ? `\n\nYour last try was refused: ${problems.join('; ')}. Fix exactly that.` : ''}`;
 }
 
 /** A line read by an Azure Taiwan voice: m an 阿伯 (YunJhe), g HsiaoYu, else an 阿姨 (HsiaoChen). */
 const TEST_VOICES: Record<string, string> = { m: 'zh-TW-YunJheNeural', g: 'zh-TW-HsiaoYuNeural', f: 'zh-TW-HsiaoChenNeural' };
+/** Azure's own pauses run ~1 s at every 。 and between lines: shorter, measured on the Cards page (cards.ts PAUSES:
+ *  a 2-line exchange 9.6 s → 6.6 s). A TOCFL listening item keeps a slightly longer sentence pause, as the exam's
+ *  recordings do. */
+const pauses = (sentence: string) => `<mstts:silence type="Sentenceboundary-exact" value="${sentence}"/><mstts:silence type="Leading-exact" value="0ms"/><mstts:silence type="Tailing-exact" value="80ms"/>`;
 /** An exchange written "f: …\nm: …" is voiced line by line, each in its speaker's voice, as one recording (MP3 frames
- *  join end to end). */
-export async function sayLines(env: Env, text: string, who?: unknown) {
+ *  join end to end), ~150 ms between speakers. */
+export async function sayLines(env: Env, text: string, who?: unknown, exam = false) {
   const parts = text.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => /^([mfg])\s*[:：]\s*(.+)$/.exec(l));
-  if (parts.length < 2 || parts.some((m) => !m)) return say(env, text, who);
+  if (parts.length < 2 || parts.some((m) => !m)) return say(env, text, who, exam);
   const bufs = [];
-  for (const m of parts) bufs.push(new Uint8Array(await voice(env, m![2], m![1])));
+  for (const [i, m] of parts.entries()) bufs.push(new Uint8Array(await voice(env, m![2], m![1], exam, i === 0 ? 150 : 0, 150)));
   const all = new Uint8Array(bufs.reduce((n, b) => n + b.length, 0));
   let at = 0;
   for (const b of bufs) (all.set(b, at), (at += b.length));
   return keepMedia(env as never, all.buffer, 'audio/mpeg');
 }
-export async function say(env: Env, text: string, who?: unknown) {
-  return keepMedia(env as never, await voice(env, text, who), 'audio/mpeg');
+export async function say(env: Env, text: string, who?: unknown, exam = false) {
+  return keepMedia(env as never, await voice(env, text, who, exam), 'audio/mpeg');
 }
-async function voice(env: Env, text: string, who?: unknown) {
+async function voice(env: Env, text: string, who?: unknown, exam = false, lead = 150, tail = 200) {
   if (!env.AZURE_SPEECH_KEY || !env.AZURE_SPEECH_REGION) throw new Error('No voice key.');
   const x = text.replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]!);
   const r = await fetch(`https://${env.AZURE_SPEECH_REGION}.tts.speech.microsoft.com/cognitiveservices/v1`, {
     method: 'POST',
     headers: { 'Ocp-Apim-Subscription-Key': env.AZURE_SPEECH_KEY, 'Content-Type': 'application/ssml+xml', 'X-Microsoft-OutputFormat': 'audio-24khz-96kbitrate-mono-mp3', 'User-Agent': 'chinese-brain-plus' },
-    body: `<speak version="1.0" xml:lang="zh-TW"><voice name="${TEST_VOICES[String(who)] ?? TEST_VOICES.f}"><break time="300ms"/>${x}<break time="400ms"/></voice></speak>`,
+    body: `<speak version="1.0" xmlns:mstts="http://www.w3.org/2001/mstts" xml:lang="zh-TW"><voice name="${TEST_VOICES[String(who)] ?? TEST_VOICES.f}">${pauses(exam ? '350ms' : '220ms')}${lead ? `<break time="${lead}ms"/>` : ''}${x}${tail ? `<break time="${tail}ms"/>` : ''}</voice></speak>`,
   });
   if (!r.ok) throw new Error(`voice: ${r.status}`);
   return r.arrayBuffer();
@@ -295,7 +350,7 @@ export async function scene(env: Env, s: { gen?: string; commons?: string }) {
 export async function media(env: Env, doc: { items?: Record<string, unknown>[] }, said: string[]) {
   for (const it of doc.items ?? []) {
     try {
-      if (it.hear && !it.audio) it.audio = await sayLines(env, String(it.hear), it.voice);
+      if (it.hear && !it.audio) it.audio = await sayLines(env, String(it.hear), it.voice, it.kind === 'tocfl');
       if (it.scene && !it.img) it.img = await scene(env, it.scene as { gen?: string; commons?: string });
     } catch (e) {
       said.push(`! ${it.label}: ${(e as Error).message}`);
@@ -325,13 +380,18 @@ export async function writeTest(env: Env, files: E.Files, today: string, said: s
     said.push(...E.drillRepair(files, doc));
     problems = E.testProblems(files, doc, !!o.refresh || !!o.force);
     // the plan left out or bent: refused once; on the last try a test still goes out, with what it missed reported
-    const missed = E.planProblems(slots, doc);
+    const missed = [...E.planProblems(slots, doc), ...E.repeatProblems(files, doc)];
+    // a model answer that hands him words he never learned: fixed when the test is written again anyway, else reported
+    // (not worth a second write on its own: the graded natural replaces the model once he answers)
+    const lex = await lexicon(env as never).catch(() => null);
+    const unknown = lex ? E.modelNewWords(files, doc, (t) => segment(lex, t), (w) => lex.has(w)) : [];
     if (problems.length || (missed.length && tries === 0)) {
-      problems = [...problems, ...missed];
+      problems = [...problems, ...missed, ...unknown.map((u) => `${u}: use words he knows`)];
       said.push(`(first try refused: ${problems.join('; ')})`);
       continue;
     }
-    if (missed.length) said.push(`! the test leaves out of its plan: ${missed.join('; ')}`);
+    if (missed.length) said.push(`! sent with: ${missed.join('; ')}`);
+    if (unknown.length) said.push(`! ${unknown.join('; ')}`);
     // a test he didn't open is replaced in place: the same id, today's items, how many days it has waited
     if (o.refresh) Object.assign(doc, { id: o.refresh.id, missed: o.refresh.missed });
     const sent = E.sendTest(files, doc, today);
@@ -389,7 +449,9 @@ export async function nightly(env: Env, brain: Brain | null, o: { day?: string; 
       try {
         const g = await gradeOne(env, item, a);
         Object.assign(a, g);
-        said.push(E.logRows(files, [{ date: String(a.at || test.done || day).slice(0, 10), target: String(item.target), kind: String(item.kind), result: g.result, note: (item.kind === 'drill' && item.open ? 'open: ' : '') + `${a.answer}` + (g.natural && g.natural !== a.answer ? ` → ${g.natural}` : '') }]));
+        const row = { date: String(a.at || test.done || day).slice(0, 10), target: String(item.target), kind: String(item.kind), result: g.result, note: (item.kind === 'drill' && item.open ? 'open: ' : '') + `${a.answer}` + (g.natural && g.natural !== a.answer ? ` → ${g.natural}` : '') };
+        // a miss opens its retest with the item's model answer as the right form
+        said.push(E.logRows(files, [...(E.formless(files, [row]).length ? [{ date: row.date, target: row.target, kind: 'form', result: '-', note: E.itemForm(item, a) }] : []), row]));
       } catch (e) {
         said.push(`! couldn't grade ${item.target}: ${(e as Error).message}`);
       }

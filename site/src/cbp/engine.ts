@@ -961,7 +961,43 @@ export function situationCounts(files: Files) {
   return out;
 }
 
+/** A row that opens or keeps a retest (as `schedule` reads it): a test miss, or a listening or TOCFL miss on a word. */
+const opensRetest = (r: Partial<Row>) =>
+  (TEST_KINDS.includes(r.kind!) && r.kind !== 'drill' && ['partial', 'fail'].includes(r.result!)) || (EXTRA_KINDS.includes(r.kind!) && r.result === 'fail' && isWord(String(r.target ?? '')));
+/** The retests these rows open that have no right form (a `form` row) yet, in the log or among the rows. A retest
+ *  without one has nothing to be checked against (the monthly found 15 on Dec 1), so `logRows` refuses them. */
+export function formless(files: Files, rows: Partial<Row>[]) {
+  const has = new Set([...readLog(files), ...rows].filter((r) => r.kind === 'form' && String(r.note ?? '').trim()).map((r) => String(r.target)));
+  return [...new Set(rows.filter(opensRetest).map((r) => String(r.target)))].filter((t) => !has.has(t));
+}
+const oneLine = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim();
+/** The right form for a retest a test item opens: the line he heard or read that holds the word (a listening or
+ *  reading miss is about understanding it there), else its model answer (a TOCFL item's right choice), else the
+ *  natural version his answer got, else what the item checked. */
+export function itemForm(it: Record<string, unknown>, a?: Record<string, unknown>) {
+  const w = key(String(it.target ?? ''));
+  const line = isWord(w) ? [it.hear, it.read].flatMap((t) => String(t ?? '').split('\n')).map((l) => oneLine(l.replace(/^[mfg]\s*[:：]\s*/, ''))).find((l) => key(l).includes(w)) : '';
+  return line || oneLine(it.model) || (Array.isArray(it.choices) && Number.isInteger(it.key) ? oneLine(it.choices[it.key as number]) : '') || oneLine(a?.natural) || oneLine(it.check);
+}
+/** For the retests already open without a right form: one from the natural version of his latest miss on it (the
+ *  part after → in the row's note). The rows to log (kind form); the targets with nothing to take it from stay out. */
+export function formBackfill(files: Files) {
+  const rows = readLog(files), has = new Set(rows.filter((r) => r.kind === 'form' && r.note.trim()).map((r) => r.target));
+  const out: Partial<Row>[] = [];
+  for (const x of schedule(rows).values()) {
+    if (!x.active || has.has(x.name)) continue;
+    // a listening miss's natural is the answer to its question, not the word in use: those are done by hand
+    const miss = rows.filter((r) => r.target === x.name && opensRetest(r) && !EXTRA_KINDS.includes(r.kind) && r.note.includes(' → ')).pop();
+    const form = miss ? oneLine(miss.note.split(' → ').slice(1).join(' → ').replace(/\s*\(\d+ s\)\s*$/, '')) : '';
+    // a reading item's natural is English: no right form for the word in it
+    if (form && key(form).includes(key(x.name))) out.push({ date: miss!.date, target: x.name, kind: 'form', result: '-', note: form });
+  }
+  return out;
+}
+
 export function logRows(files: Files, rows: Partial<Row>[]) {
+  const missing = formless(files, rows);
+  if (missing.length) return `Not logged: no right form for ${missing.join(', ')}. Log a form row for each (kind form, the right form in the note) with these rows.`;
   appendLog(files, rows);
   const l = loadKw(files), idx = kwIndex(l), flips = [];
   for (const r of rows) {
@@ -1169,9 +1205,11 @@ export function ingest(files: Files, doc: TestDoc, today: string) {
   if (rows.some((r) => r.kind === 'graded' && r.target === doc.id)) return { said: [`Test ${doc.id} is already filed.`], open: [] };
   if (!doc.done) return { said: [`Test ${doc.id} is not finished.`], open: [] };
   const fresh: Partial<Row>[] = [], open: { item: Record<string, unknown>; a: Record<string, unknown> }[] = [];
+  const forms = new Map<string, string>();
   for (const it of doc.items ?? []) {
     for (const a of [it, ...(it.retry ? [it.retry as Record<string, unknown>] : [])]) {
       if (a.answer && RESULTS.includes(String(a.result))) {
+        if (!forms.has(String(it.target))) forms.set(String(it.target), itemForm(it, a));
         const when = String(a.at || doc.done || today).slice(0, 10);
         // a drill's open answer is marked, so the drill can tell free production from a forced one
         let note = (it.kind === 'drill' && it.open ? 'open: ' : '') + String(a.answer) + (a.natural && a.natural !== a.answer ? ` → ${a.natural}` : '');
@@ -1181,10 +1219,12 @@ export function ingest(files: Files, doc: TestDoc, today: string) {
     }
   }
   const said: string[] = [];
+  // a miss opens its retest with that item's model answer as the right form (logRows refuses a retest without one)
+  for (const t of formless(files, fresh)) if (forms.get(t)) fresh.unshift({ date: fresh.find((r) => r.target === t)!.date, target: t, kind: 'form', result: '-', note: forms.get(t) });
   if (fresh.length) said.push(logRows(files, fresh));
   const secs = (doc.items ?? []).map((a) => Number(a.secs)).filter((x) => x > 0).sort((a, b) => a - b);
   const med = secs.length ? (secs.length % 2 ? secs[(secs.length - 1) / 2] : (secs[secs.length / 2 - 1] + secs[secs.length / 2]) / 2) : null;
-  const clean = fresh.filter((r) => r.result === 'pass').length, counted = fresh.filter((r) => r.result !== 'none').length;
+  const clean = fresh.filter((r) => r.result === 'pass').length, counted = fresh.filter((r) => r.kind !== 'form' && r.result !== 'none').length;
   return { said, open, graded: { date: today, target: String(doc.id), kind: 'graded', result: '-', note: `${clean} of ${counted} clean` + (med !== null ? ` · median ${Math.round(med)} s` : '') } as Partial<Row> };
 }
 
@@ -1212,12 +1252,40 @@ export function testProblems(files: Files, doc: TestDoc, force = false) {
       if (!(it.read || it.hear)) problems.push(`item ${n}: a tocfl item needs read (a passage) or hear (an exchange)`);
     }
     if (it.kind === 'listen' && !it.hear) problems.push(`item ${n}: a listen item needs hear`);
+    // "tell me what this notice says" with nothing to read (Dec 1: he could only answer "I can't see the image")
+    if (/what (it|this|the \w+) says|tell me in english/i.test(String(it.ask ?? '')) && !(it.read || it.hear || it.overlay || it.scene || it.img)) problems.push(`item ${n}: the ask is about something written, but there is no read line`);
     if (it.kind === 'tocfl' || it.kind === 'listen') return;
     const word = key(String(it.target ?? ''));
     if (/[一-鿿]/.test(word) && key(String(it.ask ?? '') + ' ' + String(it.label ?? '')).includes(word)) problems.push(`item ${n}: the target ${word} is in the prompt`);
   });
   return problems;
 }
+/** Items whose model answer is one he was already graded to for that target (his answer or its natural version in
+ *  the log): the same situation again. The nightly refuses these once, like a plan line left out. */
+export function repeatProblems(files: Files, doc: TestDoc) {
+  const bare = (s: string) => key(s).replace(/\s*\(\d+ s\)\s*$/, '').replace(/[\s，。？！、,.?!]/g, '');
+  const rows = readLog(files).filter((r) => TEST_KINDS.includes(r.kind));
+  return (doc.items ?? []).flatMap((it, i) => {
+    const m = bare(String(it.model ?? ''));
+    return m.length > 3 && rows.some((r) => r.target === it.target && r.note.split(' → ').some((x) => bare(x) === m)) ? [`item ${i + 1}: the same situation as a test he already answered for ${it.target}: write a new one`] : [];
+  });
+}
+/** The words in a say item's model he hasn't learned, the target and the item's own lines aside: the model answer is
+ *  shown to him at once, so it should hand him only words he can use. New = not K or L and holding a character none
+ *  of his K or L words has (known-words.txt misses plenty of everyday words like 同事, but not their characters).
+ *  `seg` splits a run of characters into words, `has` says a string is a dictionary word (pinyin.ts, the lexicon). */
+export function modelNewWords(files: Files, doc: TestDoc, seg: (run: string) => string[], has: (w: string) => boolean) {
+  const st = kwStatus(loadKw(files)), out: string[] = [];
+  const chars = new Set([...st.keys()].flatMap((w) => [...w]));
+  (doc.items ?? []).forEach((it, i) => {
+    if (['tocfl', 'listen', 'lesson'].includes(String(it.kind)) || /english/i.test(String(it.ask ?? ''))) return;
+    const seen = [it.target, it.ask, it.hear, it.read].map((x) => String(x ?? '')).join(' ');
+    const w = [...new Set((String(it.model ?? '').match(/[㐀-鿿]+/g) ?? []).flatMap(seg))].filter((x) => [...x].length > 1 && has(x) && !st.has(key(x)) && !seen.includes(x) && [...x].some((c) => !chars.has(c)));
+    if (w.length) out.push(`item ${i + 1}: the model uses ${w.join(', ')}, which he hasn't learned`);
+  });
+  return out;
+}
+
 /** words.py send, once it passes: the test as the board takes it, and the `sent` row logged. */
 export function sendTest(files: Files, doc: TestDoc, today: string) {
   const rows = readLog(files);
