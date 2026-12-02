@@ -59,6 +59,7 @@ back; a word the extension already has at any status is left alone (never downgr
 tells "never had" from "deleted" (brainGet returns null for both). Built after lane B lands (both touch nightly.ts).
 
 ## Log
+- 2026-12-02 · Usage limit hit. Running when cut off: B (tests + grading, its worktree) and G (card prompts, its worktree): resume both with SendMessage. Lane E groundwork on main (brainHas, freshPlan + test); left: call freshPlan in the nightly after the merge (put fresh records, dequeue deleted) once B is merged.
 - 2026-12-02 · A done: popover variant A (DESIGN shell, ~70 ms, data prefetched), try-first only on recallable marks (`try:true` + code check tryOk), tap shows the fix, no dictionary on plain words, words whole; lead dropped a meaning the note already gives.
 - 2026-12-02 · C done: thumb-side Pinyin/speaker, text never scales (pictures share --pic-h, ≥120px, then scroll), phrase back fixed (an @import URL's ; broke the CSS split), done screen = the 完 seal (variants a–d; d picked, lead agreed on screenshots). DESIGN.md Reviews rule updated.
 - 2026-12-02 · D done: Any word writes its card in its own tab and keeps him where he is; pinyin on a phone wraps (the sentence grid column sized itself to the unbroken ruby line); Azure pauses set by SSML (`PAUSES` in cards.ts): a 2-line exchange 9.6 s → 6.6 s, the 。 pause 1.2 s → 0.3 s. Lane B asked to apply PAUSES to test audio.
