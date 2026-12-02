@@ -230,15 +230,22 @@ function playAll(root: ShadowRoot | null | undefined) {
 }
 /** What played by itself last, so drawing the same side again (an edit, a sync) doesn't play it again. */
 let autoplayed = '';
-const cardCss = (t: NoteType) => t.css.replace(/@import[^;]+;/g, '');
+/** The side on screen, so only a new side scrolls back to the top. */
+let drawnSide = '';
+/** His note type's CSS without its @import (web fonts the page's CSP wouldn't load anyway). The URL itself may hold a
+ *  `;` (Google Fonts' `wght@450;700`), so the whole url(…) or string is skipped before looking for the rule's end: cutting
+ *  at the first `;` left `700&display=swap');` in front of `.card {…}` and the browser dropped that rule (Chinese phrases'
+ *  back drew at the page's size, left-aligned). */
+const cardCss = (t: NoteType) => t.css.replace(/@import\s+(?:url\([^)]*\)|"[^"]*"|'[^']*')[^;]*;/gi, '');
 // his styling, then the board's ground under it: no white box, no "Show Pinyin" link or play buttons (P and V do those)
 /** The × of every dialog and panel (the Settings window's). */
 const XICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const OVER = `:host{display:block}.card{background:transparent!important;min-height:100%;box-sizing:border-box}hr{border:0;border-top:1px solid #E4E6EC;margin:22px 0}
 a.hint,.snd-btn,.hint-body{display:none!important}.audio:not(:has(:not(.snd-btn))){display:none}
-img{max-width:100%!important;max-height:min(38vh,400px)!important;width:auto!important;height:auto!important;object-fit:contain!important}
+img[hidden]{display:none!important}
+img{max-width:100%!important;max-height:min(var(--pic-h,400px),38vh,400px)!important;width:auto!important;height:auto!important;object-fit:contain!important}
 .cbp-pics{display:flex!important;justify-content:center;align-items:center;gap:10px;margin-inline:auto;max-width:100%}
-.cbp-pics>img{flex:0 1 auto;min-width:0;margin:0!important;max-width:calc((100% - (var(--n) - 1) * 10px) / var(--n))!important;max-height:min(30vh,320px)!important}`;
+.cbp-pics>img{flex:0 1 auto;min-width:0;margin:0!important;max-width:calc((100% - (var(--n) - 1) * 10px) / var(--n))!important;max-height:min(var(--pic-h,320px),30vh,320px)!important}`;
 /** Pictures side by side: two or three in a row (only spaces between them) share one line, each shown whole, instead of
  *  stacking and pushing the card past the screen. The note stays as it is; only what's drawn changes. */
 function sideBySide(root: ParentNode) {
@@ -275,18 +282,47 @@ function draw(host: HTMLElement, r: Row, side: 'q' | 'a') {
   root.innerHTML = `<style>${cardCss(t)}${OVER}${RUBY.CSS}</style><div class="card card${r.card.ord + 1}">${html}</div>`;
   sideBySide(root);
   if (host.closest('.rw-card')) fitCard(host, root);
+  // a picture that doesn't load (a file his Anki had that never came over) steps aside, instead of its alt text drawn at
+  // the card's size; pictures beside it share its room
+  const gone = (i: HTMLImageElement) => {
+    i.hidden = true;
+    const box = i.parentElement;
+    if (box?.classList.contains('cbp-pics')) box.style.setProperty('--n', String(box.querySelectorAll('img:not([hidden])').length || 1));
+    refit(host);
+  };
+  root.querySelectorAll('img').forEach((i) => (i.complete && !i.naturalWidth ? gone(i) : i.addEventListener('error', () => gone(i), { once: true })));
   return root;
 }
-/** The review card always fits between its top and the button strip: when it would need scrolling, it is drawn smaller
- *  (zoom, never below 60%) instead. Runs again once its pictures load and when the window changes size. */
+/** The card's text is never scaled, so the front's words are the same size on the back. Only its pictures give way: when
+ *  the card would need scrolling, every picture row gets one height (--pic-h, read by OVER) from the room left above the
+ *  strip, so several pictures shrink together and stay whole (contain). Under PIC_MIN they stop shrinking and the card
+ *  scrolls under the fixed strip instead. Runs again once its pictures load, its pinyin is drawn, or the window changes. */
+const PIC_MIN = 120;
 function fitCard(host: HTMLElement, root: ShadowRoot) {
   const fit = () => {
     if (!host.isConnected) return;
-    host.style.zoom = '';
+    host.style.removeProperty('--pic-h');
+    const card = root.querySelector<HTMLElement>('.card');
+    // a picture row: a lone picture, or pictures side by side (sideBySide)
+    const rows = [...root.querySelectorAll<HTMLElement>('.cbp-pics, img')].filter((e) => e.tagName !== 'IMG' || !e.parentElement?.classList.contains('cbp-pics'));
+    if (!card || !rows.length) return;
     const foot = parseFloat(getComputedStyle(VIEW_EL).getPropertyValue('--rw-foot')) || 150;
-    const room = innerHeight - host.getBoundingClientRect().top - foot - 8;
-    const h = (root.querySelector('.card') as HTMLElement | null)?.scrollHeight ?? 0;
-    if (h > room && room > 0) host.style.zoom = String(Math.max(0.6, room / h));
+    // measured from the page's top, so a refit after he scrolled gives the same answer
+    const room = innerHeight - (host.getBoundingClientRect().top + scrollY) - foot - 8;
+    const sum = (l: number[]) => l.reduce((a, b) => a + b, 0);
+    // twice: a picture held by its width is shorter than the height it was given, which leaves room for the others
+    for (let pass = 0; pass < 2; pass++) {
+      const h = card.getBoundingClientRect().height;
+      if (h <= room) return;
+      const hs = rows.map((r) => r.getBoundingClientRect().height);
+      const budget = room - (h - sum(hs));
+      const short = hs.filter((x) => x < budget / rows.length);
+      const cap = short.length < rows.length ? (budget - sum(short)) / (rows.length - short.length) : budget / rows.length;
+      const now = parseFloat(host.style.getPropertyValue('--pic-h')) || Infinity;
+      const next = Math.max(PIC_MIN, Math.floor(cap));
+      if (next >= now) return;
+      host.style.setProperty('--pic-h', `${next}px`);
+    }
   };
   requestAnimationFrame(fit);
   root.querySelectorAll('img').forEach((i) => i.complete || i.addEventListener('load', fit, { once: true }));
@@ -375,7 +411,10 @@ function showReview(): void {
   if (!c) {
     const nextLearn = live().filter((x) => x.queue === 1).sort((a, b) => a.due - b.due)[0];
     const anyNew = live().some((x) => x.queue === 0);
-    app.innerHTML = `${prog}<section class="rw rw-end"><p class="rw-done zh">今天複習完了</p>
+    // the finish seal (the essays' red 完, the board's mark for done) pressed onto the page: it lands, with the stamp's
+    // sound, only right after he answered the last card here; opened later, or drawn again by a sync, it's just there
+    const land = acted;
+    app.innerHTML = `${prog}<section class="rw rw-end"><div class="rw-seal"><i class="paper-stamp${land ? ' fresh' : ''}" aria-hidden="true"></i><p class="rw-done">今天複習完了</p></div>
       ${nextLearn ? `<p class="rw-later">One more at ${new Date(nextLearn.due * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>` : ''}
       <div class="rw-again">${anyNew ? '<button type="button" class="btn-q" data-more="new">Ten more new</button>' : ''}${ahead() ? '<button type="button" class="btn-q" data-more="ahead">Review ahead</button>' : ''}</div>${triageHtml()}</section>`;
     bindTriage(app, () => showReview());
@@ -391,6 +430,7 @@ function showReview(): void {
         }),
     );
     doneToday();
+    if (land) setTimeout(() => sfx('stamp-known'), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 230);
     const at = nextLearn && Math.min(nextLearn.due * 1000, ck().dayEnd);
     if (at) endT = setTimeout(() => VIEW === 'reviews' && view === 'review' && RV.panel !== 'deeper' && !RV.cur && showReview(), Math.max(1000, at - Date.now() + 500));
     return;
@@ -399,11 +439,12 @@ function showReview(): void {
   const flag = c.flags & 7;
   app.innerHTML = `${prog}<section class="rw${flag ? ' fl' + flag : ''}">
     <div class="rw-card"><div class="host${RV.py ? ' py' : ''}"></div></div>
-    <div class="rw-foot"><div class="rw-bar">${RV.shown ? `<div class="rw-g">${['Again', 'Hard', 'Good', 'Easy'].map((x, i) => `<button type="button" class="rw-a rw-a${i + 1}" data-g="${i + 1}">${x}</button>`).join('')}</div>` : `<button type="button" class="rw-show" data-a="show">Show answer</button>`}</div>
+    <div class="rw-foot">
     <div class="rw-more rx-opt">
-      ${TOUCH ? `<button type="button" class="btn-q" data-a="py">Pinyin</button>` : ''}<button type="button" class="btn-q rw-snd" data-a="play" aria-label="Play" hidden>${SPEAKER}</button>
-      <button type="button" class="btn-q" data-a="edit">Edit</button><button type="button" class="btn-q rw-flagb" data-a="flag" aria-haspopup="dialog" aria-expanded="${RV.flags}">Flag</button><button type="button" class="btn-q" data-a="suspend">Suspend</button>
+      <span class="rw-rare"><button type="button" class="btn-q" data-a="edit">Edit</button><button type="button" class="btn-q rw-flagb" data-a="flag" aria-haspopup="dialog" aria-expanded="${RV.flags}">Flag</button><button type="button" class="btn-q" data-a="suspend">Suspend</button></span>
+      <span class="rw-often"><button type="button" class="btn-q rw-snd" data-a="play" aria-label="Play" hidden>${SPEAKER}</button>${TOUCH ? `<button type="button" class="btn-q rw-py" data-a="py" aria-pressed="${RV.py}">Pinyin</button>` : ''}</span>
     </div>
+    <div class="rw-bar">${RV.shown ? `<div class="rw-g">${['Again', 'Hard', 'Good', 'Easy'].map((x, i) => `<button type="button" class="rw-a rw-a${i + 1}" data-g="${i + 1}">${x}</button>`).join('')}</div>` : `<button type="button" class="rw-show" data-a="show">Show answer</button>`}</div>
     ${RV.flags ? flagPicker(c) : ''}</div>
   </section>`;
   watchFoot();
@@ -416,6 +457,11 @@ function showReview(): void {
   if (loud) host.onclick = (e) => !e.composedPath().some((x) => x instanceof HTMLElement && x.matches('a,button,input,[contenteditable]')) && !String(getSelection() ?? '') && playAll(root);
   // each side plays by itself once (Settings › Card audio plays by itself), not again when it's drawn again
   const side = `${c.id}:${RV.shown ? 'a' : 'q'}`;
+  // a new side starts at its top (a tall card scrolls; the next one shouldn't open halfway down)
+  if (side !== drawnSide) {
+    drawnSide = side;
+    if (scrollY) scrollTo({ top: 0 });
+  }
   if (side !== autoplayed) {
     autoplayed = side;
     if (SOUND.autoplay()) playAll(root);
@@ -467,13 +513,17 @@ function doneToday() {
   doneDay = d;
   BUS.emit('reviews:done');
 }
+// the confetti bursts out of the seal as it lands (paper.css: it hits the page 38% into its .62s)
 BUS.on('reviews:done', () => {
-  const el = VIEW === 'reviews' ? app.querySelector('.rw-done') : null;
+  const el = VIEW === 'reviews' ? app.querySelector('.rw-seal .paper-stamp') : null;
   if (!el) return;
-  const b = el.getBoundingClientRect();
-  try {
-    FUN?.celebrate('test', { x: b.left + b.width / 2, y: b.top + b.height / 2 });
-  } catch {}
+  setTimeout(() => {
+    if (!el.isConnected) return;
+    const b = el.getBoundingClientRect();
+    try {
+      FUN?.celebrate('test', { x: b.left + b.width / 2, y: b.top + b.height / 2 });
+    } catch {}
+  }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 230);
 });
 const SPEAKER = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z" fill="currentColor"/><path d="M15.5 8.8a4.5 4.5 0 0 1 0 6.4M18.2 6.2a8.2 8.2 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
@@ -521,6 +571,7 @@ async function act(a: string) {
   if (a === 'py') {
     RV.py = !RV.py;
     sfx('tap');
+    $('.rw-py', app)?.setAttribute('aria-pressed', String(RV.py));
     const host = $('.host', app);
     return void RUBY.set(host?.shadowRoot?.querySelector('.card'), RV.py).then(() => refit(host));
   }

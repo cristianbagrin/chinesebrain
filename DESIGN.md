@@ -64,10 +64,13 @@ Reasons marked *inferred* weren't said by Chris; check them with him before lean
 
 ## Pages
 
-- **Reviews: the card is his note type's CSS; never edit it to fix sizing. It is drawn at its own size; when it would
-  need scrolling, `fitCard` (review/main.ts) draws the whole card smaller with `zoom` on `.rw-card .host` (never below
-  60%), again once its pictures load, its pinyin is drawn, or the window changes size.**
-  Why (*inferred*, from the Nov 27 change back): a width zoom made big cards scroll under the answer buttons.
+- **Reviews: the card is his note type's CSS; never edit it to fix sizing. Its text never scales: front and back are the
+  same size, so Show answer reads as one card turning over. When a card would need scrolling, its pictures shrink as a
+  group to one shared height (`--pic-h`, kept whole, never under 120px); past that the card scrolls under the fixed
+  answer buttons.** Why: "When I press Show, I want the text from the front to be the same size on the back… resizing
+  feels inconsistent." <!-- 2026-12-02; replaced the zoom of Nov 27 -->
+- **On a phone, what he taps most sits nearest the right thumb:** the answer buttons at the bottom, Pinyin and the
+  speaker at the right of the row above them, the rare ones (Edit, Flag, Suspend) at its left. <!-- 2026-12-02 -->
 - **Back and forward are the browser's own.** Each place (a page; Reviews' Review, Browse, Card designs; the Cards word) is
   a history entry with its address (`#reviews/browse`, `#cards/進行`; kit/go.ts, kit/place.ts): a new place pushes, the same
   place twice is nothing, in-place tweaks replace. Dialogs are no entries; Back closes an open one. Never imitate swipes or
