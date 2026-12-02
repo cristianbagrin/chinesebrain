@@ -975,11 +975,12 @@ ${other} is easy for him now; ${learn} is the harder of the two for him. This ca
     let list = [...root.querySelectorAll("[data-sound]")].map((b) => b.dataset.sound);
     list.length && SOUND.play(list);
   }
-  var autoplayed = "", cardCss = (t) => t.css.replace(/@import[^;]+;/g, ""), XICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>', OVER = `:host{display:block}.card{background:transparent!important;min-height:100%;box-sizing:border-box}hr{border:0;border-top:1px solid #E4E6EC;margin:22px 0}
+  var autoplayed = "", drawnSide = "", cardCss = (t) => t.css.replace(/@import\s+(?:url\([^)]*\)|"[^"]*"|'[^']*')[^;]*;/gi, ""), XICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>', OVER = `:host{display:block}.card{background:transparent!important;min-height:100%;box-sizing:border-box}hr{border:0;border-top:1px solid #E4E6EC;margin:22px 0}
 a.hint,.snd-btn,.hint-body{display:none!important}.audio:not(:has(:not(.snd-btn))){display:none}
-img{max-width:100%!important;max-height:min(38vh,400px)!important;width:auto!important;height:auto!important;object-fit:contain!important}
+img[hidden]{display:none!important}
+img{max-width:100%!important;max-height:min(var(--pic-h,400px),38vh,400px)!important;width:auto!important;height:auto!important;object-fit:contain!important}
 .cbp-pics{display:flex!important;justify-content:center;align-items:center;gap:10px;margin-inline:auto;max-width:100%}
-.cbp-pics>img{flex:0 1 auto;min-width:0;margin:0!important;max-width:calc((100% - (var(--n) - 1) * 10px) / var(--n))!important;max-height:min(30vh,320px)!important}`;
+.cbp-pics>img{flex:0 1 auto;min-width:0;margin:0!important;max-width:calc((100% - (var(--n) - 1) * 10px) / var(--n))!important;max-height:min(var(--pic-h,320px),30vh,320px)!important}`;
   function sideBySide(root) {
     let blank2 = (n) => n.nodeType === 3 && !(n.textContent ?? "").trim(), done = /* @__PURE__ */ new Set();
     for (let img of root.querySelectorAll("img")) {
@@ -1000,14 +1001,29 @@ img{max-width:100%!important;max-height:min(38vh,400px)!important;width:auto!imp
   }
   function draw(host, r, side) {
     let t = r.type, tmpl = t.templates.find((x) => x.ord === r.card.ord) ?? t.templates[0], ctx = { note: r.note, type: t, card: r.card, deck: S.decks.get(r.card.did)?.name }, q = render(tmpl.qfmt, ctx), html = side === "q" ? q : render(tmpl.afmt, ctx, q), root = host.shadowRoot ?? host.attachShadow({ mode: "open" });
-    return root.innerHTML = `<style>${cardCss(t)}${OVER}${RUBY.CSS}</style><div class="card card${r.card.ord + 1}">${html}</div>`, sideBySide(root), host.closest(".rw-card") && fitCard(host, root), root;
+    root.innerHTML = `<style>${cardCss(t)}${OVER}${RUBY.CSS}</style><div class="card card${r.card.ord + 1}">${html}</div>`, sideBySide(root), host.closest(".rw-card") && fitCard(host, root);
+    let gone = (i) => {
+      i.hidden = !0;
+      let box = i.parentElement;
+      box?.classList.contains("cbp-pics") && box.style.setProperty("--n", String(box.querySelectorAll("img:not([hidden])").length || 1)), refit(host);
+    };
+    return root.querySelectorAll("img").forEach((i) => i.complete && !i.naturalWidth ? gone(i) : i.addEventListener("error", () => gone(i), { once: !0 })), root;
   }
+  var PIC_MIN = 120;
   function fitCard(host, root) {
     let fit = () => {
       if (!host.isConnected) return;
-      host.style.zoom = "";
-      let foot = parseFloat(getComputedStyle(VIEW_EL).getPropertyValue("--rw-foot")) || 150, room = innerHeight - host.getBoundingClientRect().top - foot - 8, h = root.querySelector(".card")?.scrollHeight ?? 0;
-      h > room && room > 0 && (host.style.zoom = String(Math.max(0.6, room / h)));
+      host.style.removeProperty("--pic-h");
+      let card = root.querySelector(".card"), rows = [...root.querySelectorAll(".cbp-pics, img")].filter((e) => e.tagName !== "IMG" || !e.parentElement?.classList.contains("cbp-pics"));
+      if (!card || !rows.length) return;
+      let foot = parseFloat(getComputedStyle(VIEW_EL).getPropertyValue("--rw-foot")) || 150, room = innerHeight - (host.getBoundingClientRect().top + scrollY) - foot - 8, sum = (l) => l.reduce((a, b) => a + b, 0);
+      for (let pass = 0; pass < 2; pass++) {
+        let h = card.getBoundingClientRect().height;
+        if (h <= room) return;
+        let hs = rows.map((r) => r.getBoundingClientRect().height), budget = room - (h - sum(hs)), short = hs.filter((x) => x < budget / rows.length), cap = short.length < rows.length ? (budget - sum(short)) / (rows.length - short.length) : budget / rows.length, now = parseFloat(host.style.getPropertyValue("--pic-h")) || 1 / 0, next = Math.max(PIC_MIN, Math.floor(cap));
+        if (next >= now) return;
+        host.style.setProperty("--pic-h", `${next}px`);
+      }
     };
     requestAnimationFrame(fit), root.querySelectorAll("img").forEach((i) => i.complete || i.addEventListener("load", fit, { once: !0 })), host._fit = fit;
   }
@@ -1050,15 +1066,15 @@ img{max-width:100%!important;max-height:min(38vh,400px)!important;width:auto!imp
     RV.cur && back && back !== RV.cur && back.queue >= 0 && back.reps === RV.cur.reps && back.due === RV.cur.due && (RV.cur = back), (!RV.cur || !S.cards.has(RV.cur.id) || RV.cur !== S.cards.get(RV.cur.id) || RV.cur.queue < 0) && (RV.cur = pick(), RV.shown = !1, RV.py = RUBY.shown(), RV.t0 = Date.now());
     let c = RV.cur, t = today(), n = c ? Math.max(1, left()) : 0, prog = `<div class="rx-prog" aria-hidden="true"><i style="width:${n ? Math.round(t.done / (t.done + n) * 100) : 100}%"></i></div>`;
     if (paintDot(), !c) {
-      let nextLearn = live().filter((x) => x.queue === 1).sort((a, b) => a.due - b.due)[0], anyNew = live().some((x) => x.queue === 0);
-      app.innerHTML = `${prog}<section class="rw rw-end"><p class="rw-done zh">\u4ECA\u5929\u8907\u7FD2\u5B8C\u4E86</p>
+      let nextLearn = live().filter((x) => x.queue === 1).sort((a, b) => a.due - b.due)[0], anyNew = live().some((x) => x.queue === 0), land = acted;
+      app.innerHTML = `${prog}<section class="rw rw-end"><div class="rw-seal"><i class="paper-stamp${land ? " fresh" : ""}" aria-hidden="true"></i><p class="rw-done">\u4ECA\u5929\u8907\u7FD2\u5B8C\u4E86</p></div>
       ${nextLearn ? `<p class="rw-later">One more at ${new Date(nextLearn.due * 1e3).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</p>` : ""}
       <div class="rw-again">${anyNew ? '<button type="button" class="btn-q" data-more="new">Ten more new</button>' : ""}${ahead() ? '<button type="button" class="btn-q" data-more="ahead">Review ahead</button>' : ""}</div>${triageHtml()}</section>`, bindTriage(app, () => showReview()), askPartners(), app.querySelectorAll("[data-more]").forEach(
         (b) => b.onclick = () => {
           let m = more();
           b.dataset.more === "new" ? m.fresh += 10 : m.ahead = !0, sfx("tap"), showReview();
         }
-      ), doneToday();
+      ), doneToday(), land && setTimeout(() => sfx("stamp-known"), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 230);
       let at = nextLearn && Math.min(nextLearn.due * 1e3, ck().dayEnd);
       at && (endT = setTimeout(() => VIEW === "reviews" && view === "review" && RV.panel !== "deeper" && !RV.cur && showReview(), Math.max(1e3, at - Date.now() + 500)));
       return;
@@ -1066,17 +1082,18 @@ img{max-width:100%!important;max-height:min(38vh,400px)!important;width:auto!imp
     let r = rowOf(c), flag = c.flags & 7;
     app.innerHTML = `${prog}<section class="rw${flag ? " fl" + flag : ""}">
     <div class="rw-card"><div class="host${RV.py ? " py" : ""}"></div></div>
-    <div class="rw-foot"><div class="rw-bar">${RV.shown ? `<div class="rw-g">${["Again", "Hard", "Good", "Easy"].map((x, i) => `<button type="button" class="rw-a rw-a${i + 1}" data-g="${i + 1}">${x}</button>`).join("")}</div>` : '<button type="button" class="rw-show" data-a="show">Show answer</button>'}</div>
+    <div class="rw-foot">
     <div class="rw-more rx-opt">
-      ${TOUCH ? '<button type="button" class="btn-q" data-a="py">Pinyin</button>' : ""}<button type="button" class="btn-q rw-snd" data-a="play" aria-label="Play" hidden>${SPEAKER}</button>
-      <button type="button" class="btn-q" data-a="edit">Edit</button><button type="button" class="btn-q rw-flagb" data-a="flag" aria-haspopup="dialog" aria-expanded="${RV.flags}">Flag</button><button type="button" class="btn-q" data-a="suspend">Suspend</button>
+      <span class="rw-rare"><button type="button" class="btn-q" data-a="edit">Edit</button><button type="button" class="btn-q rw-flagb" data-a="flag" aria-haspopup="dialog" aria-expanded="${RV.flags}">Flag</button><button type="button" class="btn-q" data-a="suspend">Suspend</button></span>
+      <span class="rw-often"><button type="button" class="btn-q rw-snd" data-a="play" aria-label="Play" hidden>${SPEAKER}</button>${TOUCH ? `<button type="button" class="btn-q rw-py" data-a="py" aria-pressed="${RV.py}">Pinyin</button>` : ""}</span>
     </div>
+    <div class="rw-bar">${RV.shown ? `<div class="rw-g">${["Again", "Hard", "Good", "Easy"].map((x, i) => `<button type="button" class="rw-a rw-a${i + 1}" data-g="${i + 1}">${x}</button>`).join("")}</div>` : '<button type="button" class="rw-show" data-a="show">Show answer</button>'}</div>
     ${RV.flags ? flagPicker(c) : ""}</div>
   </section>`, watchFoot();
     let host = $(".host", app), root = draw(host, r, RV.shown ? "a" : "q"), loud = !!root.querySelector("[data-sound]");
     $(".rw-snd", app).hidden = !loud, host.classList.toggle("loud", loud), loud && (host.onclick = (e) => !e.composedPath().some((x) => x instanceof HTMLElement && x.matches("a,button,input,[contenteditable]")) && !String(getSelection() ?? "") && playAll(root));
     let side = `${c.id}:${RV.shown ? "a" : "q"}`;
-    side !== autoplayed && (autoplayed = side, SOUND.autoplay() && playAll(root)), RV.py && RUBY.set(root.querySelector(".card"), !0).then(() => refit(host)), sitting || (sitting = !0, BUS.emit("reviews:start")), bindReview();
+    side !== drawnSide && (drawnSide = side, scrollY && scrollTo({ top: 0 })), side !== autoplayed && (autoplayed = side, SOUND.autoplay() && playAll(root)), RV.py && RUBY.set(root.querySelector(".card"), !0).then(() => refit(host)), sitting || (sitting = !0, BUS.emit("reviews:start")), bindReview();
   }
   var footRO = typeof ResizeObserver == "function" ? new ResizeObserver((es) => es.forEach((e) => e.target.isConnected && VIEW_EL.style.setProperty("--rw-foot", `${Math.ceil(e.target.offsetHeight)}px`))) : null;
   function watchFoot() {
@@ -1103,13 +1120,15 @@ img{max-width:100%!important;max-height:min(38vh,400px)!important;width:auto!imp
     doneDay !== d && (doneDay = d, BUS.emit("reviews:done"));
   }
   BUS.on("reviews:done", () => {
-    let el = VIEW === "reviews" ? app.querySelector(".rw-done") : null;
-    if (!el) return;
-    let b = el.getBoundingClientRect();
-    try {
-      FUN?.celebrate("test", { x: b.left + b.width / 2, y: b.top + b.height / 2 });
-    } catch {
-    }
+    let el = VIEW === "reviews" ? app.querySelector(".rw-seal .paper-stamp") : null;
+    el && setTimeout(() => {
+      if (!el.isConnected) return;
+      let b = el.getBoundingClientRect();
+      try {
+        FUN?.celebrate("test", { x: b.left + b.width / 2, y: b.top + b.height / 2 });
+      } catch {
+      }
+    }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 230);
   });
   var SPEAKER = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z" fill="currentColor"/><path d="M15.5 8.8a4.5 4.5 0 0 1 0 6.4M18.2 6.2a8.2 8.2 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>', grading = !1;
   async function grade(g) {
@@ -1135,7 +1154,7 @@ img{max-width:100%!important;max-height:min(38vh,400px)!important;width:auto!imp
       return !c || RV.shown ? void 0 : (RV.shown = !0, showReview());
     if (c) {
       if (a === "py") {
-        RV.py = !RV.py, sfx("tap");
+        RV.py = !RV.py, sfx("tap"), $(".rw-py", app)?.setAttribute("aria-pressed", String(RV.py));
         let host = $(".host", app);
         return void RUBY.set(host?.shadowRoot?.querySelector(".card"), RV.py).then(() => refit(host));
       }

@@ -4,9 +4,10 @@
    words (`mine`) from where the last one ended; one whose words he has since changed drops.
    Each day is a sheet of paper (paper.css, B's); a day the weekly review has read carries the red stamp. Reading is the default: the
    essay reads as the corrected text, only the changed characters marked with one light, slightly messy highlighter
-   (every kind of correction alike; well done is plain text). The tip opens when the pointer rests on highlighted
-   characters (one hit test, ES_hit) or on any word of his, and stays while the pointer travels to it (Chinese Brain's
-   way, src/content/popup.ts); a tap opens it on a phone. Pinyin shows only over words he doesn't know yet (KNOWN). Editing is a double-click on the text (or Enter on it) and happens on the
+   (every kind of correction alike; well done is plain text). The tip opens when the pointer is on highlighted words
+   (one hit test, ES_hit) and stays while the pointer travels to it (Chinese Brain's way, src/content/popup.ts); a click,
+   a tap or Enter opens it too. His other words are left to the Chinese Brain extension. Pinyin and meanings show only
+   for new words in a fix (KNOWN). Editing is a double-click on the text (or Enter on it) and happens on the
    page itself, with the same type: his own words come back with the corrected spots faintly marked; Esc, Cmd+Enter or a click
    away ends it, and the whole edit is one Cmd+Z step. ---------- */
 document.getElementById('view-essays').innerHTML=`<div class="es">
@@ -51,6 +52,7 @@ function ES_anchor(text,marks){
   for(let q=e;q>=0;q=prev[q]){const x=ms[N[q].a];out.push({...x.m,mine:x.mine,k:x.k,i:N[q].i,j:N[q].j});}
   return out.reverse();
 }
+const ES_HAN=/[㐀-䶿一-鿿豈-﫿]/;
 const ES_chunk=(t,a,b)=>a<b?`<span data-o="${a}">${mix(t.slice(a,b)).replace(/\n/g,'<br>')}</span>`:'';
 function ES_essayHTML(e){
   const text=norm(e.text), rv=ES.reviews[e.day];
@@ -65,7 +67,10 @@ function ES_essayHTML(e){
     while(mi<marks.length&&marks[mi].i<b){
       const mk=marks[mi++]; if(mk.i<pos) continue;
       const s={...mk,id:e.day+'-'+mk.k,day:e.day}; ES.seg[s.id]=s;
-      h+=ES_chunk(text,pos,mk.i)+ES_segHTML(s); pos=mk.j;
+      // English he dropped in between spaces, now Chinese: the spaces go too (kept with My version)
+      const nat=String(s.t!=='good'&&s.nat||''), cut=k=>text[k]===' '&&!/[A-Za-z0-9]/.test(text[k+(k<mk.i?-1:1)]||'');
+      const L=ES_HAN.test(nat[0]||'')&&mk.i-1>=pos&&cut(mk.i-1), R=ES_HAN.test(nat.slice(-1))&&mk.j<b&&cut(mk.j);
+      h+=ES_chunk(text,pos,L?mk.i-1:mk.i)+(L?`<span class="es-sp" data-o="${mk.i-1}"> </span>`:'')+ES_segHTML(s)+(R?`<span class="es-sp" data-o="${mk.j}"> </span>`:''); pos=mk.j+(R?1:0);
     }
     return `<p>${h+ES_chunk(text,pos,b)}</p>`;
   }).join('');
@@ -78,11 +83,11 @@ function ES_messy(id){
   return `--hl-t:${(178.6+r(2.8)).toFixed(2)}deg;--hl-0:${(14+r(14)).toFixed(1)}%;--hl-1:${(82+r(13)).toFixed(1)}%;`
     +`--hl-e:${(.45+r(.5)).toFixed(2)}`;
 }
-// only the characters that changed get the highlighter; a correction that only deletes marks the whole corrected run
+// only the words that changed get the highlighter, each word whole (ES_runsHTML); a correction that only deletes marks
+// the whole corrected run
 function ES_hlHTML(s){
   if(s.t==='word') return `<u class="d">${mix(s.nat)}</u>`;
-  const h=diffHTML(s.mine,s.nat);
-  return h.includes('<u')?h:`<u class="d">${mix(s.nat)}</u>`;
+  return ES_runsHTML(s,false);
 }
 function ES_segHTML(s){
   // well done, or nothing to say: his text, plain
@@ -93,9 +98,11 @@ function ES_segHTML(s){
   // what he wrote shows in the tip, or inline (struck) with My version
   return `<span class="es-c ${s.t}${fresh?' try':''}" data-k="${s.id}" data-i="${s.i}"><s class="x-out">${mix(s.mine)}</s><span class="es-n" tabindex="0" role="button" style="${ES_messy(s.id)}">${fresh?`<u class="d es-own">${mix(s.mine)}</u><span class="es-fx">${fix}</span>`:fix}</span></span>`;
 }
-/* ---------- prompts first (TRIES, site/src/cbp/tries.ts): a mark asks him to fix it before it shows the fix. Its outcome
+/* ---------- prompts first (TRIES, site/src/cbp/tries.ts): a mark the marker chose (`try`: a leak he can retrieve, every
+   word of the fix one he knows; essays.ts tryOk) asks him to fix it before it shows the fix. Its outcome
    (right, wrong, shown) is kept on the day's review doc (`tries`), and a try counts toward its To improve item. ---------- */
-const ES_tryOf=s=>typeof TRIES==='undefined'?'shown':TRIES.stateOf(ES.reviews[s.day]&&ES.reviews[s.day].tries,s);
+// only a mark the marker chose (`try`) asks first; every other mark shows its fix at once
+const ES_tryOf=s=>!s.try||typeof TRIES==='undefined'?'shown':TRIES.stateOf(ES.reviews[s.day]&&ES.reviews[s.day].tries,s);
 function ES_setTry(s,t){
   const rv=ES.reviews[s.day]; if(!rv||typeof TRIES==='undefined') return;
   rv.tries=TRIES.record(rv.tries,s,t);
@@ -191,12 +198,12 @@ function ES_render(){
   if(html==null){ES_closeTip();ES_D._h=null;ES_D.innerHTML=ES.loaded?'<p class="es-none">Your essays show up here.</p>':'';return;}
   // the same diary (a snapshot that changed nothing here): leave it, and any open tip, alone. Pins come from ES_refreshPins.
   if(ES_D._h===html) return;
-  ES_closeTip(); ES_D._h=html; ES_D.innerHTML=html;
+  ES_closeTip(); ES_D._h=html; ES_D.innerHTML=html; ES_watch();
 }
 // one day again (after an edit), so the rest of the diary doesn't move
 function ES_renderDay(e,box,art){
   Object.keys(ES.seg).forEach(k=>{if(ES.seg[k].day===e.day)delete ES.seg[k];});
-  box.innerHTML=ES_essayHTML(e);
+  box.innerHTML=ES_essayHTML(e); ES_warm(e.day);
   art.classList.add('back');setTimeout(()=>art.classList.remove('back'),600);
 }
 function ES_refreshPins(){
@@ -258,87 +265,99 @@ function ES_goPlace(p){
   setTimeout(()=>ES_D.querySelectorAll('.es-spot').forEach(x=>x.remove()),2200);
 }
 
-/* the tip, one look for every mark: what he wrote → the right way (pinyin over the words that changed), why, what the
-   new words mean (the dictionary, by code), and one button: a correction can go on his list, a new word becomes a card.
-   A tap on any other word of his gives its pinyin and meaning the same way. */
+/* the tip: one look for every mark, the popover shell (DESIGN.md): what he wrote, struck; the right way, pinyin over the
+   words in it that are new to him; why; what those new words mean (the dictionary, by code); one button (a correction
+   can go on his list, a word he lacked becomes a card). Only a mark the marker chose to try first (`try`, essays.ts
+   tryOk) opens as a field with his own words in it to fix, Show beside it. His other words get nothing here: the
+   Chinese Brain extension reads them, so every word stays one text run (one element, never split by character). */
 const ES_FINE=matchMedia('(hover:hover) and (pointer:fine)').matches;
+const ES_HOV={x:-1,y:-1,exit:null,on:false,hiding:false,soft:0,intent:0,raf:0,ev:null};
 /* the one hit test, for hover, click and tap alike: the mark whose highlighted characters are under the point. Only
-   the glyphs count: not the line's leading, never his struck words (My version).
-   `tol` (px) widens it for a finger. */
+   the glyphs count: not the line's leading, never his struck words (My version). `tol` (px) widens it for a finger. */
 function ES_hit(x,y,tol=0){
   const pts=tol?[[x,y],[x-tol,y],[x+tol,y],[x,y-tol],[x,y+tol]]:[[x,y]];
   for(const [px,py] of pts){
     const el=document.elementFromPoint(px,py), u=el&&el.closest&&el.closest('.es-c[data-k] .es-n u.d');
     if(!u||!ES_D.contains(u)) continue;
-    const cs=getComputedStyle(u), pl=parseFloat(cs.paddingLeft)||0, pr=parseFloat(cs.paddingRight)||0;
     for(const r of u.getClientRects())
-      if(px>=r.left+pl-tol&&px<=r.right-pr+tol&&py>=r.top-tol&&py<=r.bottom+tol) return u.closest('.es-c[data-k]');
+      if(px>=r.left-tol&&px<=r.right+tol&&py>=r.top-tol&&py<=r.bottom+tol) return u.closest('.es-c[data-k]');
   }
   return null;
 }
-function ES_closeTip(){clearTimeout(ES.timer);clearTimeout(ES.wordT);ES_cancelHide();ES.span=null;document.getElementById('es-tip')?.remove();ES_D.querySelectorAll('.es-look').forEach(x=>x.remove());document.querySelectorAll('.es-c.on').forEach(c=>c.classList.remove('on'));ES.tip=null;ES.pinned=false;ES.anchor=null;}
+function ES_closeTip(){
+  clearTimeout(ES_HOV.intent);ES_cancelHide();
+  document.getElementById('es-tip')?.remove();
+  document.querySelectorAll('.es-c.on').forEach(c=>c.classList.remove('on'));
+  ES.tip=null;ES.pinned=false;ES.anchor=null;
+}
 const ES_addLabel=on=>on?ES_ICON_ON+'On my list':'Add to my list';
 
-/* the meaning of a word, by code: /api/plus/look (site/src/cbp/look.ts, the dictionary), kept for the visit */
-const ES_LOOK=new Map();
-function ES_look(t,at){
-  const k=t+'\u0001'+(at??'');
-  if(!ES_LOOK.has(k)) ES_LOOK.set(k,fetch('/api/plus/look?'+new URLSearchParams(at==null?{t}:{t,at:String(at)}),{headers:{Authorization:'Bearer '+(lsGet('cb-token')||'')}})
-    .then(r=>r.ok?r.json():{words:[]}).then(j=>Array.isArray(j.words)?j.words:[]).catch(()=>{ES_LOOK.delete(k);return [];}));
-  return ES_LOOK.get(k);
+/* the words of a mark's right way, by code: /api/plus/look (site/src/cbp/look.ts) gives each dictionary word with its
+   place, pinyin and meaning. Asked for as a day comes near the screen (ES_warm), so a tip has them when it opens. */
+const ES_LOOK=new Map(), ES_W=new Map();
+function ES_look(t){
+  if(!ES_LOOK.has(t)) ES_LOOK.set(t,fetch('/api/plus/look?'+new URLSearchParams({t}),{headers:{Authorization:'Bearer '+(lsGet('cb-token')||'')}})
+    .then(r=>r.ok?r.json():{words:[]}).then(j=>Array.isArray(j.words)?j.words:[]).catch(()=>{ES_LOOK.delete(t);return [];}));
+  return ES_LOOK.get(t);
 }
-const ES_HAN=/[㐀-䶿一-鿿豈-﫿]/;
-// pinyin only over words he doesn't know yet (KNOWN, plus/kit.js, over the card kit's list: board/cardkit, known-words.txt's
-// K words). Until the kit has loaded every word counts as new, so pinyin is never missing where it's needed.
+const ES_key=s=>String(s.nat||'').slice(0,60);
+function ES_info(s){
+  const k=ES_key(s);
+  if(ES_W.has(k)) return Promise.resolve(ES_W.get(k));
+  return Promise.all([ES_look(k),ES_kit()]).then(([ws])=>{if(ws.length)ES_W.set(k,ws);return ws;});
+}
+// pinyin and meanings only for words he doesn't know yet (KNOWN, plus/kit.js, over the card kit: known-words.txt's K
+// words). Until the kit has loaded every word counts as new, so pinyin is never missing where it's needed.
 const ES_kit=()=>typeof cardKit==='function'?cardKit().catch(()=>null):Promise.resolve(null);
 const ES_new=w=>typeof KNOWN==='undefined'||KNOWN.needsPinyin(w,KNOWN.of(typeof CD!=='undefined'?CD.kit:null));
-// the right way with pinyin over the words that changed and are new to him (RUBY), the changed characters marked.
-// The highlighter goes on the characters only (a <u class="d"> inside the <ruby>), never over the pinyin above them.
-async function ES_fixHTML(s){
-  const ch=[]; diffSegs(s.t==='word'?'':s.mine,s.nat).forEach(([t,c])=>[...t].forEach(()=>ch.push(c)));
-  await ES_kit();
-  const box=document.createElement('span'); box.innerHTML=await RUBY.html(s.nat);
-  const hl=c=>{const u=document.createElement('u');u.className='d';u.textContent=c;return u;};
+// which characters of the right way changed (a word mark: all of them)
+function ES_mask(s){const ch=[];diffSegs(s.t==='word'?'':s.mine,s.nat).forEach(([t,c])=>[...t].forEach(()=>ch.push(c)));return ch;}
+/* the right way as HTML: the highlighter over whole words that changed (a word is never cut in two, so Chinese Brain
+   still reads it), plain text between. `ruby`: a changed word new to him carries its pinyin, the word one <ruby> (one
+   text run under it). Before its words are known, character by character. */
+function ES_runsHTML(s,ruby){
+  const nat=String(s.nat||''), ch=ES_mask(s), ws=ES_W.get(ES_key(s))||[], units=[];
   let k=0;
-  const walk=n=>{for(const c of [...n.childNodes]){
-    if(c.nodeType===3){const f=document.createDocumentFragment();[...c.nodeValue].forEach(x=>f.appendChild(ch[k++]?hl(x):document.createTextNode(x)));c.replaceWith(f);}
-    else if(c.nodeName==='RUBY'){if(ch[k])c.dataset.d='1';k++;}
-    else if(c.nodeName!=='RT') walk(c);
-  }};
-  walk(box);
-  box.querySelectorAll('.rbw').forEach(w=>{
-    const rs=[...w.querySelectorAll('ruby')], word=rs.map(r=>r.firstChild.nodeValue).join('');
-    if(rs.some(r=>r.dataset.d)&&ES_new(word)) rs.forEach(r=>{if(r.dataset.d){r.firstChild.replaceWith(hl(r.firstChild.nodeValue));delete r.dataset.d;}});
-    else{const f=document.createDocumentFragment();rs.forEach(r=>f.appendChild(r.dataset.d?hl(r.firstChild.nodeValue):document.createTextNode(r.firstChild.nodeValue)));w.replaceWith(f);}
-  });
-  return box.innerHTML;
+  for(const w of ws){
+    const e=w.i+w.w.length;
+    if(w.i<k||e>nat.length||nat.slice(w.i,e)!==w.w) continue;
+    for(;k<w.i;k++) units.push({t:nat[k],d:!!ch[k]});
+    units.push({t:w.w,d:[...w.w].some((_,q)=>ch[w.i+q]),w});
+    k=e;
+  }
+  for(;k<nat.length;k++) units.push({t:nat[k],d:!!ch[k]});
+  let h='',run='',on=false;
+  const flush=()=>{if(run)h+=on?`<u class="d">${mix(run)}</u>`:mix(run);run='';};
+  for(const u of units){
+    if(ruby&&u.d&&u.w&&u.w.py&&ES_new(u.w.w)){flush();h+=`<ruby><u class="d">${esc(u.t)}</u><rt>${esc(u.w.py)}</rt></ruby>`;continue;}
+    if(u.d!==on){flush();on=u.d;}
+    run+=u.t;
+  }
+  flush();
+  // a correction that only takes words out: the whole corrected run
+  return h.includes('<u')?h:`<u class="d">${mix(nat)}</u>`;
 }
-// the meanings of the words that changed (a word mark: of the Chinese it gives)
-async function ES_meanHTML(s){
-  const ch=[]; diffSegs(s.t==='word'?'':s.mine,s.nat).forEach(([t,c])=>[...t].forEach(()=>ch.push(c)));
-  const ws=(await ES_look(s.nat.slice(0,60))).filter(w=>w.g&&[...w.w].some((_,i)=>ch[w.i+i])).slice(0,2);
+// the meanings of the changed words that are new to him, at most three; a word the note already explains gets none
+// (2026-12-02: "握力" explained in the note, then "(strength of one's) grip" again under it)
+function ES_meanHTML(s){
+  const ch=ES_mask(s), ws=(ES_W.get(ES_key(s))||[]).filter(w=>w.g&&[...w.w].some((_,q)=>ch[w.i+q])&&ES_new(w.w)&&!String(s.note||'').includes(w.w)).slice(0,3);
+  const g=w=>esc(String(w.g).split(';').slice(0,2).join(';'));
   if(!ws.length) return '';
-  if(ws.length===1&&ws[0].w===s.nat.trim()) return esc(ws[0].g);
-  return ws.map(w=>`<span class="zh" lang="zh-Hant">${esc(w.w)}</span> ${esc(w.g)}`).join('<br>');
+  if(ws.length===1&&ws[0].w===s.nat.trim()) return g(ws[0]);
+  return ws.map(w=>`<span class="zh" lang="zh-Hant">${esc(w.w)}</span> ${g(w)}`).join('<br>');
 }
 // res: the try he just made ({t:'right'|'wrong', a: what he typed})
 function ES_markTip(s,res){
   const word=s.t==='word', on=!!IM_listed(s), st=res?res.t:ES_tryOf(s);
-  // not dealt with yet: his words, a field to fix them, and Show
-  if(!st) return `<p class="es-tx"><span class="es-tm${word?' en':''}"${word?'':' lang="zh-Hant"'}>${word?esc(s.mine.trim()):mix(s.mine.trim())}</span></p>`
-    +`<div class="es-try"><input class="es-ti" type="text" lang="zh-Hant" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Your fix"><button class="es-show" type="button">Show</button></div>`;
-  const was=res&&res.t==='wrong'?`<s class="x-out es-tm" lang="zh-Hant">${mix(res.a.trim())}</s>`
-    :word?`<span class="es-tm en">${esc(s.mine.trim())}</span>`:`<s class="x-out es-tm" lang="zh-Hant">${mix(s.mine.trim())}</s>`;
-  return `<p class="es-tx">${st==='right'?`<span class="es-ok" aria-label="right">${ES_ICON_ON}</span>`:''}${was}<span class="es-ta" aria-hidden="true">→</span></p>`
-    +`<p class="es-tf" lang="zh-Hant" data-fill="fix">${ES_hlHTML(s)}</p>`
+  // to try first: his own words in a field, to fix in place; Show gives up
+  if(!st) return `<div class="es-try"><textarea class="es-ti" rows="1" lang="zh-Hant" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Your fix">${esc(s.mine.trim())}</textarea><button class="btn-q es-show" type="button">Show</button></div>`;
+  const was=res&&res.t==='wrong'?res.a.trim():s.mine.trim(), mean=ES_meanHTML(s);
+  return (st==='right'?'':`<p class="es-tw">${word?`<span class="es-tm en">${esc(was)}</span>`:`<s class="x-out es-tm" lang="zh-Hant">${mix(was)}</s>`}</p>`)
+    +`<p class="es-tf" lang="zh-Hant">${st==='right'?`<span class="es-ok" aria-label="right">${ES_ICON_ON}</span>`:''}${ES_runsHTML(s,true)}</p>`
     +(s.note?`<p class="es-tn">${zh(s.note)}</p>`:'')
-    +`<p class="es-tg" data-fill="mean" hidden></p>`
-    +(word?`<button class="es-add" type="button" data-card="${esc(s.nat.trim())}">Make a card</button>`
-      :`<button class="es-add" id="es-add" type="button" aria-pressed="${on}">${ES_addLabel(on)}</button>`);
-}
-function ES_wordTip(w){
-  return `<p class="es-tf es-tw1" lang="zh-Hant" data-fill="py">${esc(w.w)}</p><p class="es-tg" data-fill="mean"${w.g?'':' hidden'}>${esc(w.g||'')}</p>`
-    +`<button class="es-add" type="button" data-card="${esc(w.w)}">Make a card</button>`;
+    +(mean?`<p class="es-tg">${mean}</p>`:'')
+    +(word?`<button class="btn es-add" type="button" data-card="${esc(s.nat.trim())}">Make a card</button>`
+      :`<button class="btn es-add" id="es-add" type="button" aria-pressed="${on}">${ES_addLabel(on)}</button>`);
 }
 // the tip sits over (or under) the line it opened on, inside the column and the screen
 function ES_place(){
@@ -346,137 +365,100 @@ function ES_place(){
   const h=ES_D.getBoundingClientRect(), r=ES_anchorRects()[A.ri]||A.r;
   const vw=document.documentElement.clientWidth, minL=Math.max(0,8-h.left), maxL=Math.min(h.width,vw-8-h.left)-tip.offsetWidth;
   const left=Math.max(minL,Math.min(A.x-h.left-28,maxL));
-  const barBottom=BAR.getBoundingClientRect().bottom;
-  tip.classList.remove('below');
-  if(r.top-tip.offsetHeight-12>=barBottom) tip.style.top=(r.top-h.top-tip.offsetHeight-12)+'px';
-  else{tip.classList.add('below');tip.style.top=(r.bottom-h.top+12)+'px';}
+  const barBottom=BAR.getBoundingClientRect().bottom, gap=8;
+  const above=r.top-tip.offsetHeight-gap>=barBottom;
+  tip.classList.toggle('below',!above);
+  tip.style.top=(above?r.top-h.top-tip.offsetHeight-gap:r.bottom-h.top+gap)+'px';
   tip.style.left=left+'px';
-  tip.style.setProperty('--ox',Math.max(14,A.x-h.left-left)+'px');
 }
-function ES_showTip(id,html,r,px,onClick,pin=true,bands=[r]){
-  ES_closeTip();
-  ES.tip=id;ES.pinned=!!pin;
-  const tip=document.createElement('div');
-  tip.className='es-tip';tip.id='es-tip';tip.innerHTML=html;ES_D.appendChild(tip);
+// the words the open tip belongs to, kept relative to the diary so they stay right after a scroll
+function ES_anchorRects(){
+  const A=ES.anchor; if(!A||!A.rel) return [];
   const h=ES_D.getBoundingClientRect();
-  // the words it belongs to, kept relative to the diary so they stay right after a scroll (the hover's corridor uses them)
-  ES.anchor={r,x:px!=null?Math.min(Math.max(px,r.left),r.right):r.left+Math.min(24,r.width/2),
-    rel:bands.map(q=>({l:q.left-h.left,t:q.top-h.top,w:q.right-q.left,h:q.bottom-q.top})),ri:Math.max(0,bands.indexOf(r))};
-  tip.addEventListener('mouseenter',()=>{ES_HOV.on=true;ES_cancelHide();});
-  tip.addEventListener('mouseleave',()=>{ES_HOV.on=false;if(!ES.pinned)ES_hideSoon();});
-  ES_place();
-  tip.addEventListener('click',e=>{
-    e.stopPropagation();
-    const c=e.target.closest('[data-card]');
-    if(c){sfx('tap');const w=c.dataset.card;ES_closeTip();openCard(w,'essay');return;}
-    if(onClick) onClick(e,tip);
-  });
-  return tip;
+  return A.rel.map(q=>({left:q.l+h.left,top:q.t+h.top,right:q.l+q.w+h.left,bottom:q.t+q.h+h.top}));
 }
-const ES_fill=(tip,k,html)=>{const el=tip.isConnected&&tip.querySelector(`[data-fill="${k}"]`);if(!el||!html)return;el.innerHTML=html;el.hidden=false;ES_place();};
-function ES_openTip(c,pin,px,py){
+function ES_openTip(c,pin,px,py,keyboard){
   const s=ES.seg[c.dataset.k]; if(!s) return;
-  if(ES.tip===s.id) return;
-  const rs=[...c.querySelector('.es-n').getClientRects()];
+  if(ES.tip===s.id){if(pin)ES.pinned=true;return;}
+  const rs=[...c.querySelector('.es-n').getClientRects()].filter(q=>q.width>1);
   if(!rs.length){ES_closeTip();return;}
   // the line of the mark the pointer is on (a mark can wrap), else its first line
   let r=rs[0];
   if(py!=null) r=rs.reduce((b,q)=>Math.abs((q.top+q.bottom)/2-py)<Math.abs((b.top+b.bottom)/2-py)?q:b,rs[0]);
-  const tip=ES_showTip(s.id,ES_markTip(s),r,px,e=>{
-    if(e.target.closest('.es-show')){sfx('tap');ES_setTry(s,'shown');ES_fullTip(tip,s);return;}
+  ES_closeTip();
+  ES.tip=s.id;ES.pinned=!!pin;
+  const tip=document.createElement('div');
+  tip.className='es-tip';tip.id='es-tip';tip.innerHTML=ES_markTip(s);
+  const h=ES_D.getBoundingClientRect();
+  ES.anchor={r,x:px!=null?Math.min(Math.max(px,r.left),r.right):r.left+Math.min(24,r.width/2),
+    rel:rs.map(q=>({l:q.left-h.left,t:q.top-h.top,w:q.right-q.left,h:q.bottom-q.top})),ri:Math.max(0,rs.indexOf(r)),c};
+  ES_D.appendChild(tip);ES_place();
+  c.classList.add('on');
+  tip.addEventListener('mouseenter',()=>{ES_HOV.on=true;ES_cancelHide();});
+  tip.addEventListener('mouseleave',()=>{ES_HOV.on=false;if(!ES.pinned)ES_hideSoon();});
+  tip.addEventListener('click',e=>{
+    e.stopPropagation();
+    const cd=e.target.closest('[data-card]');
+    if(cd){sfx('tap');const w=cd.dataset.card;ES_closeTip();openCard(w,'essay');return;}
+    if(e.target.closest('.es-show')){sfx('tap');ES_setTry(s,'shown');ES_redraw(tip,s);return;}
     if(!e.target.closest('#es-add')) return;
     IM_toggle(s);
     const on=!!IM_listed(s), b=tip.querySelector('#es-add');
     sfx(on?'save':'unstamp');
     b.setAttribute('aria-pressed',on);b.innerHTML=ES_addLabel(on);
-  },pin,rs);
-  c.classList.add('on');
-  const inp=tip.querySelector('.es-ti');
-  if(!inp){ES_fullTip(tip,s,null,true);return;}
-  // typing in it keeps the tip open; Enter checks (never mid-composition: Chinese is typed through an input method)
+  });
+  ES_wireTry(tip,s,pin);
+  // the words and their meanings, if they weren't here yet
+  if(!ES_W.has(ES_key(s))) ES_info(s).then(()=>{if(ES.tip===s.id&&tip.isConnected&&!tip.querySelector('.es-ti'))ES_redraw(tip,s,tip._res);}).catch(()=>{});
+  if(keyboard) (tip.querySelector('.es-ti,button')||tip).focus({preventScroll:true});
+}
+function ES_redraw(tip,s,res){
+  tip._res=res;tip.innerHTML=ES_markTip(s,res);ES_place();
+  ES_wireTry(tip,s,true);
+}
+function ES_wireTry(tip,s,pin){
+  const inp=tip.querySelector('.es-ti'); if(!inp) return;
+  // typing in it keeps the tip open; Enter checks (never mid-composition: Chinese is typed through an input method);
+  // Enter on his words unchanged is the same as Show
+  // it grows with his words (a long phrase wraps instead of scrolling out of sight)
+  const fit=()=>{inp.style.height='auto';inp.style.height=inp.scrollHeight+'px';ES_place();};
+  fit();inp.addEventListener('input',fit);
   inp.addEventListener('focus',()=>{ES.pinned=true;});
   inp.addEventListener('keydown',e=>{
     if(e.key!=='Enter'||e.isComposing||e.keyCode===229) return;
     e.preventDefault();
-    const a=inp.value; if(!a.trim()) return;
+    const a=inp.value;
+    if(!TRIES.bare(a)||TRIES.bare(a)===TRIES.bare(s.mine)){sfx('tap');ES_setTry(s,'shown');ES_redraw(tip,s);tip.querySelector('button')?.focus({preventScroll:true});return;}
     const ok=TRIES.same(a,s.nat);
     ES_setTry(s,ok?'right':'wrong');
     ES_credit(s,ok);
     if(ok){sfx('save');const b=inp.getBoundingClientRect();celebrate('crossoff',{x:b.left+Math.min(b.width/2,60),y:b.top+b.height/2});}
     else sfx('tap');
-    ES_fullTip(tip,s,{t:ok?'right':'wrong',a});
+    ES_redraw(tip,s,{t:ok?'right':'wrong',a});
+    tip.querySelector('button')?.focus({preventScroll:true});
   });
-  if(pin&&ES_FINE) inp.focus({preventScroll:true});
+  if(pin&&ES_FINE){inp.focus({preventScroll:true});inp.setSelectionRange(inp.value.length,inp.value.length);}
 }
-// the whole tip: the fix with its pinyin, why, the meaning, and the button
-function ES_fullTip(tip,s,res,drawn){
-  if(!drawn){tip.innerHTML=ES_markTip(s,res);ES_place();}
-  ES_fixHTML(s).then(h=>ES_fill(tip,'fix',h)).catch(()=>{});
-  ES_meanHTML(s).then(h=>ES_fill(tip,'mean',h)).catch(()=>{});
+/* a day near the screen: its marks' words, asked for once, and the highlighter moved onto whole words */
+function ES_warm(day){
+  Object.values(ES.seg).forEach(s=>{
+    if(s.day!==day||!s.nat||s.t==='good'||ES_W.has(ES_key(s))) return;
+    ES_info(s).then(()=>{
+      const n=ES_D.querySelector(`.es-c[data-k="${s.id}"] .es-n`); if(!n) return;
+      const fx=n.querySelector('.es-fx')||(n.querySelector('.es-own')?null:n), h=ES_hlHTML(s);
+      if(fx&&fx.innerHTML!==h) fx.innerHTML=h;
+    }).catch(()=>{});
+  });
 }
-// the bands of the screen a run of his text takes, one per line (text nodes only)
-function ES_bands(box,i,j){
-  const a=ES_point(box,i,false), b=ES_point(box,j,true); if(!a||!b) return [];
-  const r=document.createRange(); try{r.setStart(a.node,a.off);r.setEnd(b.node,b.off);}catch(e){return [];}
-  const rs=[]; const root=r.commonAncestorContainer.nodeType===3?r.commonAncestorContainer.parentNode:r.commonAncestorContainer;
-  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
-  for(let t=w.nextNode();t;t=w.nextNode()){
-    if(!r.intersectsNode(t)) continue;
-    const q=document.createRange(); q.selectNodeContents(t);
-    if(t===a.node) q.setStart(t,a.off); if(t===b.node) q.setEnd(t,b.off);
-    for(const c of q.getClientRects()){
-      if(c.width<1) continue;
-      const l=rs.find(x=>Math.abs((x.top+x.bottom)/2-(c.top+c.bottom)/2)<c.height/2);
-      if(l){l.left=Math.min(l.left,c.left);l.right=Math.max(l.right,c.right);l.top=Math.min(l.top,c.top);l.bottom=Math.max(l.bottom,c.bottom);}
-      else rs.push({left:c.left,right:c.right,top:c.top,bottom:c.bottom});
-    }
-  }
-  rs.forEach(q=>{q.width=q.right-q.left;q.height=q.bottom-q.top;});
-  return rs;
-}
-/* any word of his: rest the pointer on it (or tap it) for its pinyin and meaning, by code, extension or not */
-// the character under the point (a caret falls on either side of it), or -1
-function ES_charAt(box,o,px,py){
-  const e=ES.essays.find(x=>x.day===+box.dataset.day); if(!e||o==null) return -1;
-  const text=norm(e.text);
-  const under=k=>{if(k<0||k>=text.length||!ES_HAN.test(text[k]))return false;const b=ES_bands(box,k,k+1)[0];return !!b&&px>=b.left-2&&px<=b.right+2&&py>=b.top-4&&py<=b.bottom+4;};
-  return under(o)?o:under(o-1)?o-1:-1;
-}
-async function ES_openWord(box,o,px,py,pin=true){
-  const e=ES.essays.find(x=>x.day===+box.dataset.day); if(!e) return;
-  const text=norm(e.text);
-  const at=ES_charAt(box,o,px,py);
-  if(at<0){ES_closeTip();return;}
-  let a=at,z=at+1;
-  while(a>0&&at-a<24&&text[a-1]!=='\n')a--;
-  while(z<text.length&&z-at<24&&text[z]!=='\n')z++;
-  const id='w:'+e.day+':'+at; if(ES.tip===id) return;
-  const show=(w,i,j)=>{
-    const rs=ES_bands(box,i,j); if(!rs.length) return null;
-    const r=rs.reduce((b,q)=>Math.abs((q.top+q.bottom)/2-py)<Math.abs((b.top+b.bottom)/2-py)?q:b,rs[0]);
-    const tip=ES_showTip(id,ES_wordTip(w),r,px,null,pin,rs);
-    const h=ES_D.getBoundingClientRect();
-    rs.forEach(q=>{const d=document.createElement('i');d.className='es-look';d.setAttribute('aria-hidden','true');
-      d.style.cssText=`left:${q.left-h.left-2}px;top:${q.top-h.top}px;width:${q.width+4}px;height:${q.height}px`;ES_D.appendChild(d);});
-    if(w.g) ES_kit().then(()=>ES_new(w.w)?RUBY.html(w.w):null).then(x=>x&&ES_fill(tip,'py',x)).catch(()=>{});
-    ES.span={day:e.day,i,j};
-    return tip;
-  };
-  let tip=show({w:text[at],g:''},at,at+1);
-  const ws=await ES_look(text.slice(a,z),at-a), w=ws[0];
-  if(!w||ES.tip!==id) return;
-  const keep=ES.pinned;
-  ES_D.querySelectorAll('.es-look').forEach(x=>x.remove());
-  tip=show(w,a+w.i,a+w.i+w.w.length);
-  if(tip){ES.tip=id;ES.pinned=keep;}
-}
+const ES_IO='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){ES_IO.unobserve(e.target);ES_warm(+e.target.id.slice(4));}}),{rootMargin:'900px 0px'}):null;
+function ES_watch(){if(!ES_IO){ES.essays.forEach(e=>ES_warm(e.day));return;}ES_IO.disconnect();ES_D.querySelectorAll('.es-day').forEach(d=>ES_IO.observe(d));}
 
-/* hover, with a mouse: Chinese Brain's popup (src/content/popup.ts). The tip opens once the pointer rests a moment on a
-   highlighted mark or a word; it stays while the pointer is on its words, on the tip, or on its way between them: the
-   corridor from the words' edge to the tip's facing edge, and the "safe triangle" from the last point on the words to
-   the tip's two near corners. Leaving any of those, it goes after a short grace. A click pins it (until a click away). */
-const ES_HOV={x:-1,y:-1,exit:null,on:false,hiding:false,soft:0,intent:0,raf:0,ev:null};
-const ES_INTENT=110, ES_GRACE=140;
+/* hover, with a mouse: Chinese Brain's popup (src/content/popup.ts), his rule (2026-11-26). The tip opens as soon as the
+   pointer is on a highlighted mark (a few frames' wait, so passing over one on the way elsewhere doesn't flash it; none
+   at all from one mark to the next); it stays while the pointer is on its words, on the tip, or on its way between
+   them: the corridor from the words' edge to the tip's facing edge, and the "safe triangle" from the last point on the
+   words to the tip's two near corners. Leaving those, it goes after a short grace. A click pins it (until a click away). */
+const ES_INTENT=50, ES_GRACE=140;
 function ES_inTri(p,a,b,c,pad){
   const side=(u,v,w,q)=>{const len=Math.hypot(v.x-u.x,v.y-u.y)||1,sq=(v.x-u.x)*(q.y-u.y)-(v.y-u.y)*(q.x-u.x),sw=(v.x-u.x)*(w.y-u.y)-(v.y-u.y)*(w.x-u.x);return sq*Math.sign(sw||1)>=-pad*len;};
   return side(a,b,c,p)&&side(b,c,a,p)&&side(c,a,b,p);
@@ -486,12 +468,6 @@ function ES_inTrap(p,from,to,lo0,hi0,lo1,hi1,q,pad){
   if(t<=0||t>len+pad) return false;
   const f=len?Math.min(1,t/len):0;
   return q>=lo0+(lo1-lo0)*f-pad&&q<=hi0+(hi1-hi0)*f+pad;
-}
-// the open tip's words, on screen now
-function ES_anchorRects(){
-  const A=ES.anchor; if(!A||!A.rel) return [];
-  const h=ES_D.getBoundingClientRect();
-  return A.rel.map(q=>({left:q.l+h.left,top:q.t+h.top,right:q.l+q.w+h.left,bottom:q.t+q.h+h.top}));
 }
 const ES_onAnchor=(x,y)=>ES_anchorRects().some(a=>x>=a.left-2&&x<=a.right+2&&y>=a.top-2&&y<=a.bottom+2);
 function ES_inBridge(x,y){
@@ -518,34 +494,24 @@ function ES_hideSoon(ms=ES_GRACE){
   };
   ES_HOV.soft=setTimeout(check,ms);
 }
-// what's under the pointer: a mark, or a word of his (null for neither)
-function ES_under(ev){
-  const x=ev.clientX,y=ev.clientY, c=ES_hit(x,y);
-  if(c) return {key:c.dataset.k,open:()=>ES_openTip(c,false,x,y)};
-  const box=ev.target.closest&&ev.target.closest('.es-text');
-  if(!box||ev.target.closest('.es-c')||+box.dataset.day===ES.editDay) return null;
-  const o=ES_caretOffset(ev,box), at=ES_charAt(box,o,x,y); if(at<0) return null;
-  const day=+box.dataset.day, S=ES.span;
-  if(S&&S.day===day&&at>=S.i&&at<S.j&&String(ES.tip).startsWith('w:')) return {key:ES.tip,open:()=>{}};
-  return {key:'w:'+day+':'+at,open:()=>ES_openWord(box,o,x,y,false)};
-}
 function ES_hover(ev){
   const x=ev.clientX,y=ev.clientY;
   if(ES.pinned||ES.editDay!=null||String(getSelection()||'').trim()) return;
   // on the open tip's words: it stays, and this is where the safe triangle starts
   if(ES.tip&&ES_onAnchor(x,y)){ES_HOV.exit={x,y};ES_cancelHide();clearTimeout(ES_HOV.intent);return;}
-  const t=ES_under(ev);
-  if(t&&t.key===ES.tip){ES_cancelHide();clearTimeout(ES_HOV.intent);return;}
+  const c=ES_hit(x,y);
+  if(c&&c.dataset.k===ES.tip){ES_cancelHide();clearTimeout(ES_HOV.intent);return;}
   // on the way to the tip: nothing else opens, however slowly he moves
   if(ES.tip&&ES_inBridge(x,y)){clearTimeout(ES_HOV.intent);return;}
   clearTimeout(ES_HOV.intent);
-  if(!t){if(ES.tip)ES_hideSoon();return;}
-  ES_HOV.intent=setTimeout(()=>{ES_HOV.exit={x,y};t.open();},ES_INTENT);
+  if(!c){if(ES.tip)ES_hideSoon();return;}
+  const open=()=>{ES_HOV.exit={x,y};ES_openTip(c,false,x,y);};
+  if(ES.tip) open(); else ES_HOV.intent=setTimeout(open,ES_INTENT);
 }
 document.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){ES_HOV.x=e.clientX;ES_HOV.y=e.clientY;}},{capture:true,passive:true});
 ES_D.addEventListener('pointermove',e=>{
   if(e.pointerType!=='mouse'||e.buttons||e.target.closest('#es-tip')) return;
-  // once a frame at most: the hit tests read the layout
+  // once a frame at most: the hit test reads the layout
   ES_HOV.ev=e; if(ES_HOV.raf) return;
   ES_HOV.raf=requestAnimationFrame(()=>{ES_HOV.raf=0;const ev=ES_HOV.ev;if(ev&&VIEW==='essays')ES_hover(ev);});
 },{passive:true});
@@ -620,22 +586,9 @@ ES_D.addEventListener('click',e=>{
     ES_openTip(c,true,e.clientX||null,e.clientY||null);
     return;
   }
-  // a word of his own text: its pinyin and meaning. With a mouse it waits a moment, so a double-click still edits.
-  if(box&&(e.clientX||e.clientY)&&!e.target.closest('.es-c')&&!String(getSelection()||'').trim()){
-    const o=ES_caretOffset(e,box), x=e.clientX, y=e.clientY;
-    if(o!=null){
-      clearTimeout(ES.wordT);
-      if(e.detail>1) return;
-      const at=ES_charAt(box,o,x,y), S=ES.span;
-      if(at>=0&&S&&S.day===+box.dataset.day&&at>=S.i&&at<S.j&&!ES.pinned){ES.pinned=true;return;}
-      ES.wordT=setTimeout(()=>ES_openWord(box,o,x,y),ES_FINE?260:0);
-      return;
-    }
-  }
   if(ES.tip) ES_closeTip();
 });
 ES_D.addEventListener('dblclick',e=>{
-  clearTimeout(ES.wordT);
   const box=e.target.closest('.es-text'); if(!box||+box.dataset.day===ES.editDay) return;
   ES_startEdit(+box.dataset.day,ES_caretOffset(e,box));
 });
@@ -646,12 +599,18 @@ ES_D.addEventListener('keydown',e=>{
     return;
   }
   const c=e.target.closest('.es-c[data-k]');
-  if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();ES_openTip(c,true);return;}
+  if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(ES.tip===c.dataset.k)ES_closeTip();else ES_openTip(c,true,null,null,true);return;}
   if(e.target.classList.contains('es-text')&&e.key==='Enter'){e.preventDefault();ES_startEdit(+e.target.dataset.day,null);}
 });
-// a tap (or Enter) opens a mark too, and pins it; with a mouse, resting on it opens it (his rule, 2026-11-26)
+// a tap (or Enter) opens a mark too, and pins it; with a mouse, resting on it opens it (his rule, 2026-11-26).
+// Escape closes it, and the keyboard goes back to the mark it came from
 document.addEventListener('click',e=>{if(ES.tip&&!e.target.closest('#es-tip')&&!e.target.closest('#ess-days'))ES_closeTip();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')ES_closeTip();});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||!ES.tip) return;
+  const back=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#es-tip')&&ES.anchor&&ES.anchor.c;
+  ES_closeTip();
+  if(back&&back.isConnected) back.querySelector('.es-n')?.focus({preventScroll:true});
+});
 // the tip follows its words when the page reflows (a phone turning, the window resizing)
 // (a phone's keyboard coming up for his try resizes the window: the tip stays, and follows)
 addEventListener('resize',()=>{if(!ES.tip)return;if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#es-tip'))ES_place();else ES_closeTip();});

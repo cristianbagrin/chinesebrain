@@ -24,6 +24,10 @@
 }
 
 /* ---------- review ---------- */
+/* the board's "Last updated" line sits under the views: on Reviews it floated in the middle of a short card */
+#view-reviews:not([hidden])~#note{display:none}
+/* the room under a card is the strip's (.rw's padding): the page's own bottom padding would let a card that fits scroll */
+.wrap:has(>#view-reviews:not([hidden]) .rw:not(.rw-end)){padding-bottom:0}
 /* how far through today: a hairline, always there; full and green once today is done */
 .rx-prog{height:1.5px;border-radius:1px;background:var(--wash-2);max-width:240px;margin:0 auto var(--s5);overflow:hidden}
 .rx-prog i{display:block;height:100%;background:var(--green);transition:width .5s var(--ease)}
@@ -35,10 +39,10 @@
 .rw.fl1 .rw-card::before,.rw.fl3 .rw-card::before{content:"";position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:var(--red)}
 .rw.fl3 .rw-card::before{background:var(--green)}
 /* the strip: fixed to the bottom of the screen, never moving while the card scrolls under it */
-.rw-foot{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:var(--s5) var(--s4) env(safe-area-inset-bottom,0px);background:linear-gradient(to top,var(--bg) 78%,transparent);pointer-events:none}
+.rw-foot{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:var(--s5) var(--s4) max(var(--s4),env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--bg) 78%,transparent);pointer-events:none}
 .rw-foot>*{pointer-events:auto;max-width:760px;margin-inline:auto}
 .rw-foot>.rw-flags{margin:0;max-width:none}
-.rw-bar{padding:0 0 var(--s2)}
+.rw-bar{padding:0}
 .rw-show{display:block;width:min(100%,280px);margin:0 auto;border:0;border-radius:999px;padding:10px 20px;background:var(--ink);color:var(--on-ink);font-size:var(--fs-s);font-weight:550;letter-spacing:.005em;cursor:pointer;transition:transform .12s var(--ease),box-shadow .2s;box-shadow:var(--sh-btn)}
 .rw-g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:440px;margin:0 auto}
 .rw-a{border:0;border-radius:999px;padding:10px 6px;font-size:var(--fs-s);font-weight:550;cursor:pointer;transition:transform .12s var(--ease),background .15s,box-shadow .2s;-webkit-user-select:none;user-select:none}
@@ -48,8 +52,12 @@
 .rw-a4{background:#ECF0F7;color:#3F5A86}
 .rw-show:active,.rw-a:active{transform:scale(.96)}
 @media (hover:hover){.rw-a1:hover{background:#F6DEDC}.rw-a2:hover{background:var(--wash-2)}.rw-a3:hover{background:#D9EDE1}.rw-a4:hover{background:#E0E7F2}.rw-show:hover{box-shadow:0 10px 26px -12px rgba(21,23,28,.7)}}
-.rw-more{display:flex;justify-content:center;flex-wrap:wrap;gap:2px;padding:var(--s1) 0 var(--s4)}
+/* the options, over the answers and as wide as them: the rare ones (Edit, Flag, Suspend) on the left, the ones he uses
+   on most cards (the sound, Pinyin) on the right, under a right thumb; the answers stay lowest, the biggest targets */
+.rw-more{display:flex;justify-content:space-between;align-items:center;gap:2px;max-width:440px;padding:0 0 var(--s2)}
+.rw-rare,.rw-often{display:flex;align-items:center;gap:2px}
 .rw-more .btn-q{color:var(--ink-3)}
+.rw-more .rw-py[aria-pressed=true]{background:var(--wash);color:var(--ink)}
 /* a side with sound: the card plays it on a tap, and so does the speaker (a phone doesn't play by itself) */
 .rw-snd{display:inline-grid;place-items:center;padding-inline:14px}
 .rw-snd[hidden]{display:none!important}
@@ -68,8 +76,11 @@
 @media (hover:hover){.fl-b:hover{background:var(--wash)}}
 @media (hover:none){.fl-b kbd{display:none}}
 .rw.rw-end{justify-content:flex-start;align-items:center;text-align:center}
-.rw-done{font-size:var(--fs-xl);margin:16vh 0 var(--s2);color:var(--ink)}
-.rw-later{font-size:var(--fs-m);color:var(--ink-3);margin:0}
+/* the done screen: the essays' red 完 seal (paper.css), pressed straight onto the page, the day's words under it in ink */
+.rw-seal{margin-top:13vh;display:flex;flex-direction:column;align-items:center;gap:var(--s5)}
+.rw-seal .paper-stamp{position:relative;right:auto;bottom:auto;--st:calc(96px * var(--k))}
+.rw-done{margin:0;font-family:var(--pen);font-size:var(--fs-2xl);line-height:var(--lh-tight);color:var(--ink);-webkit-text-stroke:var(--pen-stroke) currentColor}
+.rw-later{font-size:var(--fs-m);color:var(--ink-3);margin:var(--s4) 0 0}
 .rw-again{display:flex;justify-content:center;gap:var(--s2);margin-top:var(--s6)}
 /* both easy: one card about the difference */
 /* the end screen's Too hard / Too easy: a word, then one tap to act on it (triage.ts) */
@@ -275,6 +286,7 @@
 @media (max-width:520px){
   .rw-g{gap:6px}
   .rw-a,.rw-show{min-height:46px;padding:10px 4px}
+  .rw-more .btn-q{height:44px;padding-block:0}
   .rw-show{width:100%}
   .tgs{margin-top:var(--s6)}
   .tg-r{padding:var(--s1) 0}
@@ -292,3 +304,4 @@
 /* text rhythm (base.css tokens): paragraph gap larger than the line gap */
 .br-none p+p,.deeper p+p{margin-top:var(--para)}
 .rw-later{line-height:var(--lh-snug)}
+

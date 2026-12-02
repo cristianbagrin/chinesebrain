@@ -21,6 +21,10 @@ html:has(#view-cards:not([hidden])) .appbar.lift{box-shadow:none}
 .cd-tw{position:relative;display:flex;flex:none}
 .cd-tab{flex:none;scroll-snap-align:center}
 .cd-tab.has-x{padding-right:34px}
+/* a word added with Any word: its new tab glows once where it lands, as he stays on his card */
+.cd-tab.new{animation:cd-new .9s var(--ease)}
+@keyframes cd-new{0%{background:var(--gold-wash)}100%{background:transparent}}
+@media (prefers-reduced-motion:reduce){.cd-tab.new{animation:none}}
 .cd-tabs{scroll-snap-type:x proximity}
 .cd-tabs.fr{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}
 .cd-tabs.fl{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 32px),transparent)}
@@ -42,10 +46,14 @@ html:has(#view-cards:not([hidden])) .appbar.lift{box-shadow:none}
 .cd-tx{position:absolute;right:8px;top:calc(50% - 10px);font:inherit;font-style:normal;font-size:var(--fs-m);line-height:1;width:20px;height:20px;display:grid;place-items:center;border-radius:50%;border:0;background:none;padding:0;cursor:pointer;color:var(--ink-4);transition:background .15s,color .15s}
 .cd-tx:hover{background:var(--wash-2);color:var(--ink)}
 .cd-anyw{flex:none;margin-left:6px}
-.cd-anyw input{width:7.5em;font:inherit;font-size:var(--fs-l);font-family:var(--zh);background:transparent;border:0;border-radius:999px;padding:8px 16px;outline:none;color:var(--ink);
+/* a fixed height and no vertical padding: the text is centered by the box itself, whichever font is showing. While it's
+   empty the input takes the placeholder's font: a placeholder drawn smaller than its input sits on the big font's
+   baseline, low in the pill (2026-11-28). Widths are in the Chinese size, so they don't change when it fills. */
+.cd-anyw input{width:calc(var(--fs-l) * 7.5);height:calc(40px * var(--k));box-sizing:border-box;font:inherit;font-size:var(--fs-l);font-family:var(--zh);line-height:normal;background:transparent;border:0;border-radius:999px;padding:0 16px;outline:none;color:var(--ink);
   box-shadow:inset 0 0 0 1px var(--hair);transition:box-shadow .15s,background .15s,width .2s var(--ease)}
-.cd-anyw input::placeholder{font-family:var(--ui);font-size:var(--fs-s);color:var(--ink-4)}
-.cd-anyw input:focus{width:10em;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--ink-4)}
+.cd-anyw input:placeholder-shown{font-family:var(--ui);font-size:var(--fs-s)}
+.cd-anyw input::placeholder{color:var(--ink-4)}
+.cd-anyw input:focus{width:calc(var(--fs-l) * 10);background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--ink-4)}
 .cd-nav[hidden]{display:none}
 .cd-nav{display:inline-flex;gap:2px}
 .cd-ib{font:inherit;font-size:var(--fs-xl);line-height:1;width:40px;height:40px;border:0;border-radius:50%;background:none;color:var(--ink-2);cursor:pointer;transition:background .15s,transform .12s var(--ease)}
@@ -97,10 +105,12 @@ html:has(#view-cards:not([hidden])) .appbar.lift{box-shadow:none}
 
 /* sentences: Chinese, then English; the pinyin only while he asks for it (a click on the sentence). The word itself
    carries the essays' highlighter (essays.css, .cd-main .hl) */
-.cd-sent{display:grid;gap:6px;cursor:pointer;border-radius:var(--r);margin:0 -10px;padding:6px 10px;transition:background .15s}
+.cd-sent{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;cursor:pointer;border-radius:var(--r);margin:0 -10px;padding:6px 10px;transition:background .15s}
 .cd-sent:hover{background:var(--bg)}
 .cd-sent:focus-visible{outline:2px solid var(--ink-4);outline-offset:0}
 .cd-sent+.cd-sent{margin-top:4px}
+/* with pinyin on, a grid column would size itself to the unbroken ruby line and run off a phone's screen (2026-12-02) */
+.cd-turnl{min-width:0}
 .cd-spy{display:none}
 /* a click copies the sentence for Anki (a green flash and the save chime); a hold shows its pinyin (cards.js). No text selection:
    a press is never a drag-select. */
@@ -191,7 +201,7 @@ html:has(#view-cards:not([hidden])) .appbar.lift{box-shadow:none}
 @media (max-width:640px){
   .cd-nav,.cd-img{display:none}
   .cd-w{font-size:calc(48px * var(--k))}
-  .cd-anyw input{width:5.5em}
+  .cd-anyw input{width:calc(var(--fs-l) * 5.5)}
 }
 
 /* a finger leaves no hover behind (iPhone keeps :hover on what was last tapped) */

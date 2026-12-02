@@ -17,12 +17,14 @@ export const LANES: Record<string, string> = { Life: 'life', Taiwan: 'tw', Test:
 const LANE_NAMES = Object.keys(LANES);
 const NEXT_PATTERN = ['Life', 'Taiwan', 'Life', 'Test', 'Life', 'Taiwan', 'Life', 'Test', 'Life', 'Taiwan', 'Life', 'Test'];
 const ADJ = /^[+-]\d+(\.\d+)?$/;
-export const TEST_KINDS = ['new', 'old', 'leak', 'burst'];
+/** drill: an item of a leak's drill (`drills`); it logs against the leak, but the drill, not the retest schedule, reads it. */
+export const TEST_KINDS = ['new', 'old', 'leak', 'burst', 'drill'];
 export const WRITING_KINDS = ['free', 'essay'];
 /** Daily-test items beyond the retest kinds: a listening drill (an exchange, answered in Chinese) and a TOCFL Band B
  *  question (single choice, four options). Neither moves the retest schedule. */
 export const EXTRA_KINDS = ['listen', 'tocfl'];
-export const ITEM_KINDS = [...TEST_KINDS, ...EXTRA_KINDS];
+/** lesson: the teaching step that opens a leak's drill (shown, never answered or logged). */
+export const ITEM_KINDS = [...TEST_KINDS, ...EXTRA_KINDS, 'lesson'];
 export const RESULTS = ['pass', 'partial', 'fail', 'none'];
 const SOURCE_WEIGHT: Record<string, number> = {
   Chris: 4, test: 3, essay: 3, free: 3, '動齡': 3,
@@ -242,7 +244,7 @@ export function schedule(rows: Row[]) {
   for (const r of rows) if (r.kind === 'form') it(r.target).form = r.note;
   const events: Row[] = live.filter((r) => r.kind === 'seed');
   const bursts = new Map<string, Row>();
-  for (const r of live.filter((r) => r.kind !== 'seed').sort(sortRows)) {
+  for (const r of live.filter((r) => r.kind !== 'seed' && r.kind !== 'drill').sort(sortRows)) {
     if (r.kind === 'burst') {
       const k = r.target + '\u0000' + r.date;
       if (!bursts.has(k)) {
@@ -587,21 +589,212 @@ export function testPlanText(files: Files, today: string, allItems = false) {
   return out.join('\n') + '\n';
 }
 
+// ---------- a leak he keeps failing: taught, then drilled on spaced days (switch plus.drill) ----------
+// The state is read from the log like the retest table, never kept by hand:
+//   off → lesson (the next test opens with a teaching step and a run of drill items) → drill (fewer items on spaced
+//   days) → off once it held in enough different situations, one of them his own free production; then it is back in
+//   the normal retests. Two failing days in a row after the lesson teach it again, with the newest misses.
+/** Fails from this day on can open a drill (Chris's call, Nov 28: Duration after the verb, missed on Nov 26 after 13
+ *  results, is why). */
+export const DRILL_FROM = '2026-11-26';
+export const DRILL = {
+  /** a fail opens it when he has at least minResults results before it and passed fewer than passBelow of them, or
+   *  when the result before it was a miss too (a partial counts as a miss) */
+  minResults: 5, passBelow: 0.8,
+  /** days from one session to the next: the day after the lesson, then 2 more, then 4 (lesson day +1, +3, +7), then
+   *  every 4; a failing day starts them over */
+  gaps: [1, 2, 4],
+  /** drill items: in the lesson's test; in the first session after it (or after a fail); later */
+  lessonItems: 5, firstItems: 3, laterItems: 2,
+  /** at most this many of a test's items go to lessons and drills, so retests keep their place */
+  maxSlots: 7,
+  /** it leaves after holding on this many different days after the lesson (since its last fail): at least one a drill
+   *  session, at least one free production (an essay, or a drill's open answer) */
+  held: 3,
+  /** failing days in a row after the lesson that teach it again */
+  relearn: 2,
+};
+export type Drill = {
+  name: string; phase: 'lesson' | 'drill'; since: string; lessonDay: string | null;
+  /** the day the next session is due, and how many drill items it gets */
+  due: string; items: number;
+  held: number; free: boolean; drilled: boolean;
+};
+const GRADED = ['pass', 'partial', 'fail'];
+/** A tracked item that is a pattern, not a word: named in English, or retested as a leak. */
+export function isLeak(rows: Row[], name: string) {
+  return /[A-Za-z]{2,}/.test(name) || !isWord(name) || rows.some((r) => r.target === name && ['leak', 'burst', 'drill'].includes(r.kind));
+}
+/** The fail that opens a drill, given every result before it. */
+export function drillTrigger(before: Row[]) {
+  const prev = before[before.length - 1];
+  if (prev && prev.result !== 'pass') return true;
+  const p = before.filter((r) => r.result === 'pass').length;
+  return before.length >= DRILL.minResults && p / before.length < DRILL.passBelow;
+}
+const isFree = (r: Row) => r.result === 'pass' && (WRITING_KINDS.includes(r.kind) || (r.kind === 'drill' && /^open:/.test(r.note)));
+/** One leak's drill, replayed from its results (test items, drill items, essays), oldest first; null when it has none. */
+export function drillOf(name: string, results: Row[]): Drill | null {
+  const rs = results.filter((r) => r.target === name && GRADED.includes(r.result) && (TEST_KINDS.includes(r.kind) || WRITING_KINDS.includes(r.kind))).sort(sortRows);
+  const before: Row[] = [];
+  const open = (since: string): Drill => ({ name, phase: 'lesson', since, lessonDay: null, due: since, items: DRILL.lessonItems, held: 0, free: false, drilled: false });
+  let d: Drill | null = null, last = '', reset = '', sessions = 0, failDays = 0;
+  for (const day of [...new Set(rs.map((r) => r.date))]) {
+    const that = rs.filter((r) => r.date === day), drill = that.some((r) => r.kind === 'drill');
+    if (!d) {
+      for (const r of that) {
+        if (!d && r.result === 'fail' && r.kind !== 'drill' && cmp(day, DRILL_FROM) >= 0 && drillTrigger(before)) d = open(day);
+        before.push(r);
+      }
+      continue;
+    }
+    before.push(...that);
+    if (d.phase === 'lesson') {
+      // the lesson's test: taught and drilled the same day; what counts starts the day after
+      if (drill) {
+        Object.assign(d, { phase: 'drill', lessonDay: day });
+        last = reset = day;
+        sessions = failDays = 0;
+      }
+      continue;
+    }
+    if (drill) last = day;
+    if (that.some((r) => r.result === 'fail')) {
+      reset = day; sessions = 0;
+      Object.assign(d, { held: 0, free: false, drilled: false });
+      if (++failDays >= DRILL.relearn) (d = open(day)), (failDays = 0);
+      continue;
+    }
+    if (drill) sessions++;
+    if (that.some((r) => r.result === 'pass')) {
+      failDays = 0; d.held++;
+      if (that.some(isFree)) d.free = true;
+      if (drill) d.drilled = true;
+    }
+    if (d.held >= DRILL.held && d.free && d.drilled) d = null;
+  }
+  if (d?.phase === 'drill') {
+    d.due = plus(maxStr(last, reset), DRILL.gaps[Math.min(sessions, DRILL.gaps.length - 1)]);
+    d.items = sessions ? DRILL.laterItems : DRILL.firstItems;
+  }
+  return d;
+}
+/** Every leak in a drill now, by name. */
+export function drills(rows: Row[]) {
+  const out = new Map<string, Drill>();
+  for (const name of new Set(rows.filter((r) => GRADED.includes(r.result) && TEST_KINDS.includes(r.kind)).map((r) => r.target))) {
+    if (!isLeak(rows, name)) continue;
+    const d = drillOf(name, rows);
+    if (d) out.set(name, d);
+  }
+  return out;
+}
+/** His own misses of a leak as [wrong, right], newest first, from the log's "his answer → the natural one" notes. */
+export function leakPairs(rows: Row[], name: string, n = 6): [string, string][] {
+  const out: [string, string][] = [];
+  const zh = (s: string) => /[㐀-鿿]/.test(s);
+  for (const r of rows.filter((r) => r.target === name && ['fail', 'partial'].includes(r.result)).sort(sortRows).reverse()) {
+    const k = r.note.lastIndexOf(' → ');
+    if (k < 0) continue;
+    let a = r.note.slice(0, k).replace(/^DAY \d+\s*:?\s*/, '').replace(/^open:\s*/, '').replace(/^[A-Za-z][^:：]{0,40}[:：]\s*/, '');
+    if (a.includes('(') && !a.slice(a.lastIndexOf('(')).includes(')')) a = a.slice(0, a.lastIndexOf('('));
+    let b = r.note.slice(k + 3).replace(/\s*\([^)]*\)\s*$/, '');
+    if (!b.includes('(')) b = b.replace(/\)\s*$/, '');
+    const [w, f] = [a.trim(), b.trim()];
+    if (!zh(w) || !zh(f) || w === f || out.some((p) => p[0] === w)) continue;
+    out.push([w, f]);
+    if (out.length >= n) break;
+  }
+  return out;
+}
+/** The line of chinese.md's Leaks that is this leak (the pattern, the fix, examples): the closest by shared words. */
+export function leakRule(md: string, name: string) {
+  const sec = mdSection(md, 'Leaks (attack these)');
+  const stop = new Set(['the', 'and', 'for', 'not', 'takes', 'with']);
+  const tok = (s: string) => [...(s.toLowerCase().match(/[a-z]{3,}/g) ?? []).filter((w) => !stop.has(w)), ...(s.match(/[㐀-鿿]/g) ?? [])];
+  const want = new Set(tok(name));
+  let best = '', score = 0;
+  for (const l of sec.split('\n').map((x) => x.trim()).filter((x) => /^(\d+\.|-)\s/.test(x))) {
+    const clean = l.replace(/^(\d+\.|-)\s+/, '').replaceAll('**', '');
+    const have = new Set(tok(clean.slice(0, 90)));
+    const s = [...want].filter((w) => have.has(w)).length / (want.size || 1);
+    if (s > score) (score = s), (best = clean);
+  }
+  return score >= 0.6 ? best : '';
+}
+/** For the essay job: the leaks he is drilling now, so every use or miss of them gets its log row ('' when none). */
+export function drillNote(files: Files, on: boolean) {
+  const names = on ? [...drills(readLog(files)).keys()] : [];
+  return names.length ? `\nBeing drilled now (log a row for every use or miss of these, a clean one too): ${names.join(' · ')}` : '';
+}
+/** A written test's lesson and drill items, set right by code where it can (instead of asking again): a lesson's pairs
+ *  that aren't his own misses are replaced by his own, and the last drill item of each leak is the open one. */
+export function drillRepair(files: Files, doc: TestDoc) {
+  const rows = readLog(files), items = doc.items ?? [], said: string[] = [];
+  const cjk = (s: unknown) => [...String(s ?? '')].filter((c) => /[㐀-鿿]/.test(c));
+  for (const it of items.filter((x) => x.kind === 'lesson')) {
+    const mine = leakPairs(rows, String(it.target));
+    const ok = (p: unknown) => {
+      if (!Array.isArray(p) || p.length !== 2 || !cjk(p[0]).length || !cjk(p[1]).length || p[0] === p[1]) return false;
+      const c = cjk(p[0]);
+      return mine.some(([w]) => { const have = new Set(cjk(w)); return c.filter((x) => have.has(x)).length / c.length >= 0.8; });
+    };
+    const pairs = (Array.isArray(it.pairs) ? it.pairs : []).filter(ok).slice(0, 4);
+    if (pairs.length < 3 && mine.length) {
+      said.push(`lesson ${it.target}: pairs replaced by his own misses`);
+      it.pairs = mine.slice(0, 4);
+    } else it.pairs = pairs;
+  }
+  for (const t of new Set(items.filter((x) => x.kind === 'drill').map((x) => String(x.target)))) {
+    const ds = items.filter((x) => x.kind === 'drill' && String(x.target) === t);
+    if (!ds.some((x) => x.open)) ds[ds.length - 1].open = true;
+  }
+  return said;
+}
+
 /** One item of the daily test, decided by code before the writer sees it. `mode` read: a written line he reads
- *  (`read`), never something he says (a sprint R word, a word he failed to recognize); say: a situation he answers. */
-export type Slot = { what: 'burst' | 'retest' | 'learning' | 'tocfl' | 'listen' | 'card' | 'holds'; kind: string; target: string; mode: 'say' | 'read' | 'choice' | 'hear'; note: string };
+ *  (`read`), never something he says (a sprint R word, a word he failed to recognize); say: a situation he answers;
+ *  teach: a lesson step he reads before its drill items. */
+export type Slot = { what: 'burst' | 'retest' | 'learning' | 'tocfl' | 'listen' | 'card' | 'holds' | 'lesson' | 'drill'; kind: string; target: string; mode: 'say' | 'read' | 'choice' | 'hear' | 'teach'; note: string; open?: boolean };
+
+/** The lesson and drill slots a test opens with (drill: the plus.drill switch is on): the oldest leak waiting for its
+ *  lesson, then drill sessions due by tomorrow (the test is taken the day after it's written), up to DRILL.maxSlots. */
+export function drillSlots(files: Files, today: string): Slot[] {
+  const rows = readLog(files), md = files.get(MEMORY) ?? '', out: Slot[] = [];
+  const forms = schedule(rows);
+  const all = [...drills(rows).values()].filter((d) => cmp(d.due, plus(today, 1)) <= 0);
+  const lesson = all.filter((d) => d.phase === 'lesson').sort((a, b) => cmp(a.since, b.since))[0];
+  const follow = all.filter((d) => d.phase === 'drill').sort((a, b) => cmp(a.due, b.due));
+  for (const d of [lesson, ...follow].filter(Boolean)) {
+    const form = forms.get(d.name)?.form || '?';
+    const n = d.items + (d.phase === 'lesson' ? 1 : 0);
+    if (out.length + n > DRILL.maxSlots) continue;
+    if (d.phase === 'lesson') {
+      const rule = leakRule(md, d.name), pairs = leakPairs(rows, d.name);
+      out.push({ what: 'lesson', kind: 'lesson', target: d.name, mode: 'teach', note: `opens the test, before its drill items · the pattern: ${rule || '(not in chinese.md)'} · right form: ${form} · his own misses, wrong → right: ${pairs.map(([w, r]) => `${w} → ${r}`).join(' | ') || '(none logged)'}` });
+    }
+    for (let i = 0; i < d.items; i++) {
+      const open = i === d.items - 1;
+      out.push({ what: 'drill', kind: 'drill', target: d.name, mode: 'say', open, note: `drill ${i + 1} of ${d.items} on this leak${d.phase === 'lesson' ? ', right after its lesson' : `, taught ${d.lessonDay}`} · right form: ${form} · ${open ? 'OPEN: "open": true; a free answer of two or three sentences (tell someone about a day, a plan, a habit) that needs the structure at least twice, never naming it' : 'a quick situation only this structure answers; unlike the other drill items, change the verb, the length or count, and the sentence type (a question, a negative, a separable verb, a plan vs something done)'}` });
+    }
+  }
+  return out;
+}
 
 /** The daily test's items, in priority order and trimmed to TEST_ITEMS here, so the writer gets only what fits:
  *  a burst first (3 items), the due retests (oldest first, up to the retest cap), L words still short of three
  *  situations (each with the situations it has, so the next one differs), the TOCFL items and a listening drill,
  *  the cards since the last test, a word that just reached three (a level up), a second listening drill if room is
  *  left. short: after 3+ missed days, the most overdue retests only. */
-export function planItems(files: Files, today: string, o: { short?: boolean } = {}) {
+export function planItems(files: Files, today: string, o: { short?: boolean; drill?: boolean } = {}) {
   const rows = readLog(files), out: Slot[] = [], room = () => TEST_ITEMS - out.length;
+  // plus.drill: a leak in its drill opens the test (lesson, drill items) and is out of the retests and bursts meanwhile
+  const drilled = o.drill ? new Set(drills(rows).keys()) : new Set<string>();
+  if (o.drill && !o.short) out.push(...drillSlots(files, today));
   const st = kwStatus(loadKw(files)), reading = sprintReadOnly(files, today);
   const mode = (w: string, read = false): Slot['mode'] => (read || reading.has(key(w)) ? 'read' : 'say');
   const kindOf = (w: string) => (isWord(w) ? 'old' : 'leak');
-  const t = table(rows), due = t.filter((x) => cmp(x.due!, today) <= 0);
+  const t = table(rows), due = t.filter((x) => cmp(x.due!, today) <= 0 && !drilled.has(x.name));
   const burst = due.find((x) => x.burst);
   if (burst && !o.short) for (let i = 0; i < 3; i++) out.push({ what: 'burst', kind: 'burst', target: burst.name, mode: 'say', note: `failed three tests in a row: a fast situation that needs its right form (${burst.form || '?'})${i ? `, unlike the other burst items` : ''}` });
   for (const x of due.filter((x) => x !== burst).slice(0, Math.min(retestCap(files, today), room())))
@@ -627,14 +820,16 @@ export function planItems(files: Files, today: string, o: { short?: boolean } = 
 }
 
 /** The plan as the writer reads it: one numbered line per item, each to be written, in this order. */
-export function planText(files: Files, today: string, slots: Slot[], o: { short?: boolean } = {}) {
-  const rows = readLog(files), due = table(rows).filter((x) => cmp(x.due!, today) <= 0);
+export function planText(files: Files, today: string, slots: Slot[], o: { short?: boolean; drill?: boolean } = {}) {
+  const rows = readLog(files), drilled = o.drill ? drills(rows) : new Map();
+  const due = table(rows).filter((x) => cmp(x.due!, today) <= 0 && !drilled.has(x.name));
   const shown = slots.filter((s) => s.what === 'retest').length;
   const how: Record<Slot['mode'], string> = {
     say: 'SAY: a situation he answers in Chinese',
     read: 'READ: a `read` item, a short written line (a notice, a news sentence, a message) holding the target, the ask "Tell me in English exactly what it says"; never a situation he answers by speaking',
     choice: 'TOCFL: kind tocfl, four choices',
     hear: 'LISTEN: kind listen, an exchange in hear',
+    teach: 'LESSON: kind lesson, a teaching step (rule, pull, pairs; see the lesson rules), nothing to answer',
   };
   const out = [`Exactly ${slots.length} item(s), one for each numbered line, in this order. Every line must be in the test; add nothing else. Use each line's kind and target exactly as written (a blank target: pick one of the plan's words where it fits, else "TOCFL reading", "TOCFL listening" or "listening").`];
   slots.forEach((s, i) => out.push(`${i + 1}. ${s.what} · kind ${s.kind} · target ${s.target || '(blank)'} · ${how[s.mode]} · ${s.note}`));
@@ -645,7 +840,7 @@ export function planText(files: Files, today: string, slots: Slot[], o: { short?
   return out.join('\n') + '\n';
 }
 
-export function dailyPlan(files: Files, today: string, o: { short?: boolean } = {}) {
+export function dailyPlan(files: Files, today: string, o: { short?: boolean; drill?: boolean } = {}) {
   return planText(files, today, planItems(files, today, o), o);
 }
 
@@ -655,14 +850,16 @@ export function planProblems(slots: Slot[], doc: TestDoc) {
   const items = [...(doc.items ?? [])], problems: string[] = [];
   for (const s of slots) {
     if (!s.target) continue;
-    const i = items.findIndex((it) => key(String(it.target ?? '')) === key(s.target) && TEST_KINDS.includes(String(it.kind)));
+    const drill = s.kind === 'lesson' || s.kind === 'drill';
+    const i = items.findIndex((it) => key(String(it.target ?? '')) === key(s.target) && (drill ? it.kind === s.kind : TEST_KINDS.includes(String(it.kind)) && it.kind !== 'drill'));
     if (i < 0) {
-      problems.push(`plan item ${s.target} (${s.what}) is missing, or its kind isn't one of ${TEST_KINDS.join(', ')}`);
+      problems.push(drill ? `plan item ${s.target} (${s.what}) is missing, or its kind isn't ${s.kind}` : `plan item ${s.target} (${s.what}) is missing, or its kind isn't one of ${TEST_KINDS.filter((k) => k !== 'drill').join(', ')}`);
       continue;
     }
     const [it] = items.splice(i, 1);
     if (s.mode === 'read' && !it.read) problems.push(`${s.target} must be a READ item (a written line in \`read\`)`);
   }
+  if (slots[0]?.kind === 'lesson' && doc.items?.[0]?.kind !== 'lesson') problems.push('the lesson must be the first item');
   return problems;
 }
 
@@ -976,7 +1173,8 @@ export function ingest(files: Files, doc: TestDoc, today: string) {
     for (const a of [it, ...(it.retry ? [it.retry as Record<string, unknown>] : [])]) {
       if (a.answer && RESULTS.includes(String(a.result))) {
         const when = String(a.at || doc.done || today).slice(0, 10);
-        let note = String(a.answer) + (a.natural && a.natural !== a.answer ? ` → ${a.natural}` : '');
+        // a drill's open answer is marked, so the drill can tell free production from a forced one
+        let note = (it.kind === 'drill' && it.open ? 'open: ' : '') + String(a.answer) + (a.natural && a.natural !== a.answer ? ` → ${a.natural}` : '');
         if (a.secs) note += ` (${a.secs} s)`;
         fresh.push({ date: when, target: String(it.target), kind: String(it.kind), result: String(a.result), note });
       } else if (a.answer) open.push({ item: it, a });
@@ -999,6 +1197,11 @@ export function testProblems(files: Files, doc: TestDoc, force = false) {
   if (items.length < 1 || items.length > 14) problems.push(`${items.length} items`);
   items.forEach((it, i) => {
     const n = i + 1;
+    if (it.kind === 'lesson') {
+      for (const f of ['label', 'target', 'rule', 'pull']) if (!String(it[f] ?? '').trim()) problems.push(`item ${n}: a lesson needs ${f}`);
+      if (!Array.isArray(it.pairs) || it.pairs.length < 3 || it.pairs.length > 4) problems.push(`item ${n}: a lesson needs 3–4 pairs`);
+      return;
+    }
     for (const f of ['label', 'target', 'kind', 'model', 'check']) if (!it[f]) problems.push(`item ${n}: no ${f}`);
     if (!(it.ask || it.hear)) problems.push(`item ${n}: no ask or hear`);
     if (!ITEM_KINDS.includes(String(it.kind))) problems.push(`item ${n}: kind must be one of ${ITEM_KINDS.join(', ')}`);

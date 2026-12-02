@@ -1,5 +1,6 @@
-/* Essay marks as prompts first (the Essays page, board/js/essays.js): a mark shows only what's wrong until he tries the
-   fix himself or asks to see it (research: prompts that let the learner self-correct beat showing the fix at once).
+/* Essay marks he can recall the fix for (`try: true`, set by the essay job and checked by code: one of his patterns, no
+   new words; essays.ts tryOk) ask him to try the fix first; every other mark shows it at once (2026-12-02: only where
+   self-correcting can work, not every mark).
    Pure, shared with the board through plus/kit.js (TRIES). Each mark's outcome is kept on its review doc
    (reviews/dNNN `tries`: key → 'right' | 'wrong' | 'shown'), which the review jobs carry over when they rewrite it. */
 export type Try = 'right' | 'wrong' | 'shown';

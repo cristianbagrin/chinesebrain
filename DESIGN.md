@@ -54,13 +54,23 @@ Reasons marked *inferred* weren't said by Chris; check them with him before lean
 - **One segmented control: a `--wash` pill, 3px inside, options `--fs-s` 500 `--ink-3` padded 5px 14px, the chosen
   one `--surface` + `--sh-1` in ink.** One switch: Settings' `.st-tg` (Essays' My version is the same, a size down).
 - **No hover tooltips (`title=`), no explanatory labels or counters.** Few words; a control over a sentence.
+- **Text sits in the middle of its box, checked by code, not by eye.** A one-line control gets a fixed height and no
+  vertical padding, so the box centers the text whatever the font. A placeholder is never a different size or font from
+  its input: while empty, the input itself takes the placeholder's font (`:placeholder-shown`). Before finishing any UI
+  change, run `scripts/align-check.js` on every page you touched, desktop and phone width; an empty list passes.
+  Why: "this is not aligned properly… you keep repeating this mistake… such a basic mistake" (Any word's placeholder,
+  drawn smaller than the input, sat on the Chinese font's baseline, low in the pill).
+  <!-- 2026-11-28 -->
 
 ## Pages
 
-- **Reviews: the card is his note type's CSS; never edit it to fix sizing. It is drawn at its own size; when it would
-  need scrolling, `fitCard` (review/main.ts) draws the whole card smaller with `zoom` on `.rw-card .host` (never below
-  60%), again once its pictures load, its pinyin is drawn, or the window changes size.**
-  Why (*inferred*, from the Nov 27 change back): a width zoom made big cards scroll under the answer buttons.
+- **Reviews: the card is his note type's CSS; never edit it to fix sizing. Its text never scales: front and back are the
+  same size, so Show answer reads as one card turning over. When a card would need scrolling, its pictures shrink as a
+  group to one shared height (`--pic-h`, kept whole, never under 120px); past that the card scrolls under the fixed
+  answer buttons.** Why: "When I press Show, I want the text from the front to be the same size on the back… resizing
+  feels inconsistent." <!-- 2026-12-02; replaced the zoom of Nov 27 -->
+- **On a phone, what he taps most sits nearest the right thumb:** the answer buttons at the bottom, Pinyin and the
+  speaker at the right of the row above them, the rare ones (Edit, Flag, Suspend) at its left. <!-- 2026-12-02 -->
 - **Back and forward are the browser's own.** Each place (a page; Reviews' Review, Browse, Card designs; the Cards word) is
   a history entry with its address (`#reviews/browse`, `#cards/進行`; kit/go.ts, kit/place.ts): a new place pushes, the same
   place twice is nothing, in-place tweaks replace. Dialogs are no entries; Back closes an open one. Never imitate swipes or

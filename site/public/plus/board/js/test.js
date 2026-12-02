@@ -9,6 +9,9 @@ let TEST=null, DBH=null, SAMPLE, writes=0, chain=Promise.resolve();
 const Q={view:null,t0:null,grading:{},heardShown:{},draft:{}};
 const RES={pass:'Clean',partial:'Partial',fail:'Missed',none:'No evidence'};
 const testOpen=()=>TEST&&Array.isArray(TEST.items)&&TEST.items.length&&!TEST.filed;
+// a step is done once answered; a lesson (a leak taught before its drill items) once read
+const QZ_lesson=s=>s.it.kind==='lesson'&&!s.retry;
+const fin=s=>!!(s.a.answer||(QZ_lesson(s)&&s.it.seen));
 function steps(){
   const out=[];
   if(!TEST) return out;
@@ -27,6 +30,7 @@ function steps(){
 // one pip per step: now (gold), still to do (ring), being checked (pulsing), or its result by color and shape
 function glyph(s,cur){
   if(s===cur) return 'qp c';
+  if(QZ_lesson(s)) return s.it.seen?'qp l':'qp o';
   if(!s.a.answer) return 'qp o';
   if(Q.grading[s.id]) return 'qp g';
   return {pass:'qp s',fail:'qp f',partial:'qp p'}[s.a.result]||'qp n';
@@ -89,11 +93,11 @@ async function grade(s){
       s.a.result=r; s.a.natural=String(out.natural||''); s.a.why=String(out.why||'');
       sfx(r==='none'?'tap':r);
       if(r==='none'&&!s.retry&&out.followup&&!s.it.retry){
-        const L=TEST.items.length, n=+s.id, nx=TEST.items.findIndex((x,i)=>i>n&&!x.answer);
+        const L=TEST.items.length, n=+s.id, nx=TEST.items.findIndex((x,i)=>i>n&&!x.answer&&x.kind!=='lesson');
         const after=nx<0?L-1:nx+Math.floor(Math.random()*(L-nx));
         s.it.retry={ask:String(out.followup),after,answer:null,secs:null,result:null,natural:null,why:null};
       }
-      if(steps().every(x=>x.a.answer)) TEST.done=TEST.done||K(today()); else TEST.done=null;
+      if(steps().every(fin)) TEST.done=TEST.done||K(today()); else TEST.done=null;
       save();
     }
   }catch(e){
@@ -160,7 +164,7 @@ function renderQuiz(){
   dots();
   if(!testOpen()){clearTimeout(Q.timer);clearTimeout(Q.heard);el.classList.remove('q-fin');el.hidden=true;el.innerHTML='';return;}
   el.hidden=false;
-  const S=steps(), cur=S.find(s=>!s.a.answer);
+  const S=steps(), cur=S.find(s=>!fin(s));
   const view=Q.view!=null?S.find(s=>s.id===Q.view):null;
   // he is already typing in this very question (a grade or a save echo landed while he writes): only the pips change,
   // so the box keeps its text, focus and caret, and the clock keeps running
@@ -169,20 +173,35 @@ function renderQuiz(){
     const box=document.getElementById('q-ans-'+cur.id), pips=el.querySelector('.q-pips');
     if(box&&pips&&el.contains(box)&&el.dataset.qkey===key){
       pips.innerHTML=QZ_pips(S,cur);
-      pips.setAttribute('aria-label',`${S.filter(s=>s.a.answer).length} of ${S.length} answered`);
+      pips.setAttribute('aria-label',`${S.filter(fin).length} of ${S.length} answered`);
       return;
     }
     el.dataset.qkey=key;
   } else delete el.dataset.qkey;
   clearTimeout(Q.timer); clearTimeout(Q.heard);
   if(view||cur) el.classList.remove('q-fin');
-  const top=lab=>`<div class="q-top"><span class="q-pips" role="img" aria-label="${S.filter(s=>s.a.answer).length} of ${S.length} answered">${QZ_pips(S,view?null:cur)}</span>${lab?`<span class="q-lab">${esc(lab)}</span>`:''}</div>`;
+  const top=lab=>`<div class="q-top"><span class="q-pips" role="img" aria-label="${S.filter(fin).length} of ${S.length} answered">${QZ_pips(S,view?null:cur)}</span>${lab?`<span class="q-lab">${esc(lab)}</span>`:''}</div>`;
   if(view){
     // just answered: the model answer now, the grade when it lands
-    const last=!S.find(s=>!s.a.answer);
+    const last=!S.find(s=>!fin(s));
     el.innerHTML=top(view.retry?'One more try':'')+`<div class="q-body">${verdictHTML(view)}
       <div class="q-row"><button class="btn" id="q-next" type="button">${last?'Done':'Next'}</button></div></div>`;
     document.getElementById('q-next').onclick=()=>{sfx('tap');Q.view=null;Q.t0=null;Q.auto=!last;Q.sum=false;Q.fin=last;renderQuiz();};
+    return;
+  }
+  if(cur&&QZ_lesson(cur)){
+    // a leak taught before its drill items: the rule, why English pulls the other way, his own misses put right
+    const it=cur.it, pairs=(Array.isArray(it.pairs)?it.pairs:[]).filter(p=>Array.isArray(p)&&p.length===2);
+    el.innerHTML=top(it.label||'')+`<div class="q-body q-lesson">
+      ${it.rule?`<p class="q-rule">${zh(it.rule)}</p>`:''}
+      ${it.pull?`<p class="q-pull">${zh(it.pull)}</p>`:''}
+      ${pairs.length?`<ul class="q-pairs" lang="zh-Hant">${pairs.map(([w,r])=>`<li><s>${esc(w)}</s><span>${esc(r)}</span></li>`).join('')}</ul>`:''}
+      <div class="q-row"><button class="btn" id="q-go" type="button">Next</button></div></div>`;
+    document.getElementById('q-go').onclick=()=>{
+      sfx('tap'); it.seen=K(today());
+      if(steps().every(fin)) TEST.done=K(today());
+      save(); Q.t0=null; Q.auto=true; renderQuiz();
+    };
     return;
   }
   if(cur){
@@ -236,7 +255,7 @@ function renderQuiz(){
         cur.a.answer=String(it.choices[i]); cur.a.secs=Q.t0?Math.max(1,Math.round((Date.now()-Q.t0)/1000)):null; cur.a.at=K(today());
         cur.a.result=i===it.key?'pass':'fail'; cur.a.natural=String(it.choices[it.key]); cur.a.why=i===it.key?'':String(it.explain||'');
         sfx(cur.a.result);
-        const all=steps().every(x=>x.a.answer); if(all) TEST.done=K(today());
+        const all=steps().every(fin); if(all) TEST.done=K(today());
         document.removeEventListener('keydown',QZ_keys);
         save(); Q.view=cur.id; renderQuiz();
         if(all&&once('test:'+TEST.id)) celebrate('test');
@@ -257,7 +276,7 @@ function renderQuiz(){
       const cur=steps().find(x=>x.id===curId); if(!cur) return;
       cur.a.answer=v; cur.a.secs=Q.t0?Math.max(1,Math.round((Date.now()-Q.t0)/1000)):null; cur.a.at=K(today());
       delete Q.draft[curId]; lsSet(QZ_dk(curId),'');
-      const all=steps().every(x=>x.a.answer);
+      const all=steps().every(fin);
       if(all) TEST.done=K(today());
       sfx('tap'); save(); Q.view=cur.id; renderQuiz(); grade(cur);
       // the last answer is in: a moment, once per test
@@ -281,10 +300,11 @@ function renderQuiz(){
   el.classList.add('q-fin');
   const graded=S.filter(s=>s.a.result&&s.a.result!=='none');
   const clean=graded.filter(s=>s.a.result==='pass').length;
+  const D=S.filter(s=>!QZ_lesson(s));
   el.innerHTML=`<div class="q-top q-end">
-      <span class="q-big" role="img" aria-label="${graded.length?`${clean} of ${graded.length} clean`:'All answered'}">${S.map((s,i)=>`<i class="${glyph(s,null)}" style="--i:${i}"></i>`).join('')}</span>
-      ${graded.length?`<span class="q-score" style="--i:${S.length}"><b>${clean}</b>/${graded.length}</span>`:''}</div>`;
-  QZ_fold(el,S.length);
+      <span class="q-big" role="img" aria-label="${graded.length?`${clean} of ${graded.length} clean`:'All answered'}">${D.map((s,i)=>`<i class="${glyph(s,null)}" style="--i:${i}"></i>`).join('')}</span>
+      ${graded.length?`<span class="q-score" style="--i:${D.length}"><b>${clean}</b>/${graded.length}</span>`:''}</div>`;
+  QZ_fold(el,D.length);
 }
 // the results light up one by one, a breath, then the card folds up and fades, and what is under it rises into its place
 function QZ_fold(el,n){
@@ -317,4 +337,4 @@ function renderAnswers(){
 }
 BUS.on('data',()=>renderAnswers());
 // Settings › Pinyin shown: the test's Chinese with its pinyin above (kit/ruby.ts); never inside his answer
-{const draw=renderQuiz;renderQuiz=function(...a){const o=draw.apply(this,a);if(RUBY.shown())document.querySelectorAll('#quiz :is(.q-ask,.q-read,.q-heard,.q-ch,.q-nat,.q-why)').forEach(x=>RUBY.on(x));return o;};}
+{const draw=renderQuiz;renderQuiz=function(...a){const o=draw.apply(this,a);if(RUBY.shown())document.querySelectorAll('#quiz :is(.q-ask,.q-read,.q-heard,.q-ch,.q-nat,.q-why,.q-pairs li>*)').forEach(x=>RUBY.on(x));return o;};}
