@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { validate, planJson, fixCards, patterns, anchor, occurrences, oneLine, sentenceAt, changed, focusOn, cardId } from '../site/src/cbp/essays.ts';
-import { parseLex } from '../site/src/cbp/pinyin.ts';
+import { validate, planJson, fixCards, patterns, anchor, occurrences, oneLine, sentenceAt, changed, focusOn, cardId, tryOk, knower } from '../site/src/cbp/essays.ts';
+import { parseLex, segment } from '../site/src/cbp/pinyin.ts';
 import { words, reading, parseGloss } from '../site/src/cbp/look.ts';
 
 const TEXT = '今天我們回家我就睡午覺了。裡面的一個女生跟我開始說話，我覺得蠻爽的。我們做了一個 project。';
@@ -143,4 +143,35 @@ test('a tapped word: its Taiwan pinyin and dictionary meaning, by code', () => {
   assert.equal(nap.py, 'shuìwǔjiào');
   assert.match(nap.g, /nap/);
   assert.equal(reading(lex, gl, '專題').py, 'zhuāntí');
+});
+
+test('try first: only a fix or better with a pattern, every corrected word one he knows; never new vocabulary', () => {
+  const lex = parseLex(readFileSync('site/public/plus/pinyin.txt', 'utf8'));
+  const seg = (r: string) => segment(lex, r);
+  const knows = knower(['# known-words', '感覺\tK\t2026-10-01', '有\tK\t2026-10-01', '雖然\tK\t2026-10-01', '但\tK\t2026-10-01', '也\tK\t2026-10-01', '真的\tK\t2026-10-01', '人\tL\t2026-11-01']);
+  const m = (o: Record<string, unknown>) => ({ t: 'fix', mine: '感覺到他多強', nat: '感覺到他有多強', p: '有多 + adjective', try: true, ...o }) as Parameters<typeof tryOk>[0];
+  assert.equal(tryOk(m({}), seg, knows), true);
+  // the marker didn't ask, or no pattern, or not a fix/better: no
+  assert.equal(tryOk(m({ try: false }), seg, knows), false);
+  assert.equal(tryOk(m({ p: '' }), seg, knows), false);
+  assert.equal(tryOk(m({ t: 'word', mine: 'grip strength', nat: '握力' }), seg, knows), false);
+  // a corrected word he doesn't know (L is not K): no
+  assert.equal(tryOk(m({ mine: '找不到生活的意思', nat: '找不到人生的意義', p: '意思 vs 意義' }), seg, knows), false);
+  // moved words he knows: yes; a single character counts when it's in a word he knows
+  assert.equal(tryOk(m({ mine: '但雖然她是女生，她真的也很很強', nat: '雖然她是女生，但她也真的很強', p: '雖然…，但…' }), seg, knows), true);
+  assert.equal(knower(['感覺\tK\t2026-10-01'])('感'), true);
+  assert.equal(knower(['感覺\tK\t2026-10-01'])('感到'), false);
+});
+
+test('validate keeps the marker\'s try only on a fix or better; planJson stores it', () => {
+  const { marks } = validate(TEXT, [
+    { t: 'fix', mine: '我們回家我就睡午覺了', nat: '我們一回家我就睡午覺了', why: '一…就 = as soon as.', pattern: '一…就: as soon as', try: true },
+    { t: 'word', mine: 'project', nat: '專題', why: 'A school project.', try: true },
+  ]);
+  assert.equal(marks[0].try, true);
+  assert.equal(marks[1].try, undefined);
+  const w = planJson({ day: 5, text: TEXT }, marks, [], {}, {}, '2026-12-02');
+  const stored = (w.find((x) => x.col === 'reviews')!.data.marks as Record<string, unknown>[]);
+  assert.equal(stored[0].try, true);
+  assert.equal('try' in stored[1], false);
 });

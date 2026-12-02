@@ -13,7 +13,7 @@ fresh subagent) pick, never the agent that wrote them. Lessons only go in `docs/
 
 | Lane | Owner | Files (only these) | State |
 |---|---|---|---|
-| A · Essays corrections rebuild | agent | board/js/essays.js, improve.js, board/css/essays.css, improve.css, site/src/cbp/essays.ts, jobs.ts `essayPrompt` + essay() | todo |
+| A · Essays corrections rebuild | agent | board/js/essays.js, improve.js, board/css/essays.css, improve.css, site/src/cbp/essays.ts, jobs.ts `essayPrompt` + essay() | done, on branch `worktree-agent-a2ef416c246525c0b` (not merged): popover rebuilt (variant A of 3), try first only on marks the marker flags and code checks against K words (`tryOk`), the dictionary only for new words in a fix, whole words in the DOM; tried on staging with Day 74/76 |
 | B · Tests + grading quality | agent | site/src/cbp/nightly.ts (testPrompt, grading), engine.ts, board/js/test.js, css/test.css, grading prompt wherever it lives | todo |
 | C · Reviews on the phone | agent | site/src/cbp/review/** (main.ts…), plus/anki.css | done Dec 2 |
 | D · Cards | lead | board/js/cards.js, plus/review.js, board/css/cards.css, cards.ts `voice` | done Dec 2 |
