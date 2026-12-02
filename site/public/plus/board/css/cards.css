@@ -21,6 +21,10 @@ html:has(#view-cards:not([hidden])) .appbar.lift{box-shadow:none}
 .cd-tw{position:relative;display:flex;flex:none}
 .cd-tab{flex:none;scroll-snap-align:center}
 .cd-tab.has-x{padding-right:34px}
+/* a word added with Any word: its new tab glows once where it lands, as he stays on his card */
+.cd-tab.new{animation:cd-new .9s var(--ease)}
+@keyframes cd-new{0%{background:var(--gold-wash)}100%{background:transparent}}
+@media (prefers-reduced-motion:reduce){.cd-tab.new{animation:none}}
 .cd-tabs{scroll-snap-type:x proximity}
 .cd-tabs.fr{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}
 .cd-tabs.fl{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 32px),transparent)}
@@ -101,10 +105,12 @@ html:has(#view-cards:not([hidden])) .appbar.lift{box-shadow:none}
 
 /* sentences: Chinese, then English; the pinyin only while he asks for it (a click on the sentence). The word itself
    carries the essays' highlighter (essays.css, .cd-main .hl) */
-.cd-sent{display:grid;gap:6px;cursor:pointer;border-radius:var(--r);margin:0 -10px;padding:6px 10px;transition:background .15s}
+.cd-sent{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;cursor:pointer;border-radius:var(--r);margin:0 -10px;padding:6px 10px;transition:background .15s}
 .cd-sent:hover{background:var(--bg)}
 .cd-sent:focus-visible{outline:2px solid var(--ink-4);outline-offset:0}
 .cd-sent+.cd-sent{margin-top:4px}
+/* with pinyin on, a grid column would size itself to the unbroken ruby line and run off a phone's screen (2026-12-02) */
+.cd-turnl{min-width:0}
 .cd-spy{display:none}
 /* a click copies the sentence for Anki (a green flash and the save chime); a hold shows its pinyin (cards.js). No text selection:
    a press is never a drag-select. */

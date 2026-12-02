@@ -305,6 +305,10 @@ ${text}`, { effort: 'low', job: 'pinyin' });
 
 // ---------- the voice ----------
 const VOICES = ['zh-TW-YunJheNeural', 'zh-TW-HsiaoChenNeural'];
+/** Azure stops for about a second at every 。 and ？ and again at the end of each line, so an exchange dragged (1.5 s
+ *  between speakers, measured 2026-12-02). These set the pauses: short at a sentence's end, almost none at a line's ends;
+ *  the turn between speakers is the <break> between them. */
+export const PAUSES = '<mstts:silence type="Sentenceboundary-exact" value="220ms"/><mstts:silence type="Leading-exact" value="0ms"/><mstts:silence type="Tailing-exact" value="80ms"/>';
 const xml = (s: string) => s.replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]!);
 /** POST plus/voice {text}: the sentence read aloud; an exchange (one line per speaker) gets both voices. */
 export async function voice(env: Env, b: { text?: unknown }) {
@@ -312,8 +316,8 @@ export async function voice(env: Env, b: { text?: unknown }) {
   const lines = String(b.text ?? '').split('\n').map((l) => l.replace(/^[-–]\s*/, '').trim()).filter(Boolean).slice(0, 8);
   if (!lines.length || lines.join('').length > 600) throw new Bad('Nothing to read.');
   const first = Math.floor(Math.random() * 2);
-  const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="zh-TW">${lines
-    .map((l, i) => `<voice name="${VOICES[(first + i) % 2]}">${xml(l)}${i < lines.length - 1 ? '<break time="500ms"/>' : ''}</voice>`)
+  const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="http://www.w3.org/2001/mstts" xml:lang="zh-TW">${lines
+    .map((l, i) => `<voice name="${VOICES[(first + i) % 2]}">${PAUSES}${xml(l)}${i < lines.length - 1 ? '<break time="150ms"/>' : ''}</voice>`)
     .join('')}</speak>`;
   const r = await fetch(`https://${env.AZURE_SPEECH_REGION}.tts.speech.microsoft.com/cognitiveservices/v1`, {
     method: 'POST',

@@ -16,7 +16,7 @@ fresh subagent) pick, never the agent that wrote them. Lessons only go in `docs/
 | A · Essays corrections rebuild | agent | board/js/essays.js, improve.js, board/css/essays.css, improve.css, site/src/cbp/essays.ts, jobs.ts `essayPrompt` + essay() | todo |
 | B · Tests + grading quality | agent | site/src/cbp/nightly.ts (testPrompt, grading), engine.ts, board/js/test.js, css/test.css, grading prompt wherever it lives | todo |
 | C · Reviews on the phone | agent | site/src/cbp/review/** (main.ts…), plus/anki.css | todo |
-| D · Cards | lead | board/js/cards.js, plus/review.js, board/css/cards.css, cards.ts `voice` | todo |
+| D · Cards | lead | board/js/cards.js, plus/review.js, board/css/cards.css, cards.ts `voice` | done Dec 2 |
 | E · Two-way status sync incl. 新 | lead (after B) | site/src/cbp/brain.ts, nightly.ts writeBack only (coordinate with B) | todo |
 | G · Card prompt quality (resumed) | agent | card prompts only (cards.ts sample prompt, combine.ts, the card kit) — not the essay prompt (lane A) | paused (limit) |
 
@@ -54,4 +54,5 @@ and interactive than now. Also:
 the extension's colors on any site show what he really knows.
 
 ## Log
+- 2026-12-02 · D done: Any word writes its card in its own tab and keeps him where he is; pinyin on a phone wraps (the sentence grid column sized itself to the unbroken ruby line); Azure pauses set by SSML (`PAUSES` in cards.ts): a 2-line exchange 9.6 s → 6.6 s, the 。 pause 1.2 s → 0.3 s. Lane B asked to apply PAUSES to test audio.
 - 2026-12-02 · Plan written. Leak teaching merged (switch plus.drill). Weekly (Nov 30) and monthly (Dec 1) ran clean.

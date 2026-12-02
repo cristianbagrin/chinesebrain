@@ -629,7 +629,13 @@ CD_EL.addEventListener('click',e=>{
   else if(act==='carded'){CD_cardIt();if(e.detail)a.blur();}
 });
 CD_EL.querySelector('.cd-anyw').addEventListener('submit',e=>{
-  e.preventDefault();const i=e.target.querySelector('input'),w=i.value.trim();if(w){i.value='';i.blur();openCard(w,'any');}
+  e.preventDefault();const i=e.target.querySelector('input'),w=i.value.trim();if(!w)return;i.value='';i.blur();
+  // he stays on the card he's on (2026-11-28): the word's card is written in its own tab, which comes into view
+  if(!CD.cur||w===CD.cur){openCard(w,'any');return;}
+  const d=cardOf(w);
+  if(!cardOK(d)&&!CD.busy[cardId(w)]) makeCard(w,'any'); else CD_paintAll();
+  requestAnimationFrame(()=>{const t=[...CD_EL.querySelectorAll('.cd-tab')].find(x=>x.dataset.tab===w);if(t){t.scrollIntoView({block:'nearest',inline:'nearest'});t.classList.add('new');setTimeout(()=>t.classList.remove('new'),900);}});
+  sfx('tap');
 });
 CD_EL.querySelector('.cd-ask').addEventListener('submit',e=>{
   e.preventDefault();
