@@ -15,13 +15,8 @@ fresh subagent) pick, never the agent that wrote them. Lessons only go in `docs/
 |---|---|---|---|
 | A · Essays corrections rebuild | agent | board/js/essays.js, improve.js, board/css/essays.css, improve.css, site/src/cbp/essays.ts, jobs.ts `essayPrompt` + essay() | todo |
 | B · Tests + grading quality | agent | site/src/cbp/nightly.ts (testPrompt, grading), engine.ts, board/js/test.js, css/test.css, grading prompt wherever it lives | todo |
-<<<<<<< HEAD
 | C · Reviews on the phone | agent | site/src/cbp/review/** (main.ts…), plus/anki.css | done Dec 2 |
 | D · Cards | lead | board/js/cards.js, plus/review.js, board/css/cards.css, cards.ts `voice` | done Dec 2 |
-=======
-| C · Reviews on the phone | agent | site/src/cbp/review/** (main.ts…), plus/anki.css | done on branch worktree-agent-aa0226cf9aadd6987 (staging-checked; DESIGN.md's Reviews rule needs the lead's update: no zoom, pictures shrink) |
-| D · Cards | lead | board/js/cards.js, plus/review.js, board/css/cards.css, cards.ts `voice` | todo |
->>>>>>> worktree-agent-aa0226cf9aadd6987
 | E · Two-way status sync incl. 新 | lead (after B) | site/src/cbp/brain.ts, nightly.ts writeBack only (coordinate with B) | todo |
 | G · Card prompt quality (resumed) | agent | card prompts only (cards.ts sample prompt, combine.ts, the card kit) — not the essay prompt (lane A) | paused (limit) |
 
