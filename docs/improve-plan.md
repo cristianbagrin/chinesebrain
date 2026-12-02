@@ -1,0 +1,57 @@
+# Chinese Brain Plus: the long improvement run
+
+The one plan every agent in this run reads first and updates when its lane changes state. Each lane owns its files;
+nobody edits another lane's files. Shared rules: CLAUDE.md, DESIGN.md (incl. `scripts/align-check.js` on every page
+touched, desktop and phone), no production writes except by the lead, staging for anything that calls AI
+(`/push/try-test`, never staging `/push/nightly`: it writes his real extension account and Todoist).
+
+Method (from harness2's Propose–Probe–Compose): for anything judged by taste or quality (prompts, a screen's design),
+make 2–3 variants, run them on the same real inputs, and have a separate judge (a rubric, a gold set, a measurement, a
+fresh subagent) pick, never the agent that wrote them. Lessons only go in `docs/lessons.md` with the evidence behind them.
+
+## Lanes
+
+| Lane | Owner | Files (only these) | State |
+|---|---|---|---|
+| A · Essays corrections rebuild | agent | board/js/essays.js, improve.js, board/css/essays.css, improve.css, site/src/cbp/essays.ts, jobs.ts `essayPrompt` + essay() | todo |
+| B · Tests + grading quality | agent | site/src/cbp/nightly.ts (testPrompt, grading), engine.ts, board/js/test.js, css/test.css, grading prompt wherever it lives | todo |
+| C · Reviews on the phone | agent | site/src/cbp/review/** (main.ts…), plus/anki.css | todo |
+| D · Cards | lead | board/js/cards.js, plus/review.js, board/css/cards.css, cards.ts `voice` | todo |
+| E · Two-way status sync incl. 新 | lead (after B) | site/src/cbp/brain.ts, nightly.ts writeBack only (coordinate with B) | todo |
+| G · Card prompt quality (resumed) | agent | card prompts only (cards.ts sample prompt, combine.ts, the card kit) — not the essay prompt (lane A) | paused (limit) |
+
+## What each lane must do (Chris's words, Dec 2, condensed)
+
+**A · Essays.** The sloppiest part of CBP: review it head to toe until it's right.
+- The popup on hover is broken (an empty grey field under "grip strength"), slow to appear, and looks off.
+- "Try first" (guess the fix before seeing it) only on select marks, chosen per essay: zero some days, several others,
+  no minimum or maximum. Pedagogy: only where he can retrieve it (his leaks, words he knows); never new vocabulary.
+- A click/tap on the marked words shows the fix at once.
+- The dictionary popup only for new words inside a mistake; Chinese Brain covers the rest.
+- New words must not be split into single characters in the DOM: one text run, so the Chinese Brain extension reads them.
+
+**B · Tests + grading.** Quality fell badly lately (Sonnet). Build a gold set from his real past test answers in D1
+(test docs + test-log.tsv), grade it with the current prompt on Sonnet and Opus and with improved prompts, judge
+against a careful reference grading, and pick by data. Then the test writer the same way. Tests can be far more creative
+and interactive than now. Also:
+- The "To improve" item gave 想多練一點模擬考: never put words in a fix or model answer that he hasn't carded / doesn't know.
+- Monthly review (Dec 1) found: retests opened without a right form (光, 放輕鬆, 紓壓, 之一, 卻, 提供, 詳細, 無法, 孝順,
+  心意, 籃球, 認識, 搞定, 規劃, 難搞) can't be graded. Fix: a fail/partial opens its retest with that row's model answer
+  as the right form; filing refuses a retest without one; backfill these 15 from their rows.
+
+**C · Reviews (phone).**
+- Pinyin control to the right, near the thumb; most-used controls closest to the finger.
+- No resizing: the front's text is the same size on the back; big or many pictures must not shrink the card's text.
+- Phrase cards ("Chinese phrases" note type) are broken on the back side.
+- The done screen (今天複習完了) is boring, blends in, reads like a flashcard: iterate variants until it can't improve.
+
+**D · Cards.**
+- Any word + Enter: write the card but keep him on the tab he's on.
+- Phone: with pinyin on, sentences run off the screen.
+- Azure pauses too long at 。 (dialogue especially): shorter sentence pauses, gracefully.
+
+**E · Sync.** Every learning state, 新 (queued to learn) included, syncs both ways between CBP and the extension, so
+the extension's colors on any site show what he really knows.
+
+## Log
+- 2026-12-02 · Plan written. Leak teaching merged (switch plus.drill). Weekly (Nov 30) and monthly (Dec 1) ran clean.
