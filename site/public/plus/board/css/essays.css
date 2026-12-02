@@ -97,7 +97,7 @@ html{--hl-rgb:255 210 0;--es-hl-a:.3}
 @keyframes esspot{0%,40%{opacity:1}100%{opacity:0}}
 /* My version: what he wrote, struck (the board's crossed-off style, .x-out in improve.css), before the correction */
 .es-c s{margin-right:.3em}
-.es-hide-mine .es-c s{display:none}
+.es-hide-mine .es-c s,.es-hide-mine .es-sp{display:none}
 /* prompts first (essays.js ES_segHTML): a mark he hasn't dealt with shows his own words under the highlighter; My version
    still shows the corrected text whole */
 .es-c.try .es-own{display:none}
@@ -117,44 +117,37 @@ html{--hl-rgb:255 210 0;--es-hl-a:.3}
 .es-none{margin:0;font-size:var(--fs-m);color:var(--ink-3)}
 .es-more{margin-top:var(--s8);color:var(--ink-3)}
 
-/* the tip: one look for every mark and every tapped word (essays.js ES_markTip, ES_wordTip): the board's surface,
-   its type scale, nothing under --fs-s, Chinese at --fs-zh or more */
-.es-tip{position:absolute;z-index:6;width:min(340px,calc(100vw - 16px));max-width:100%;box-sizing:border-box;background:var(--surface);border-radius:var(--r);box-shadow:var(--sh-pop);padding:var(--s3) var(--s4);display:grid;gap:var(--s2);justify-items:start;transform-origin:var(--ox,24px) 100%;animation:tipin .18s var(--ease)}
-.es-tip.below{transform-origin:var(--ox,24px) 0}
-@keyframes tipin{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:none}}
+/* the tip: one look for every mark (essays.js ES_markTip), the popover shell: --surface, --r, --sh-pop, --s3 --s4
+   inside, a .16s fade. Nothing under --fs-s, Chinese at --fs-zh or more. */
+.es-tip{position:absolute;z-index:6;width:max-content;min-width:min(calc(220px * var(--k)),calc(100vw - 16px));max-width:min(calc(360px * var(--k)),calc(100vw - 16px));box-sizing:border-box;background:var(--surface);border-radius:var(--r);box-shadow:var(--sh-pop);padding:var(--s3) var(--s4);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s2);justify-items:start;font-family:var(--ui);font-size:var(--fs-m);line-height:var(--lh);color:var(--ink);-webkit-text-stroke:0;white-space:normal;cursor:auto;animation:tipin .16s var(--ease) both}
+@keyframes tipin{from{opacity:0}}
+.es-tip>*{max-width:100%}
 .es-tip p{margin:0}
-.es-tip p[hidden]{display:none}
-.es-tx{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;color:var(--ink-3)}
+.es-tw{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}
 .es-tm{font-family:var(--zh);font-size:var(--fs-zh);line-height:var(--lh-snug);overflow-wrap:anywhere}
-.es-tm.en{font-family:var(--ui);font-size:var(--fs-m);color:var(--ink-2)}
-.es-ta{font-size:var(--fs-m);color:var(--ink-4)}
-.es-tf{font-family:var(--zh);font-size:var(--fs-xl);line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
-.es-tf:has(ruby){line-height:2.1;margin-top:-.25em}
-.es-tf.es-tw1{font-size:var(--fs-2xl);line-height:1.3}
-.es-tf.es-tw1:has(ruby){line-height:1.9}
-/* the highlighter sits behind the characters only (essays.js puts the <u> inside the <ruby>), never over the pinyin */
+.es-tm.en{font-family:var(--ui);font-size:var(--fs-m);color:var(--ink-3)}
+.es-tf{font-family:var(--zh);font-size:var(--fs-xl);line-height:var(--lh-snug);color:var(--ink);overflow-wrap:anywhere}
+.es-tf:has(ruby){line-height:2;margin-top:-.2em}
+/* the highlighter sits behind the characters only (the <u> inside the <ruby>), never over the pinyin above them */
 .es-tf u.d{text-decoration:none;background:rgb(var(--hl-rgb) / .38);border-radius:.18em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.es-tf ruby{ruby-position:over;ruby-align:center}
 .es-tf ruby u.d{padding:0 .04em}
-.es-tf rt{font-size:max(.42em,var(--fs-xs));color:var(--ink-3)}
-.es-tn{font-size:var(--fs-m);line-height:var(--lh);color:var(--ink-2)}
-.es-tn .zh{font-size:max(1.1em,var(--fs-zh));color:var(--ink)}
-.es-tg{font-size:var(--fs-m);line-height:var(--lh);color:var(--ink-2)}
-.es-tg .zh{font-family:var(--zh);font-size:var(--fs-zh);color:var(--ink-2);margin-right:4px}
-/* the try: a field for his fix (16px at least, so a phone doesn't zoom), Show beside it, quiet */
-.es-try{display:flex;align-items:center;gap:var(--s2);width:100%}
-.es-ti{flex:1;min-width:0;box-sizing:border-box;border:0;border-radius:var(--r);background:var(--wash);color:var(--ink);font-family:var(--zh);font-size:max(1rem,var(--fs-zh));line-height:1.3;padding:6px 12px;outline:none}
+.es-tf rt{font-family:var(--ui);font-size:max(.42em,var(--fs-xs));font-weight:450;color:var(--ink-3)}
+.es-tn,.es-tg{font-size:var(--fs-m);line-height:var(--lh);color:var(--ink-2)}
+.es-tn .zh{font-family:var(--zh);font-size:max(1.1em,var(--fs-zh));color:var(--ink)}
+.es-tg .zh{font-family:var(--zh);font-size:var(--fs-zh);color:var(--ink);margin-right:4px}
+.es-ok{display:inline-flex;vertical-align:-.1em;margin-right:6px;color:var(--green)}
+.es-ok svg{width:calc(18px * var(--k));height:calc(18px * var(--k))}
+.es-add{margin-top:var(--s1)}
+.es-add[aria-pressed="true"]{background:var(--wash);color:var(--ink-2);padding-left:16px}
+/* the try: his own words in a field to fix in place (16px at least, so a phone doesn't zoom), Show beside it */
+.es-try{display:flex;align-items:flex-start;gap:var(--s2);justify-self:stretch;min-width:min(calc(300px * var(--k)),calc(100vw - 48px))}
+.es-ti{flex:1;min-width:0;box-sizing:border-box;display:block;resize:none;overflow:hidden;min-height:calc(46px * var(--k));padding:calc(8px * var(--k)) 12px;border:0;border-radius:var(--r);background:var(--wash);color:var(--ink);font-family:var(--zh);font-size:max(16px,var(--fs-zh));line-height:var(--lh-snug);outline:none}
 .es-ti:focus{box-shadow:inset 0 0 0 1.5px var(--ink-4)}
-.es-show{flex:none;border:0;background:none;color:var(--ink-3);border-radius:999px;padding:8px 10px;font-size:var(--fs-s);font-weight:500;cursor:pointer}
-@media (hover:hover){.es-show:hover{background:var(--wash);color:var(--ink)}}
-.es-ok{display:inline-flex;align-self:center;color:var(--green)}
-.es-ok svg{width:calc(16px * var(--k));height:calc(16px * var(--k))}
-.es-add{margin-top:var(--s2);display:inline-flex;align-items:center;gap:6px;min-height:40px;border:0;background:var(--ink);color:var(--on-ink);border-radius:999px;padding:7px 16px;font-size:var(--fs-s);font-weight:550;cursor:pointer;transition:transform .15s,background .15s,color .15s}
-@media (hover:hover){.es-add:hover{transform:translateY(-1px)}}
-.es-add:active{transform:scale(.96)}
-.es-add[aria-pressed="true"]{background:var(--wash);color:var(--ink-2);padding-left:12px}
-/* the word he tapped, lit while its tip is open */
-.es-look{position:absolute;z-index:2;pointer-events:none;border-radius:4px;background:rgb(var(--hl-rgb) / .22);mix-blend-mode:multiply}
+.es-show{flex:none;height:calc(46px * var(--k));padding:0 14px;color:var(--ink-3)}
 .es-text{-webkit-tap-highlight-color:transparent}
+/* a mark to try first: his own words, highlighted, with a dotted red line under them (red = needs fixing) */
+.es-c.try .es-own{text-decoration:underline dotted var(--red);text-decoration-thickness:2px;text-underline-offset:.28em;text-decoration-skip-ink:none}
 
 @media (max-width:559px){
   .es-wk+.es-wk{margin-top:var(--s8)}

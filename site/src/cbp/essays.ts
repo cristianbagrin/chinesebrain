@@ -182,7 +182,7 @@ export function essayToday(essays: Doc[], now = Date.now()) {
 // it. What can't be repaired is dropped, with the reason in `dropped`.
 
 export type RawMark = Record<string, unknown>;
-export type VMark = Mark & { p?: string; list?: boolean; i: number; j: number };
+export type VMark = Mark & { p?: string; list?: boolean; try?: boolean; i: number; j: number };
 const HANC = /[㐀-䶿一-鿿豈-﫿]/;
 const FW: Record<string, string> = { ',': '，', '.': '。', '!': '！', '?': '？', ':': '：', ';': '；', '(': '（', ')': '）' };
 const HW: Record<string, string> = Object.fromEntries(Object.entries(FW).map(([a, b]) => [b, a]));
@@ -250,6 +250,8 @@ export function validate(text: string, raw: unknown, o: { maxList?: number } = {
     }
     if (!['fix', 'better'].includes(mk.t)) list = false;
     if (list) mk.list = true;
+    // asked to fix it himself first (tryOk decides, against his known words): only a fix or better
+    if (m.try === true && ['fix', 'better'].includes(mk.t)) mk.try = true;
     // his words in the essay: the first place no mark already holds
     const hit = occurrences(text, mine).find(([i, j]) => !took.some((x) => i < x.j && x.i < j));
     if (!hit) { drop(m, text.includes(mine) ? 'overlap' : 'not in the essay'); continue; }
@@ -305,28 +307,75 @@ export function sentenceAt(text: string, i: number, j: number) {
   while (a < i && /\s/.test(text[a])) a++;
   return [a, b] as const;
 }
-/** The characters of `b` that aren't in `a` (the board's diffSegs), as runs. */
-export function changed(a: string, b: string) {
+/** For each character of `b`: kept from `a` (true) or new (false), by the longest common subsequence. */
+function kept(a: string, b: string) {
   const A = [...a], B = [...b], n = A.length, m = B.length;
-  if (!n || n * m > 40000) return [b];
+  const keep = new Array(m).fill(false);
+  if (!n || n * m > 40000) return keep;
   const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
-  const keep = new Array(m).fill(false);
   let i = 0, j = 0;
   while (i < n && j < m) {
     if (A[i] === B[j]) (keep[j] = true), i++, j++;
     else if (L[i + 1][j] >= L[i][j + 1]) i++;
     else j++;
   }
+  return keep;
+}
+/** The characters of `b` that aren't in `a` (the board's diffSegs), as runs. */
+export function changed(a: string, b: string) {
+  const keep = kept(a, b);
   const runs: string[] = [];
   let cur = '';
-  B.forEach((c, k) => {
+  [...b].forEach((c, k) => {
     if (!keep[k] && !/[\s，。、！？,.!?]/.test(c)) cur += c;
     else if (cur) (runs.push(cur), (cur = ''));
   });
   if (cur) runs.push(cur);
   return runs;
 }
+/**
+ * Whether a mark may ask him to fix it before he sees the fix (`try`): the marker proposes it where he can retrieve the
+ * answer (his Leaks, Watch list, earlier patterns); code keeps it only for a fix or better with a pattern whose corrected
+ * words are all his already. Every dictionary word of the right way that a changed character falls in must be a word
+ * he knows (`knows`, from known-words.txt's K words); a single character counts when he knows it. Never new vocabulary.
+ * `seg` splits a run of Chinese into words (pinyin.ts segment).
+ */
+export function tryOk(m: { t: string; mine: string; nat?: string; p?: string; try?: boolean }, seg: (run: string) => string[], knows: (w: string) => boolean) {
+  if (m.try !== true || !['fix', 'better'].includes(m.t) || !m.p || !m.nat) return false;
+  const keep = kept(m.mine, m.nat), B = [...m.nat];
+  let any = false, k = 0;
+  for (const run of m.nat.match(/[^㐀-䶿一-鿿豈-﫿]+|[㐀-䶿一-鿿豈-﫿]+/g) ?? []) {
+    const n = [...run].length;
+    if (!HANC.test(run)) {
+      k += n;
+      continue;
+    }
+    for (const w of seg(run)) {
+      const len = [...w].length, hit = B.slice(k, k + len).some((_, q) => !keep[k + q]);
+      if (hit) {
+        any = true;
+        if (!knows(w)) return false;
+      }
+      k += len;
+    }
+  }
+  // a correction that only takes words out has nothing to recall
+  return any;
+}
+/** His known words as `tryOk` reads them: a K word, or a character of one. */
+export function knower(kw: string[]) {
+  const words = new Set<string>(), chars = new Set<string>();
+  for (const x of kw) {
+    const p = x.split('\t');
+    if (x.startsWith('#') || p.length < 2 || p[1].trim() !== 'K') continue;
+    const w = p[0].trim();
+    words.add(w);
+    for (const c of w) chars.add(c);
+  }
+  return (w: string) => words.has(w) || ([...w].length === 1 && chars.has(w));
+}
+
 /** The board's id for a card's word (cards.js cardId). */
 export const cardId = (w: string) => 'w' + [...w].map((c) => c.codePointAt(0)!.toString(16)).join('-');
 
@@ -361,7 +410,7 @@ export function planJson(e: Doc, marks: VMark[], uses: unknown, reviews: Record<
   const old = reviews[pad(day)];
   const kept = old ? anchor(text, (old.marks as Mark[]) ?? []).filter((o) => !marks.some((m) => m.i < o.j && o.i < m.j)) : [];
   const all = [...kept, ...marks].sort((a, c) => a.i - c.i);
-  const stored = all.map((m) => Object.fromEntries((['t', 'mine', 'nat', 'note', 'p'] as const).filter((k) => (m as Doc)[k]).map((k) => [k, (m as Doc)[k]])) as Mark);
+  const stored = all.map((m) => Object.fromEntries((['t', 'mine', 'nat', 'note', 'p', 'try'] as const).filter((k) => (m as Doc)[k]).map((k) => [k, (m as Doc)[k]])) as Mark);
   // his tries on the marks (tries.ts) stay with them
   writes.push({ col: 'reviews', id: pad(day), op: 'set', data: { day, review: today, marks: stored, ...(old?.tries ? { tries: old.tries } : {}) } });
   const ids = new Set(Object.keys(improve));

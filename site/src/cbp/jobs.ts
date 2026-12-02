@@ -13,7 +13,7 @@
 import * as E from './engine.ts';
 import * as ai from './ai.ts';
 import * as MD from './md.ts';
-import { essayToday, norm, validate, planJson, patterns, fixCards, focusOn, cardId } from './essays.ts';
+import { essayToday, norm, validate, planJson, patterns, fixCards, focusOn, cardId, tryOk, knower } from './essays.ts';
 import { glossary, reading } from './look.ts';
 import { lexicon } from './cards.ts';
 import * as PY from './pinyin.ts';
@@ -101,7 +101,7 @@ function essayPrompt(md: string, e: Record<string, unknown>, open: string, track
   return `You correct Chris's daily Chinese essay (Traditional characters, Taiwanese Chinese, high A2) and do its bookkeeping. He reads your marks inside his own text the next day. Keep it light: a few marks that matter, never homework.
 
 Reply with only this JSON:
-{"marks": [{"t": "fix" | "better" | "good" | "word", "mine": string, "nat": string, "why": string, "pattern": string, "list": boolean}], "uses": [{"id": string, "s": string, "ok": boolean}], "log": [{"target": string, "result": "pass" | "partial" | "fail", "sentence": string}], "known": [string], "missing": [{"word": string, "gloss": string, "lane": "Life" | "Taiwan"}], "watch": [{"line": string, "add": string}]}
+{"marks": [{"t": "fix" | "better" | "good" | "word", "mine": string, "nat": string, "why": string, "pattern": string, "list": boolean, "try": boolean}], "uses": [{"id": string, "s": string, "ok": boolean}], "log": [{"target": string, "result": "pass" | "partial" | "fail", "sentence": string}], "known": [string], "missing": [{"word": string, "gloss": string, "lane": "Life" | "Taiwan"}], "watch": [{"line": string, "add": string}]}
 
 marks, in essay order:
 - t: fix = a mistake; better = right, but not how a Taiwanese person says it; good = something he did well (one or two; nat, why, pattern empty); word = English he dropped in (mine = the English, nat = the Chinese).
@@ -110,6 +110,7 @@ marks, in essay order:
 - why: ALWAYS, for fix, better and word: one short line of plain English that says why (a frame like 兩碗 + noun beats a grammar rule). Never empty, never a restatement of nat.
 - pattern: for fix and better, the pattern's short name in plain words (like "一…就: as soon as"). When it is the same mistake as one of his earlier patterns below, use that name exactly.
 - list: true puts a fix or better on his To improve list: at most two a day, sentence structure or natural phrasing that will keep coming back, his Leaks first; never a missing word, never one already on his list.
+- try: true shows him only his own words and asks him to fix them before he sees the fix. Only where he can pull the answer from memory: the mistake is one of his Leaks, a Watch list pattern or one of his earlier patterns below, and the fix uses only words he already knows. Never for a word he lacked, a new expression, a word mark, or a better he couldn't have guessed. No quota: some essays have none, some several.
 A typing slip inside a corrected phrase gets fixed with it; a sound-alike slip on its own isn't marked. English in an essay means he found no way to say it: a word mark, never a fix.
 
 uses: for each open To improve item (below) this essay uses or should have used: id = the item's id, s = his words in this essay, ok = true only if he got it right.${o.focus ? ` Today his writing page showed him this one to practice: ${o.focus}. Always give it a row if he tried it.` : ''}
@@ -185,6 +186,11 @@ export async function essay(env: Env) {
     const today = taipeiToday();
     const said = [`DAY ${day}: ${v.marks.length} marks${v.dropped.length ? ` (${v.dropped.length} dropped: ${v.dropped.join('; ').slice(0, 300)})` : ''}`];
     const [lex, gl] = await Promise.all([lexicon(env as never), glossary(env as never)]).catch(() => [null, null] as const);
+    // try first only where every corrected word is one he knows (essays.ts tryOk); without the dictionary, nowhere
+    const knows = knower(E.loadKw(files));
+    for (const m of v.marks) if (m.try && !(lex && tryOk(m, (r) => PY.segment(lex, r), knows))) delete m.try;
+    const nTry = v.marks.filter((m) => m.try).length;
+    if (nTry) said[0] += `, ${nTry} to try first`;
     // a mistake marked again: a card from his own sentence, corrected, at the top of Next up (essays.ts fixCards)
     if (lex && gl) {
       const made: [string, string, string, string][] = [];
