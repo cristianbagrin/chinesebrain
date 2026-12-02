@@ -337,9 +337,10 @@ function ES_runsHTML(s,ruby){
   // a correction that only takes words out: the whole corrected run
   return h.includes('<u')?h:`<u class="d">${mix(nat)}</u>`;
 }
-// the meanings of the changed words that are new to him, at most three
+// the meanings of the changed words that are new to him, at most three; a word the note already explains gets none
+// (2026-12-02: "握力" explained in the note, then "(strength of one's) grip" again under it)
 function ES_meanHTML(s){
-  const ch=ES_mask(s), ws=(ES_W.get(ES_key(s))||[]).filter(w=>w.g&&[...w.w].some((_,q)=>ch[w.i+q])&&ES_new(w.w)).slice(0,3);
+  const ch=ES_mask(s), ws=(ES_W.get(ES_key(s))||[]).filter(w=>w.g&&[...w.w].some((_,q)=>ch[w.i+q])&&ES_new(w.w)&&!String(s.note||'').includes(w.w)).slice(0,3);
   const g=w=>esc(String(w.g).split(';').slice(0,2).join(';'));
   if(!ws.length) return '';
   if(ws.length===1&&ws[0].w===s.nat.trim()) return g(ws[0]);
