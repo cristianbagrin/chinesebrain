@@ -52,6 +52,11 @@ and interactive than now. Also:
 
 **E · Sync.** Every learning state, 新 (queued to learn) included, syncs both ways between CBP and the extension, so
 the extension's colors on any site show what he really knows.
+Design (lead, Dec 2): extension → Plus already works for all three (F words are queued, L/K merged). Missing: Plus → extension
+for 新. Nightly, after the merge: every word in learn-next.md that his account has never had gets a `fresh` record (pinyin,
+gloss from the queue); one he deleted in the extension (a tombstone row, `v IS NULL`) leaves Plus's queue instead of coming
+back; a word the extension already has at any status is left alone (never downgraded). Needs a new Account method that
+tells "never had" from "deleted" (brainGet returns null for both). Built after lane B lands (both touch nightly.ts).
 
 ## Log
 - 2026-12-02 · D done: Any word writes its card in its own tab and keeps him where he is; pinyin on a phone wraps (the sentence grid column sized itself to the unbroken ruby line); Azure pauses set by SSML (`PAUSES` in cards.ts): a 2-line exchange 9.6 s → 6.6 s, the 。 pause 1.2 s → 0.3 s. Lane B asked to apply PAUSES to test audio.
