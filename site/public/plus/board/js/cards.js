@@ -40,13 +40,13 @@ const CARD_FORMAT=`Write the card as lines that each start with one of these tag
 word: the word
 meaning: short English
 mine: Chinese | English            (one per saved sentence of his, if any)
-ex: Chinese | English              (exactly two; a short exchange fits on one line: A：… B：…)
+ex: Chinese | English              (exactly two; a short exchange fits on one line: A：… B：…, nothing before A：, and its English the same way: A: … B: …)
 char: 字 | its meaning                       (one per character of the word, in order)
 part: 扌 | hand                              (a component of the char above)
 part: 巨 | giant, huge | ask                 (a common character on neither of his lists: meaning only, not taken apart; the board asks him if he knows it)
 sub: 隹 | short-tailed bird                  (a component of the part above, when that part is unfamiliar)
 how: the character's story, 1 or 2 short sentences   (last, under each character new to him; none under a character he knows)
-know: one proactive-knowledge point, one sentence     (2 to 4; two strong ones beat four)
+know: one proactive-knowledge point, one sentence, in English     (2 to 4; two strong ones beat four)
 second: word | why he should learn it right now, one short line     (only when your judgment says so)
 
 Parts are about meaning only: what each part means or pictures, never its job ("phonetic", "gives the sound", "radical"). A part that is only there for its sound still gets what it means or looks like. Use common characters and components as parts; a rare one (a component most fonts lack) is split into its common pieces instead.
@@ -57,7 +57,11 @@ Each how: line is the story of one character new to him: how its parts make that
 
 No pinyin anywhere: the board writes the readings itself.
 
-Before you send, check: every line is as short as it can be; every word and phrase is what people in Taiwan say (mainland-only usage is wrong here: 揹黑鍋, not 背鍋); every character new to him has a how: line of 1 or 2 sentences built from its parts, and no line tells a story of the whole word; each know point is about real use (which word a Taiwanese person reaches for, register, collocations), not grammar talk; nothing is introduced by a label or title before the point ("The 'progress' trap: …" becomes just the point); Chinese text has only Chinese punctuation.`;
+The examples are built from words on his lists plus the target: no idiom or other hard word unless the sentence can't do without it. Each know point is one thing you are sure a Taiwanese speaker would confirm; a point you'd have to hedge, or one that only says what the word is not, is left out. Name his words plainly, never "which you know", "you have" or "on your list".
+
+Think it through before you write: say each example to yourself as a Taiwanese friend would and test each know point against what you are sure of.
+
+Before you send, check: every line is as short as it can be; every word and phrase is what people in Taiwan say (mainland-only usage is wrong here: 揹黑鍋, not 背鍋); each example is a line a Taiwanese person would actually say or write, and makes sense on its own; every character new to him has a how: line of 1 or 2 sentences built from its parts, and no line tells a story of the whole word; each know point is about real use (which word a Taiwanese person reaches for, register, collocations), not grammar talk; nothing is introduced by a label or title before the point ("The 'progress' trap: …" becomes just the point); Chinese text has only Chinese punctuation.`;
 
 function cardPrompt(kit,word){
   const saved=(kit.saved||{})[word.replace(/臺/g,'台')]||[];   // words.py kit keys them in 台 form
@@ -69,7 +73,7 @@ function cardPrompt(kit,word){
 
 === HIS CARD RULES (his words; they decide what goes in a card) ===
 ${kit.spec}
-${kit.sprint?`\nRight now: ${kit.sprint}\n`:''}
+${kit.sprint?`\nRight now: ${kit.sprint}${nu?'':` This applies only to his queue's words, and ${word} isn't one: its examples are everyday Taiwan Chinese.`}\n`:''}
 The layout these rules describe is replaced by the line format at the end. Everything else in them holds. "Companion words" becomes the second: line.
 
 === WHAT HE KNOWS (checked by the board, exact) ===
@@ -115,12 +119,18 @@ function parseCard(t){
     else if(k==='part'&&ch){const ask=/^ask$/i.test(f[f.length-1]||'')&&f.length>2;const x={c:f[0]||'',m:(ask?f.slice(1,-1):f.slice(1)).join(' | '),ask,subs:[]};ch.parts.push(x);last={o:x,k:'m'};}
     else if(k==='sub'&&pt){const x={c:f[0]||'',m:f.slice(1).join(' | ')};pt.subs.push(x);last={o:x,k:'m'};}
     else if((k==='logic'||k==='how')&&ch){ch.logic=v;last={o:ch,k:'logic'};}   // how: (from 2026-11-22) and the older logic: both sit under their character
-    else if(k==='know'){c.know.push(v);last={o:c.know,k:c.know.length-1};}
+    else if(k==='know'){c.know.push(CD_unknown(v));last={o:c.know,k:c.know.length-1};}
     else if(k==='second'||k==='card'){const x={w:(f[0]||'').trim(),why:f.slice(1).join(' | ')};if(k==='second')c.second=x;else c.cards.push(x);last={o:x,k:'why'};}
   });
   return c;
 }
 const inl=s=>zh(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+/* "Never tell me I know something" (Part 1): the model keeps adding "(which you know)", "(already in his learning
+   list)", "(carded lately)" after a word, so code takes those asides out of a know point (2026-11-28) */
+const CD_unknown=s=>String(s||'')
+  .replace(/\s*[(（](?:which |that )?(?:you|he)(?: already| also)? (?:know|have|learn|carded|are learning|'re learning)[^)）]*[)）]/gi,'')
+  .replace(/\s*[(（](?:already |also )?(?:in|on|from) (?:his|your) [^)）]*(?:list|queue)[^)）]*[)）]/gi,'')
+  .replace(/\s*[(（](?:carded lately|already carded|you know it|(?:already )?known)[)）]/gi,'');
 /* Chinese takes full-width punctuation. The model slips into , ? ! : ; often enough that code puts it right: a mark
    touching a Chinese character becomes its full-width one, and a . after one becomes 。 (3:30 and English stay as they are). */
 const ZHP={',':'，','?':'？','!':'！',':':'：',';':'；'}, HAN='[\u3400-\u9fff\u3000-\u303f\uff00-\uffef]';
@@ -145,7 +155,9 @@ async function makeCard(word,src,opt={}){
   try{await ref.set({...base,text:'',made:null,model:null,making:now});}catch(e){console.error(e);}
   let raf=0;
   try{
-    const r=await cardCall(sm,cardPrompt(kit,word),{onText:({text})=>{
+    // effort high: at medium Sonnet skipped thinking on most cards, and those carried most of the wrong know points and
+    // odd examples (2026-11-28 staging runs: about 1.2 defects a card without thinking, 0.5 with)
+    const r=await cardCall(sm,cardPrompt(kit,word),{effort:'high',onText:({text})=>{
       CD.busy[id].text=text;
       if(!raf) raf=requestAnimationFrame(()=>{raf=0;CD_paintAll();});
     }});
@@ -169,6 +181,8 @@ function secondCard(parent,w){
   w=String(w||'').trim(); if(!w||w===parent||!CD_HAN.test(w)) return;
   if(CD.kit&&CD.kit.kSet.has(w)) return;
   const d=cardOf(w);
+  // a word he has carded already (心意 asked for again by 收下, 2026-11-26) gets no second card
+  if(d&&(d.carded||d.filed)) return;
   if(!cardOK(d)) makeCard(w,'second',{parent});
   CD_paintAll();
 }
