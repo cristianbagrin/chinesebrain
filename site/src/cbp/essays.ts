@@ -447,3 +447,19 @@ export function focusOn(improve: Record<string, Doc>, date: string) {
   const hit = Object.entries(improve).find(([, x]) => !x.done && !x.removed && ((x.seen as string[]) ?? []).includes(date));
   return hit ? ({ ...hit[1], id: hit[0] } as Doc & { id: string }) : null;
 }
+
+/** Words in a fix he hasn't learned (2026-12-03: 想多練一點模擬考 put 模擬考 on his To improve list before he had a
+ *  card for it): dictionary words of two or more characters that aren't K or L in known-words, aren't in what he wrote,
+ *  and carry a character no word he has does. Same test as engine.ts modelNewWords. */
+export function newWordsIn(nat: unknown, text: string, seg: (run: string) => string[], has: (w: string) => boolean, kw: string[]) {
+  const words = new Set<string>(), chars = new Set<string>();
+  for (const x of kw) {
+    const p = x.split('\t');
+    if (x.startsWith('#') || p.length < 2 || !['K', 'L'].includes(p[1].trim())) continue;
+    const w = p[0].trim().replaceAll('臺', '台');
+    words.add(w);
+    for (const c of w) chars.add(c);
+  }
+  const runs = String(nat ?? '').match(/[㐀-鿿]+/g) ?? [];
+  return [...new Set(runs.flatMap(seg))].filter((w) => [...w].length > 1 && has(w) && !words.has(w.replaceAll('臺', '台')) && !text.includes(w) && [...w].some((c) => !chars.has(c)));
+}

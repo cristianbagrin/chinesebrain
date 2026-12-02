@@ -13,7 +13,7 @@
 import * as E from './engine.ts';
 import * as ai from './ai.ts';
 import * as MD from './md.ts';
-import { essayToday, norm, validate, planJson, patterns, fixCards, focusOn, cardId, tryOk, knower } from './essays.ts';
+import { essayToday, norm, validate, planJson, patterns, fixCards, focusOn, cardId, tryOk, knower, newWordsIn } from './essays.ts';
 import { glossary, reading } from './look.ts';
 import { lexicon } from './cards.ts';
 import * as PY from './pinyin.ts';
@@ -106,10 +106,10 @@ Reply with only this JSON:
 marks, in essay order:
 - t: fix = a mistake; better = right, but not how a Taiwanese person says it; good = something he did well (one or two; nat, why, pattern empty); word = English he dropped in (mine = the English, nat = the Chinese).
 - mine: his exact words, copied character for character, enough of them to land in one place only; marks never overlap.
-- nat: the right way. Taiwan usage, Traditional characters, Chinese punctuation, no longer than it needs to be, his tone kept.
+- nat: the right way. Taiwan usage, Traditional characters, Chinese punctuation, no longer than it needs to be, his tone kept. Build it from his own words and words he knows; bring in a new word only when nothing he has can say it.
 - why: ALWAYS, for fix, better and word: one short line of plain English that says why (a frame like 兩碗 + noun beats a grammar rule). Never empty, never a restatement of nat.
 - pattern: for fix and better, the pattern's short name in plain words (like "一…就: as soon as"). When it is the same mistake as one of his earlier patterns below, use that name exactly.
-- list: true puts a fix or better on his To improve list: at most two a day, sentence structure or natural phrasing that will keep coming back, his Leaks first; never a missing word, never one already on his list.
+- list: true puts a fix or better on his To improve list: at most two a day, sentence structure or natural phrasing that will keep coming back, his Leaks first; never a missing word, never one already on his list, never a fix that needs a word he hasn't learned.
 - try: true shows him only his own words and asks him to fix them before he sees the fix. Only where he can pull the answer from memory: the mistake is one of his Leaks, a Watch list pattern or one of his earlier patterns below, and the fix uses only words he already knows. Never for a word he lacked, a new expression, a word mark, or a better he couldn't have guessed. No quota: some essays have none, some several.
 A typing slip inside a corrected phrase gets fixed with it; a sound-alike slip on its own isn't marked. English in an essay means he found no way to say it: a word mark, never a fix.
 
@@ -183,11 +183,20 @@ export async function essay(env: Env) {
       errs = [`none of the marks could be used (${v.dropped.slice(0, 3).join('; ')}); copy his words exactly and give every fix a why`];
       continue;
     }
+    const [lex, gl] = await Promise.all([lexicon(env as never), glossary(env as never)]).catch(() => [null, null] as const);
+    // a fix on his To improve list teaches only what he has: his own words, K or L words; a new word goes on cards, not here
+    const kw = E.loadKw(files);
+    const fresh = lex ? v.marks.filter((m) => m.list).map((m) => [m, newWordsIn(m.nat, text, (r) => PY.segment(lex, r), (w) => lex.has(w), kw)] as const).filter(([, w]) => w.length) : [];
+    if (fresh.length && tries < 2) {
+      errs = fresh.map(([m, w]) => `the listed fix "${m.nat}" uses ${w.join(', ')}, which he hasn't learned: say it with his own words or words he knows, or set list to false`);
+      continue;
+    }
+    for (const [m] of fresh) m.list = false;
     const today = taipeiToday();
     const said = [`DAY ${day}: ${v.marks.length} marks${v.dropped.length ? ` (${v.dropped.length} dropped: ${v.dropped.join('; ').slice(0, 300)})` : ''}`];
-    const [lex, gl] = await Promise.all([lexicon(env as never), glossary(env as never)]).catch(() => [null, null] as const);
+    if (fresh.length) said.push(`unlisted (new words): ${fresh.map(([, w]) => w.join('/')).join(', ')}`);
     // try first only where every corrected word is one he knows (essays.ts tryOk); without the dictionary, nowhere
-    const knows = knower(E.loadKw(files));
+    const knows = knower(kw);
     for (const m of v.marks) if (m.try && !(lex && tryOk(m, (r) => PY.segment(lex, r), knows))) delete m.try;
     const nTry = v.marks.filter((m) => m.try).length;
     if (nTry) said[0] += `, ${nTry} to try first`;

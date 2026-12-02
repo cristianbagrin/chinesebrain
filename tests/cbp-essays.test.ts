@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { validate, planJson, fixCards, patterns, anchor, occurrences, oneLine, sentenceAt, changed, focusOn, cardId, tryOk, knower } from '../site/src/cbp/essays.ts';
+import { validate, planJson, fixCards, patterns, anchor, occurrences, oneLine, sentenceAt, changed, focusOn, cardId, tryOk, knower, newWordsIn } from '../site/src/cbp/essays.ts';
 import { parseLex, segment } from '../site/src/cbp/pinyin.ts';
 import { words, reading, parseGloss } from '../site/src/cbp/look.ts';
 
@@ -174,4 +174,14 @@ test('validate keeps the marker\'s try only on a fix or better; planJson stores 
   const stored = (w.find((x) => x.col === 'reviews')!.data.marks as Record<string, unknown>[]);
   assert.equal(stored[0].try, true);
   assert.equal('try' in stored[1], false);
+});
+
+test('newWordsIn: a fix on his list never brings a word he has not learned', () => {
+  const dict = new Set(['想', '多', '練', '一點', '模擬考', '考試', '練習', '準備']);
+  const seg = (r: string) => { const out: string[] = []; let i = 0; while (i < r.length) { let n = Math.min(3, r.length - i); while (n > 1 && !dict.has(r.slice(i, i + n))) n--; out.push(r.slice(i, i + n)); i += n; } return out; };
+  const kw = ['一點\tK\t2026-01-01', '練習\tK\t2026-01-01', '考試\tL\t2026-01-01', '準備\tF\t2026-01-01'];
+  assert.deepEqual(newWordsIn('想多練一點模擬考', '我想多練習考試', seg, (w) => dict.has(w), kw), ['模擬考']);
+  assert.deepEqual(newWordsIn('想多練習考試', '我想考試', seg, (w) => dict.has(w), kw), []);
+  assert.deepEqual(newWordsIn('模擬考', '他寫了模擬考', seg, (w) => dict.has(w), kw), []);
+  assert.deepEqual(newWordsIn('好好準備', '我想', seg, (w) => dict.has(w), kw), ['準備']);
 });
