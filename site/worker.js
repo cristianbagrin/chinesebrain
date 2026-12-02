@@ -239,6 +239,16 @@ export class Account extends DurableObject {
     }
     return out;
   }
+  /** Like brainGet, but tells "never had it" (null) from "deleted it" ({ gone: true }): a word he deleted in the extension
+   *  stays deleted, and leaves CBP's queue instead of coming back as 新 (src/cbp/brain.ts freshPlan). */
+  brainHas(words) {
+    const out = {};
+    for (const w of words.slice(0, 400)) {
+      const r = this.sql.exec('SELECT v FROM items WHERE k = ?', 'w:' + w).toArray()[0];
+      out[w] = !r ? null : r.v ? JSON.parse(r.v) : { gone: true };
+    }
+    return out;
+  }
   /** …and the records CBP changed, through the same sync every browser uses (a newer change wins, per word), so the
    *  extension and the Dashboard pick them up on their next sync. */
   brainPut(records) {
@@ -684,6 +694,7 @@ async function ownerBrain(env) {
   const brain = (since) => acct.brainSince(since);
   brain.get = (words) => acct.brainGet(words);
   brain.put = (records) => acct.brainPut(records);
+  brain.has = (words) => acct.brainHas(words);
   return brain;
 }
 

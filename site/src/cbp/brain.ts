@@ -121,3 +121,17 @@ export function exportText(items: Item[], since: number, now: number, known: (w:
   });
   return { text: [...head, ...body].join('\n') + '\n', count: rows.length };
 }
+
+/** 新 both ways (his call, 2026-12-02): a word in CBP's queue (learn-next.md) that his account has never had goes to the
+ *  extension as `fresh`, with the queue's pinyin and gloss; one he deleted there leaves the queue; one the extension
+ *  has at any status is left as it is (never turned back to 新). `has` is Account.brainHas for every form of each word. */
+export function freshPlan(queue: { w: string; p?: string; g?: string }[], has: Record<string, Record<string, unknown> | null | undefined>, forms: (w: string) => string[]) {
+  const add: { w: string; p?: string; g?: string }[] = [], drop: string[] = [];
+  for (const e of queue) {
+    const recs = forms(e.w).map((f) => has[f]);
+    if (recs.some((r) => r && !(r as { gone?: boolean }).gone)) continue; // the extension has it: leave it
+    if (recs.some((r) => r && (r as { gone?: boolean }).gone)) drop.push(e.w); // he deleted it there
+    else add.push(e);
+  }
+  return { add, drop };
+}

@@ -155,3 +155,13 @@ test('a word held at L (the 14-day rule) sends its L back even when the extensio
   assert.deepEqual(backPlan(want, { 表示: ext as never }, {}), []); // without the hold, the newer K wins
   assert.deepEqual(backPlan(want, { 表示: ext as never }, {}, new Set(['表示'])).map((x) => x.status), ['learning']);
 });
+
+test('新 both ways: a queued word the extension never had goes there as fresh; one he deleted leaves the queue', async () => {
+  const { freshPlan } = await import('../site/src/cbp/brain.ts');
+  const forms = (w: string) => [w];
+  const q = [{ w: '領養', p: 'lǐngyǎng', g: 'to adopt' }, { w: '散步' }, { w: '浪費' }];
+  const has = { 領養: null, 散步: { gone: true }, 浪費: { w: '浪費', s: 'known', updated: 1 } };
+  const r = freshPlan(q, has, forms);
+  assert.deepEqual(r.add.map((x) => x.w), ['領養']);
+  assert.deepEqual(r.drop, ['散步']);
+});
