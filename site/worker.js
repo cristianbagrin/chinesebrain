@@ -758,7 +758,9 @@ async function plusMachine(request, env, url) {
     if (url.pathname === '/api/plus/push/brain-back') {
       const said = [], dry = url.searchParams.get('dry') === '1', from = url.searchParams.get('from');
       if (from) await env.CBP.prepare("INSERT INTO meta (k, v) VALUES ('brain_back_day', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v").bind(from).run();
-      await nightly.writeBack(env, await ownerBrain(env), new Map(await plus.loadFiles(env)), plus.today(), Date.now(), said, dry);
+      const b = await ownerBrain(env), fs = new Map(await plus.loadFiles(env));
+      await nightly.writeBack(env, b, fs, plus.today(), Date.now(), said, dry);
+      if (dry) await nightly.freshBack(env, b, fs, Date.now(), said, true);
       return json(said);
     }
     // the connector's tools behind the push key (staging's connector has its own key): one JSON-RPC message

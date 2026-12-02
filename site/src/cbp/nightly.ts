@@ -10,7 +10,7 @@
 import * as E from './engine.ts';
 import * as ai from './ai.ts';
 import { modelFor } from './settings.ts';
-import { exportText, backPlan, taiForms, newForm, type Item } from './brain.ts';
+import { exportText, backPlan, freshPlan, taiForms, newForm, type Item } from './brain.ts';
 import { plan as marksPlan, essayToday, norm } from './essays.ts';
 import { loadFiles, listDocs, getDoc, hex, today as taipeiToday } from './plus.ts';
 import { keepMedia, lexicon } from './cards.ts';
@@ -40,6 +40,7 @@ export type Env = {
 export type Brain = ((since: number) => Promise<{ seq: number; more: boolean; items: Item[] }>) & {
   get?: (words: string[]) => Promise<Record<string, BrainWord | null>>;
   put?: (records: BrainWord[]) => Promise<unknown>;
+  has?: (words: string[]) => Promise<Record<string, Record<string, unknown> | null>>;
 };
 type BrainWord = { w: string; s: 'fresh' | 'learning' | 'known'; p?: string; g?: string; added: number; updated: number; hist: { t: number; s: string }[]; looks: number; ctx: unknown[] };
 
@@ -118,6 +119,32 @@ export async function writeBack(env: Env, brain: Brain, files: E.Files, day: str
     said.push(`Chinese Brain ← CBP: ${out.length} word(s) (${out.slice(0, 12).map((x) => `${x.w} ${x.s === 'known' ? 'K' : 'L'}`).join(', ')}${out.length > 12 ? ' …' : ''})`);
   }
   await setMeta(env, 'brain_back_day', day).run();
+}
+
+/** 新 both ways (his call, 2026-12-02): the words waiting in CBP's queue go to the extension as `fresh` when his account
+ *  has never had them; one he deleted there leaves the queue. Returns the words to drop (the caller saves the queue). */
+export async function freshBack(env: Env, brain: Brain, files: E.Files, now: number, said: string[], dry = false) {
+  if (!brain.has || !brain.put) return [] as string[];
+  const q = E.loadQueue(files);
+  const queue = [...q.entries()].map(([, e]) => ({ w: e.word, p: e.pinyin || undefined, g: e.gloss || undefined })).slice(0, 400);
+  if (!queue.length) return [];
+  const forms = [...new Set(queue.flatMap((e) => taiForms(e.w)))];
+  const has: Record<string, Record<string, unknown> | null> = {};
+  for (let i = 0; i < forms.length; i += 400) Object.assign(has, await brain.has(forms.slice(i, i + 400)));
+  const { add, drop } = freshPlan(queue, has, taiForms);
+  const lex = add.some((e) => taiForms(e.w).length > 1) ? await lexicon(env as never).catch(() => null) : null;
+  const out: BrainWord[] = add.map((e) => ({ w: newForm(e.w, (f) => !!lex?.has(f)), s: 'fresh', ...(e.p ? { p: e.p } : {}), ...(e.g ? { g: e.g } : {}), added: now, updated: now, hist: [{ t: now, s: 'fresh' }], looks: 0, ctx: [] }));
+  if (dry) {
+    said.push(`新 → Chinese Brain: ${out.length} (${out.slice(0, 20).map((x) => x.w).join(', ')}${out.length > 20 ? ' …' : ''})`, `deleted there, leave the queue: ${drop.length} (${drop.slice(0, 20).join(', ')})`);
+    return [];
+  }
+  for (let i = 0; i < out.length; i += 400) {
+    const r = (await brain.put(out.slice(i, i + 400))) as { fail?: { message: string } };
+    if (r?.fail) throw new Error(r.fail.message);
+  }
+  if (out.length) said.push(`新 → Chinese Brain: ${out.length} word(s) (${out.slice(0, 12).map((x) => x.w).join(', ')}${out.length > 12 ? ' …' : ''})`);
+  if (drop.length) said.push(`deleted in Chinese Brain, out of the queue: ${drop.join(', ')}`);
+  return drop;
 }
 
 /** The files the merge of his Chinese Brain marks writes: the brain cursor moves only when none was refused. */
@@ -502,6 +529,15 @@ export async function nightly(env: Env, brain: Brain | null, o: { day?: string; 
   if (brain && merged) await env.CBP.batch([setMeta(env, 'brain_seq', String(seq)), setMeta(env, 'brain_at', String(now))]);
   else if (brain) said.push('! Chinese Brain marks not saved: they are read again tomorrow');
   if (brain && !refused.includes(E.KW)) await writeBack(env, brain, files, day, now, said).catch((e) => said.push(`! Chinese Brain not written back: ${(e as Error).message}`));
+  if (brain && merged && !refused.includes(E.LN)) {
+    const drop = await freshBack(env, brain, files, now, said).catch((e) => (said.push(`! 新 not sent to Chinese Brain: ${(e as Error).message}`), [] as string[]));
+    if (drop.length) {
+      const was = new Map(files), q = E.loadQueue(files);
+      for (const w of drop) q.remove(w);
+      q.save(files, day);
+      await saveFiles(env, was, files, said);
+    }
+  }
   said.push(`${changed} file(s) written`);
   await snapshot(env, day).catch((e) => said.push(`! snapshot: ${(e as Error).message}`));
   await env.CBP.batch([setMeta(env, 'nightly', JSON.stringify({ day, at: Date.now(), said }))]);
