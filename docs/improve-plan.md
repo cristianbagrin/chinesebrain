@@ -14,15 +14,11 @@ fresh subagent) pick, never the agent that wrote them. Lessons only go in `docs/
 | Lane | Owner | Files (only these) | State |
 |---|---|---|---|
 | A · Essays corrections rebuild | agent | board/js/essays.js, improve.js, board/css/essays.css, improve.css, site/src/cbp/essays.ts, jobs.ts `essayPrompt` + essay() | done Dec 2 |
-| B · Tests + grading quality | agent | site/src/cbp/nightly.ts (testPrompt, grading), engine.ts, board/js/test.js, css/test.css, grading prompt wherever it lives | todo |
+| B · Tests + grading quality | agent | site/src/cbp/nightly.ts (testPrompt, grading), engine.ts, board/js/test.js, css/test.css | done, merged Dec 2: new grading prompt (gold set: Opus 30/30 acceptable), grading and tests on Opus, retest right forms + backfill of 15 |
 | C · Reviews on the phone | agent | site/src/cbp/review/** (main.ts…), plus/anki.css | done Dec 2 |
 | D · Cards | lead | board/js/cards.js, plus/review.js, board/css/cards.css, cards.ts `voice` | done Dec 2 |
-| A · Essays corrections rebuild | agent | board/js/essays.js, improve.js, board/css/essays.css, improve.css, site/src/cbp/essays.ts, jobs.ts `essayPrompt` + essay() | todo |
-| B · Tests + grading quality | agent | site/src/cbp/nightly.ts (testPrompt, grading), engine.ts, board/js/test.js, css/test.css, grading prompt wherever it lives | done on branch, not merged (Dec 2): new grading prompt (gold set 30: Sonnet 22→26/30, Opus 23→30/30; feedback defects 29→5 on Opus), retest right-form fix, writer prompt + code checks, test audio pauses. Waiting: Opus for grading is his Settings call; form backfill (15) for the lead |
-| C · Reviews on the phone | agent | site/src/cbp/review/** (main.ts…), plus/anki.css | todo |
-| D · Cards | lead | board/js/cards.js, plus/review.js, board/css/cards.css, cards.ts `voice` | todo |
-| E · Two-way status sync incl. 新 | lead (after B) | site/src/cbp/brain.ts, nightly.ts writeBack only (coordinate with B) | todo |
-| G · Card prompt quality (resumed) | agent | card prompts only (cards.ts sample prompt, combine.ts, the card kit) — not the essay prompt (lane A) | done Dec 2 (branch, not merged) |
+| E · Two-way status sync incl. 新 | lead | site/src/cbp/brain.ts, nightly.ts writeBack/freshBack | done Dec 3: kept-L hold, 新 out to the extension (first run tonight, dry run: 280 words, 0 drops) |
+| G · Card prompt quality (resumed) | agent | card prompts only (cards.ts sample prompt, combine.ts, the card kit) — not the essay prompt (lane A) | done, merged Dec 2 |
 
 ## What each lane must do (Chris's words, Dec 2, condensed)
 
@@ -63,9 +59,21 @@ back; a word the extension already has at any status is left alone (never downgr
 tells "never had" from "deleted" (brainGet returns null for both). Built after lane B lands (both touch nightly.ts).
 
 ## Log
+- 2026-12-03 · Essays: a listed fix (To improve) is checked for words he hasn't learned (`newWordsIn`, the test writer's rule); Opus is asked again, and on the last try the mark stays but leaves the list. Fixes the 想多練一點模擬考 item. Dry run of 新: 280 out tonight, 0 drops.
 - 2026-12-02 · Usage limit hit. Running when cut off: B (tests + grading, its worktree) and G (card prompts, its worktree): resume both with SendMessage. Lane E groundwork on main (brainHas, freshPlan + test); left: call freshPlan in the nightly after the merge (put fresh records, dequeue deleted) once B is merged.
 - 2026-12-02 · G done on its branch: card prompt (cards.js) keeps the sprint's R rule to queue words, know points in English and only sure claims, think-first line, card writes at effort high; code strips "(which you know)" asides and skips second cards for carded words; pairPrompt (review/partners.ts, one line) starts exchanges at A：. Staging runs: Sonnet 13 → ~4 defects on 10 cards; Opus 0 vs Sonnet 4 on 4 hard words. $1.45 of $1.50 spent. Recommendations for B/E in the lane G report (R/S tag in nextUp, Watch-list lines in the card kit, prompt caching).
 - 2026-12-02 · A done: popover variant A (DESIGN shell, ~70 ms, data prefetched), try-first only on recallable marks (`try:true` + code check tryOk), tap shows the fix, no dictionary on plain words, words whole; lead dropped a meaning the note already gives.
 - 2026-12-02 · C done: thumb-side Pinyin/speaker, text never scales (pictures share --pic-h, ≥120px, then scroll), phrase back fixed (an @import URL's ; broke the CSS split), done screen = the 完 seal (variants a–d; d picked, lead agreed on screenshots). DESIGN.md Reviews rule updated.
 - 2026-12-02 · D done: Any word writes its card in its own tab and keeps him where he is; pinyin on a phone wraps (the sentence grid column sized itself to the unbroken ruby line); Azure pauses set by SSML (`PAUSES` in cards.ts): a 2-line exchange 9.6 s → 6.6 s, the 。 pause 1.2 s → 0.3 s. Lane B asked to apply PAUSES to test audio.
 - 2026-12-02 · Plan written. Leak teaching merged (switch plus.drill). Weekly (Nov 30) and monthly (Dec 1) ran clean.
+
+## Waiting on you
+- The retest cap: 37 retests overdue. Lift the cap after Dec 11 (the monthly suggested it)? Your call.
+- The done screen's "Too easy 28" counter breaks your no-counters rule: drop it?
+- Phone top tabs overflow: scroll them or collapse to a menu?
+- "Order it" test format (put the words of a sentence in order): proposed, not built.
+
+## Next wave (lead)
+- Prompt caching for the card kit (lane G: same long prefix on every card write).
+- The sprint's R/S tag in Next up; Watch-list lines in the card kit; listening questions without a false premise.
+
