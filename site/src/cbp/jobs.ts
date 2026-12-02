@@ -97,16 +97,16 @@ export function watchListBody(body: string, answer: string) {
 // ---------- every hour: one essay, its marks and its bookkeeping ----------
 // The marks come back as JSON that code checks and repairs (essays.ts validate) before anything is saved; pinyin and
 // meanings for the words he lacked come from the dictionary (look.ts), not from the answer.
-export function essayPrompt(md: string, e: Record<string, unknown>, open: string, tracked: string, problems: string[], o: { patterns: string[]; focus: string }) {
+function essayPrompt(md: string, e: Record<string, unknown>, open: string, tracked: string, problems: string[], o: { patterns: string[]; focus: string }) {
   return `You correct Chris's daily Chinese essay (Traditional characters, Taiwanese Chinese, high A2) and do its bookkeeping. He reads your marks inside his own text the next day. Keep it light: a few marks that matter, never homework.
 
 Reply with only this JSON:
 {"marks": [{"t": "fix" | "better" | "good" | "word", "mine": string, "nat": string, "why": string, "pattern": string, "list": boolean}], "uses": [{"id": string, "s": string, "ok": boolean}], "log": [{"target": string, "result": "pass" | "partial" | "fail", "sentence": string}], "known": [string], "missing": [{"word": string, "gloss": string, "lane": "Life" | "Taiwan"}], "watch": [{"line": string, "add": string}]}
 
 marks, in essay order:
-- t: fix = a mistake; better = right, but a Taiwanese person would clearly say it another way (a phrase people in Taiwan also say is no mark, and "sounds like a textbook" is a claim only when you are sure); good = something he did well (one or two; nat, why, pattern empty); word = English he dropped in (mine = the English, nat = the Chinese).
+- t: fix = a mistake; better = right, but not how a Taiwanese person says it; good = something he did well (one or two; nat, why, pattern empty); word = English he dropped in (mine = the English, nat = the Chinese).
 - mine: his exact words, copied character for character, enough of them to land in one place only; marks never overlap.
-- nat: the right way. Taiwan usage, Traditional characters, Chinese punctuation, no longer than it needs to be, his tone kept: the fewest changes that fix it, his meaning, his jokes and his casual words left as they are.
+- nat: the right way. Taiwan usage, Traditional characters, Chinese punctuation, no longer than it needs to be, his tone kept.
 - why: ALWAYS, for fix, better and word: one short line of plain English that says why (a frame like 兩碗 + noun beats a grammar rule). Never empty, never a restatement of nat.
 - pattern: for fix and better, the pattern's short name in plain words (like "一…就: as soon as"). When it is the same mistake as one of his earlier patterns below, use that name exactly.
 - list: true puts a fix or better on his To improve list: at most two a day, sentence structure or natural phrasing that will keep coming back, his Leaks first; never a missing word, never one already on his list.
@@ -117,7 +117,7 @@ uses: for each open To improve item (below) this essay uses or should have used:
 log: one row per tracked item this essay uses or misses where he could have gone wrong (a use where he couldn't have gone wrong, or a synonym in its place, is no row). target = the item's name exactly as in the tracked list below. Several uses of one item make one row: pass if every use is clean, partial if only some are. A slip that fits two items counts once, under the more specific one. sentence = his sentence.
 known: words he used correctly in this essay (the exact characters), everyday words only; the code keeps only those his word list doesn't already have.
 missing: words he reached for and didn't have (the Chinese for each English word he dropped in, an invented compound, a long detour), each with a short gloss for this sense; lane Taiwan for slang, particles, idioms.
-watch: at most two, each a new miss of a smaller pattern likely to come back (not one of his numbered Leaks): line = the first words of the Watch list line it belongs to, exactly as written below, or "" for a new pattern; add = his words → the fix (${String(e.date).slice(5)}); for a new pattern, start add with the pattern in plain words and a colon, like the lines below.
+watch: a new miss of a smaller pattern (not one of his numbered Leaks): line = the first words of the Watch list line it belongs to, exactly as written below, or "" for a new pattern; add = his words → the fix (${String(e.date).slice(5)}); for a new pattern, start add with the pattern in plain words and a colon, like the lines below.
 
 His Leaks, Watch list, Taiwan usage notes and what he knows:
 ${part(md, '### Leaks', '### Context')}
