@@ -730,6 +730,10 @@
       kind: "extension",
       email: acct.signedIn ? acct.email : "",
       sounds: prefs.sounds,
+      prefs: prefs.now ? { ...prefs.now } : void 0,
+      async setPrefs(change) {
+        await ask({ type: "setPrefs", settings: change }), Object.assign(this.prefs ?? {}, change), typeof change.sounds == "boolean" && (this.sounds = change.sounds);
+      },
       load: load2,
       setStatus: setStatus2,
       stored: (word2) => ask({ type: "getWord", word: word2 }),
@@ -800,11 +804,16 @@
     };
   }
   function fixtureSource(data2, kind = {}) {
-    let words = data2.words.map((w) => ({ ...w })), saved = { ...data2.saved }, mark = 0, pause = () => new Promise((r) => setTimeout(r, 120));
-    return {
+    var _a;
+    let words = data2.words.map((w) => ({ ...w })), saved = { ...data2.saved }, mark = 0, pause = () => new Promise((r) => setTimeout(r, 120)), ext = kind.importable !== !1;
+    return ext && ((_a = document.documentElement.dataset).cbPron || (_a.cbPron = "zhuyin")), {
       kind: "fixture",
       email: kind.email ?? "",
       sounds: !1,
+      prefs: ext ? { pron: document.documentElement.dataset.cbPron, pinyin: !0, translation: "blur", pageColors: !1, sounds: !1 } : void 0,
+      setPrefs: ext ? async function(change) {
+        await pause(), Object.assign(this.prefs, change), change.pron && (document.documentElement.dataset.cbPron = change.pron), typeof change.sounds == "boolean" && (this.sounds = change.sounds);
+      } : void 0,
       load: async () => ({ words: words.map((w) => ({ ...w })), logs: data2.logs, saved }),
       async setStatus(w, status) {
         await pause();
@@ -841,7 +850,7 @@
     { t: "words", path: BASE, name: "Words", title: "Your words" },
     { t: "io", path: `${BASE}/import`, name: "Import & export", title: "Import & export" },
     { t: "settings", path: `${BASE}/settings`, name: "Settings", title: "Settings" }
-  ], FIRST = 60, MORE = 120, TSV = "text/tab-separated-values;charset=utf-8", TEST = testHost(), src, data = { words: [], logs: [], saved: {} }, tab = "words", filter = "all", query = "", sort = "updated", shown = FIRST, visible = [], active = "", kept = /* @__PURE__ */ new Map(), removing = /* @__PURE__ */ new Map(), beforeReset = null, reached = 0, el = (sel, root2 = document) => root2.querySelector(sel), zh = (text, cls = "") => h("span", { lang: "zh-Hant", class: cls }, text), STAMP2 = Object.fromEntries(STATUSES.map((x) => [x.s, x])), num = (x) => x.toLocaleString("en-US");
+  ], FIRST = 60, MORE = 120, TSV = "text/tab-separated-values;charset=utf-8", TEST = testHost(), src, data = { words: [], logs: [], saved: {} }, tab = "words", filter = "all", query = "", sort = "updated", shown = FIRST, visible = [], active = "", kept = /* @__PURE__ */ new Map(), removing = /* @__PURE__ */ new Map(), beforeReset = null, reached = 0, reachedKnown = 0, el = (sel, root2 = document) => root2.querySelector(sel), zh = (text, cls = "") => h("span", { lang: "zh-Hant", class: cls }, text), STAMP2 = Object.fromEntries(STATUSES.map((x) => [x.s, x])), num = (x) => x.toLocaleString("en-US");
   function pref(k, v) {
     try {
       return v !== void 0 && localStorage.setItem(k, v), localStorage.getItem(k);
@@ -930,6 +939,10 @@
     for (let i = 0; i < weeks * 7; i++) grid.append(h("i", { "data-l": i < days ? String(lv[i]) : "x", class: i === days - 1 ? "today" : "" }));
     return grid;
   }
+  function knownLine(known) {
+    let { next: next2 } = milestone(known);
+    return reachedKnown ? h("p", { class: "mile-known hit", id: "d2-mileKnown" }, zh("\u719F", "seal"), h("span", null, h("b", null, `${num(reachedKnown)} known`), " \xB7 new milestone")) : !next2 || !known ? null : h("p", { class: "mile-known", id: "d2-mileKnown" }, zh("\u719F", "seal"), h("span", null, `${num(next2 - known)} more to `, h("b", null, `${num(next2)} known`)));
+  }
   function renderCover() {
     let c = counts(data.words), cover = el("#d2-cover");
     if (!data.words.length) return cover.replaceChildren();
@@ -940,7 +953,7 @@
       h("p", null, h("b", null, num(next2 - c.all)), ` more to ${num(next2)}`)
     ) : null, hit = reached ? h("p", { class: "mile-hit" }, h("span", { class: "mile-seal", "aria-hidden": "true" }, num(reached)), h("span", null, h("b", null, "New milestone"), next2 ? ` \xB7 next at ${num(next2)}` : "")) : null, seal = h("span", { class: `run-seal${todayN ? " inked" : ""}`, id: "d2-run" }, h("b", null, String(run))), runLine = run ? h("div", { class: "run" }, seal, h("div", null, h("p", { class: "run-big" }, run === 1 ? "day in a row" : "days in a row"), h("p", { class: "run-sub" }, todayN ? best > run ? `Best ${num(best)}` : best > 1 ? "Your best yet" : "Stamp tomorrow to keep it going" : "Stamp a word today to keep it"))) : h("div", { class: "run" }, seal, h("div", null, h("p", { class: "run-big" }, "Start a run"), h("p", { class: "run-sub" }, best > 1 ? `Stamp a word today \xB7 best ${num(best)}` : "Stamp a word today")));
     cover.replaceChildren(
-      h("div", { class: "tally" }, h("p", { class: "tally-big" }, h("b", null, num(c.all)), c.all === 1 ? " word" : " words"), hit ?? mile),
+      h("div", { class: "tally" }, h("p", { class: "tally-big" }, h("b", null, num(c.all)), c.all === 1 ? " word" : " words"), h("div", { class: "miles" }, hit ?? mile, knownLine(c.known))),
       h("div", { class: "pulse" }, heatmap(data.words, weeksShown()), h("div", { class: "pulse-foot" }, runLine, h("p", { class: "week" }, h("b", null, num(week)), week === 1 ? " stamp this week" : " stamps this week")))
     );
   }
@@ -1009,10 +1022,12 @@
   }
   async function setStatus(w, s) {
     if (w.s === s) return;
-    let runBefore = streak(data.words), firstToday = !heat(data.words, 1)[0];
+    let runBefore = streak(data.words), firstToday = !heat(data.words, 1)[0], knownBefore = milestone(counts(data.words).known).got;
     kept.has(w.w) || kept.set(w.w, w.updated), src.sounds && playStamp(s), w.s = s, w.updated = Date.now(), w.hist = [...w.hist ?? [], { t: w.updated, s }], active = w.w, render(), sheetWord === w.w && renderSheet(w);
     for (let b of document.querySelectorAll(`[data-w="${CSS.escape(w.w)}"] .pill, .sheet .stamp.${s}`)) b.classList.add("press");
     el("#d2-cover .heat i.today")?.classList.add("press"), firstToday && el("#d2-run")?.classList.add("press");
+    let knownNow = milestone(counts(data.words).known).got;
+    knownNow > knownBefore && (reachedKnown = knownNow, pref("cb-dash-mile-known", String(knownNow)), renderCover(), el("#d2-mileKnown .seal")?.classList.add("press"));
     let runNow = streak(data.words);
     firstToday && runNow > 1 && runNow > runBefore && toast(runNow >= bestStreak(data.words) && runNow > 2 ? `${runNow} days in a row. Your best yet.` : `${runNow} days in a row.`), await src.setStatus(w, s).catch(failed);
   }
@@ -1084,9 +1099,44 @@
     }
     for (let b of el("#d2-export").querySelectorAll("button")) b.disabled = empty;
     let can = !!src.importList;
-    el("#d2-import").classList.toggle("off", !can), el("#d2-importText").disabled = !can, el("#d2-importGo").disabled = !can, el("#d2-copyPrompt").disabled = !can, el("#d2-importFile").closest("label").toggleAttribute("data-off", !can), el("#d2-importNeeds").hidden = can, el("#d2-importNeeds").textContent = phone() ? "Import from a computer." : "Importing needs Chinese Brain in this browser.";
-    let ext = fromExtension();
-    el("#d2-pron").hidden = ext, el("#d2-pron").replaceChildren(...PRONS.map((p) => h("button", { type: "button", "data-pron": p, "aria-pressed": String(p === sitePron()) }, PRON_LABEL[p]))), el("#d2-pronExt").replaceChildren(...ext ? [h("b", null, PRON_LABEL[sitePron()]), ", as in Chinese Brain\u2019s settings."] : ["Shown with every word."]), el("#d2-resetInfo").textContent = empty ? beforeReset ? "Your list was reset." : "Your list is empty." : `Delete all ${plural(data.words.length, "word")} and their saved sentences.`, el("#d2-reset").hidden = empty, el("#d2-undoReset").hidden = !beforeReset;
+    el("#d2-import").classList.toggle("off", !can), el("#d2-importText").disabled = !can, el("#d2-importGo").disabled = !can, el("#d2-copyPrompt").disabled = !can, el("#d2-importFile").closest("label").toggleAttribute("data-off", !can), el("#d2-importNeeds").hidden = can, el("#d2-importNeeds").textContent = phone() ? "Import from a computer." : "Importing needs Chinese Brain in this browser.", renderPrefs(), el("#d2-resetInfo").textContent = empty ? beforeReset ? "Your list was reset." : "Your list is empty." : `Delete all ${plural(data.words.length, "word")} and their saved sentences.`, el("#d2-reset").hidden = empty, el("#d2-undoReset").hidden = !beforeReset;
+  }
+  var ONOFF = [
+    { v: !0, label: "On" },
+    { v: !1, label: "Off" }
+  ], PREF_ROWS = [
+    { k: "pron", label: "Readings", note: "Above words, here and on every website.", opts: PRONS.map((p) => ({ v: p, label: PRON_LABEL[p] })) },
+    { k: "translation", label: "English line", note: "Under subtitles.", opts: [{ v: "show", label: "Show" }, { v: "blur", label: "Blur" }, { v: "hide", label: "Hide" }] },
+    { k: "pageColors", label: "Word colors", note: "Your words tinted by status on every website.", opts: ONOFF },
+    { k: "sounds", label: "Stamp sound", note: "A short thud when you stamp a word.", opts: ONOFF }
+  ];
+  function renderPrefs() {
+    let now = src.setPrefs && src.prefs;
+    now && fromExtension() && (now.pron = sitePron());
+    let rows = now ? PREF_ROWS.filter((r) => now[r.k] !== void 0) : PREF_ROWS.slice(0, 1), value = (k) => now ? now[k] : sitePron();
+    el("#d2-prefs").replaceChildren(
+      ...rows.map(
+        (r) => h(
+          "div",
+          { class: "pref" },
+          h("div", { class: "pref-txt" }, h("p", { class: "pref-name", id: `d2-pref-${r.k}` }, r.label), h("p", { class: "pref-note" }, r.k === "pron" && !now ? "Above every word." : r.note)),
+          h("div", { class: "pron", role: "group", "aria-labelledby": `d2-pref-${r.k}` }, ...r.opts.map((o) => h("button", { type: "button", "data-pref": r.k, "data-v": JSON.stringify(o.v), "aria-pressed": String(value(r.k) === o.v) }, o.label)))
+        )
+      )
+    ), el("#d2-prefsOld").hidden = !(fromExtension() && !now), el("#d2-prefsOld").replaceChildren(h("b", null, PRON_LABEL[sitePron()]), ", as in Chinese Brain\u2019s settings."), el("#d2-prefs").hidden = fromExtension() && !now;
+  }
+  async function setPref(k, v) {
+    if (!src.setPrefs || !src.prefs) {
+      k === "pron" && setSitePron(v);
+      return;
+    }
+    let was = src.prefs[k];
+    src.prefs[k] = v, renderPrefs(), k === "sounds" && v === !0 && playStamp("known");
+    try {
+      await src.setPrefs({ [k]: v });
+    } catch (e) {
+      src.prefs[k] = was, renderPrefs(), toast(e instanceof Error ? e.message : "That didn\u2019t save. Try again.");
+    }
   }
   async function exportNew(deliver) {
     let at = Date.now();
@@ -1152,8 +1202,11 @@
     data = await src.load(), render(), renderShelf();
   }
   function checkMilestone() {
-    let { got } = milestone(data.words.length), seen = pref("cb-dash-mile");
-    seen != null && got > Number(seen) && (reached = got), (seen == null || got > Number(seen)) && pref("cb-dash-mile", String(got));
+    let passed = (key, n) => {
+      let { got } = milestone(n), seen = pref(key);
+      return (seen == null || got > Number(seen)) && pref(key, String(got)), seen != null && got > Number(seen) ? got : 0;
+    };
+    reached = passed("cb-dash-mile", data.words.length), reachedKnown = passed("cb-dash-mile-known", counts(data.words).known);
   }
   function frame() {
     let sortSel = h(
@@ -1212,7 +1265,7 @@
         "div",
         { id: "d2-settings", class: "pane shelf", hidden: "" },
         h("h1", { class: "pane-h" }, "Settings"),
-        h("section", { class: "shelf-tile" }, h("h2", null, "Readings"), h("p", { id: "d2-pronExt" }), h("div", { class: "pron", id: "d2-pron", role: "group", "aria-label": "Readings" })),
+        h("section", { class: "shelf-tile" }, h("h2", null, "Preferences"), h("p", { id: "d2-prefsOld", hidden: "" }), h("div", { class: "prefs", id: "d2-prefs" })),
         h(
           "section",
           { class: "shelf-tile reset" },
@@ -1256,8 +1309,8 @@
     }), el("#d2").addEventListener("click", (e) => {
       let t = e.target, f = t.closest("[data-f]");
       if (f) return setFilter(f.dataset.f);
-      let p = t.closest("[data-pron]");
-      if (p) return setSitePron(p.dataset.pron);
+      let p = t.closest("[data-pref]");
+      if (p) return void setPref(p.dataset.pref, JSON.parse(p.dataset.v));
       let w = wordOf(t);
       if (w) {
         if (active = w.w, roving(), t.closest("[data-cycle]")) return void setStatus(w, next(w.s));

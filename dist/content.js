@@ -1928,7 +1928,8 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
     pron: ["zhuyin", "pinyin"],
     pinyin: [!0, !1],
     translation: ["show", "blur", "hide"],
-    pageColors: [!0, !1]
+    pageColors: [!0, !1],
+    sounds: [!0, !1]
   };
   function pagePrefs(want) {
     if (!want || typeof want != "object" || Array.isArray(want)) return null;

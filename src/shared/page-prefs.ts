@@ -1,12 +1,13 @@
 /**
- * The settings our own website's first run (/brain/start) may change through the bridge (src/content/bridge.ts),
- * and the values each may take. Nothing else in Settings (keys, sites, voices) can be reached from a page.
+ * The settings our own website (the first run at /brain/start, the Dashboard's Settings) may change through the
+ * bridge (src/content/bridge.ts), and the values each may take. Nothing else in Settings (keys, sites, voices) can be reached from a page.
  */
 export const PAGE_PREFS = {
   pron: ['zhuyin', 'pinyin'],
   pinyin: [true, false],
   translation: ['show', 'blur', 'hide'],
   pageColors: [true, false],
+  sounds: [true, false],
 } as const;
 
 export type PagePrefs = { -readonly [K in keyof typeof PAGE_PREFS]: (typeof PAGE_PREFS)[K][number] };

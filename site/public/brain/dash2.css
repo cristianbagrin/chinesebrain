@@ -141,6 +141,13 @@ body.d2-app > footer { margin-top: 0; }
 @keyframes grow { from { transform: scaleX(0); } }
 .mile p { margin: 8px 0 0; font-size: 14px; color: var(--ink2); }
 .mile b { color: var(--ink); font-variant-numeric: tabular-nums; }
+/* the quieter one: words known (熟), only what's next */
+.miles { display: flex; flex-direction: column; gap: 12px; }
+.mile-known { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; color: var(--ink2); }
+.mile-known b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.d2-main .mile-known .seal { width: 22px; height: 22px; font-size: 12px; }
+.d2-main .mile-known.hit .seal { background: var(--known); border-color: var(--known); color: #fff; transform: rotate(-5deg); }
+.mile-known .seal.press { animation: press 0.42s cubic-bezier(0.2, 0.8, 0.3, 1); }
 /* a milestone just passed: its number stamped in red */
 .mile-hit { display: flex; align-items: center; gap: 14px; margin: 0; font-size: 15px; color: var(--ink2); }
 .mile-hit b { color: var(--ink); }
@@ -284,6 +291,14 @@ body.d2-app > footer { margin-top: 0; }
 .sentinel { height: 1px; width: 100%; }
 
 /* ---------- Import & export, Settings ---------- */
+.prefs { display: flex; flex-direction: column; }
+.pref { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 14px 0; border-top: 1px solid var(--hair); }
+.pref:first-child { border-top: 0; padding-top: 4px; }
+.pref-txt { min-width: 0; }
+.pref-txt p { margin: 0; }
+.shelf-tile .pref-name { color: var(--ink); font-weight: 600; font-size: 16px; }
+.shelf-tile .pref-note { font-size: 14px; color: var(--ink3); }
+.d2 .pref .pron { flex: none; align-self: center; }
 .shelf { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 .shelf > .pane-h { grid-column: 1 / -1; }
 .shelf-tile { display: flex; flex-direction: column; gap: 12px; padding: 24px; border-radius: 22px; background: var(--raised); box-shadow: var(--shadow); }
@@ -406,6 +421,9 @@ body.d2-app > footer { margin-top: 0; }
   .pill { padding: 0 10px; }
   .pill-en { display: none; }
   .shelf, #d2-settings { grid-template-columns: 1fr; }
+  .pref { flex-direction: column; align-items: stretch; }
+  .d2 .pref .pron { display: flex; align-self: stretch; }
+  .d2 .pref .pron button { flex: 1; }
   .format { grid-template-columns: auto 1fr; }
   .format .btn2 { grid-column: 1 / -1; }
   .sheet { inset: auto 0 0 0; width: 100%; height: auto; max-height: 90dvh; border-left: 0; border-radius: 26px 26px 0 0; }
@@ -418,7 +436,7 @@ body.d2-app > footer { margin-top: 0; }
 /* iOS zooms into a field with text under 16px and doesn't zoom back. */
 @media (pointer: coarse) { .d2 input, .d2 select, .d2 textarea { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) {
-  .sheet[open], .modal[open], .sheet[open]::backdrop, .modal[open]::backdrop, .stamp.press, .pill.press, .run-seal.press, .heat i.press, .mile-seal, .mile-bar i, .d2-me[open] .me-menu { animation: none; }
+  .sheet[open], .modal[open], .sheet[open]::backdrop, .modal[open]::backdrop, .stamp.press, .pill.press, .run-seal.press, .heat i.press, .mile-known .seal.press, .mile-seal, .mile-bar i, .d2-me[open] .me-menu { animation: none; }
   .stamp.press::after, .pill.press::after { display: none; }
   .toast, .btn2 { transition: none; }
 }
