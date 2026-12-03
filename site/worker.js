@@ -614,7 +614,7 @@ function appOf(v) {
 // production's database, read by staging too) and are flipped on /admin. No redeploy.
 
 /** Every switch the admin page shows. Add one here before code checks it. */
-const SWITCHES = { plus: 'Chinese Brain Plus', 'plus.write': 'Plus: changes saved on the website', staging: 'Staging site', 'plus.demo': 'Plus: switch test', 'plus.anki': 'Plus: reviews (Anki, rebuilt)', 'plus.tutor': 'Plus: the tutor', 'plus.drill': 'Plus: leaks taught and drilled', 'plus.trees': 'Plus: try other looks for the forest (Progress)' };
+const SWITCHES = { plus: 'Chinese Brain Plus', 'plus.write': 'Plus: changes saved on the website', staging: 'Staging site', 'plus.demo': 'Plus: switch test', 'plus.anki': 'Plus: reviews (Anki, rebuilt)', 'plus.tutor': 'Plus: the tutor', 'plus.drill': 'Plus: leaks taught and drilled', 'plus.trees': 'Plus: try other looks for the forest (Progress)', 'plus.play': 'Plus: Order it and test play' };
 
 async function owner(env, bearer) {
   if (!env.ADMIN_KEY || !same(await sha(bearer), await sha(env.ADMIN_KEY))) throw new Fail(404, 'not_found', 'Not found.');
@@ -777,7 +777,7 @@ async function plusMachine(request, env, url) {
     if (url.pathname === '/api/plus/push/try-test') return long(async () => {
       const said = [];
       const files = new Map(await plus.loadFiles(env));
-      return { test: await nightly.writeTest(env, files, plus.today(), said, { force: true, drill: url.searchParams.get('drill') === '1' || undefined }), said };
+      return { test: await nightly.writeTest(env, files, plus.today(), said, { force: true, drill: url.searchParams.get('drill') === '1' || undefined, play: url.searchParams.get('play') === '1' || undefined }), said };
     });
     // a test written as the nightly would, shown and not sent (nothing is saved but its voices)
 
