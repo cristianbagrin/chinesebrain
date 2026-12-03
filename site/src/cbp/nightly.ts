@@ -550,7 +550,8 @@ export async function nightly(env: Env, brain: Brain | null, o: { day?: string; 
   const merged = cursorMayAdvance(refused);
   if (brain && merged) await env.CBP.batch([setMeta(env, 'brain_seq', String(seq)), setMeta(env, 'brain_at', String(now))]);
   else if (brain) said.push('! Chinese Brain marks not saved: they are read again tomorrow');
-  if (brain && !refused.includes(E.KW)) await writeBack(env, brain, files, day, now, said).catch((e) => said.push(`! Chinese Brain not written back: ${(e as Error).message}`));
+  // Mondays every K and L is checked, not only the recent ones: a safety net, so the extension always mirrors Plus
+  if (brain && !refused.includes(E.KW)) await writeBack(env, brain, files, day, now, said, false, new Date(day + 'T00:00:00Z').getUTCDay() === 1).catch((e) => said.push(`! Chinese Brain not written back: ${(e as Error).message}`));
   if (brain && merged && !refused.includes(E.LN)) {
     const drop = await freshBack(env, brain, files, now, said).catch((e) => (said.push(`! 新 not sent to Chinese Brain: ${(e as Error).message}`), [] as string[]));
     if (drop.length) said.push(...(await dropQueued(env, files, drop, day)));
