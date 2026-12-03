@@ -47,7 +47,7 @@ function HB_testDone(){
 function HB_map(){
   const m={}, D=STATE||{}, tk=essayToday(), rv=HB_reviews();
   const get=k=>m[k]||(m[k]={...HABIT.blank(),tt:null});
-  (ES.essays||[]).forEach(e=>{if(e&&e.date&&String(e.text||'').trim()){const d=get(e.date);d.chars=Math.max(1,HB_han(e.text));d.sent=HABIT.sentences(e.text);}});
+  (ES.essays||[]).forEach(e=>{if(e&&e.date&&String(e.text||'').trim()){const d=get(e.date);d.chars=HB_han(e.text);d.sent=HABIT.sentences(e.text);}});
   for(const [k,v] of Object.entries(D.words||{})) if(+v>0) get(k).cards+=+v;
   for(const [k,v] of Object.entries(D.tests||{})) if(Array.isArray(v)&&+v[1]>0){const d=get(k);d.tt=[+v[0]||0,+v[1]];d.test=true;}
   // the open test: answers given that board/data hasn't counted yet
