@@ -322,7 +322,7 @@ type Section = [string, string, Entry[] | string[]];
 export class Queue {
   head = '';
   sections: Section[] = [];
-  nextUp: [string, string, string, string][] = [];
+  nextUp: [string, string, string, string, string?][] = []; // word, pinyin, gloss, lane, the sprint's tag (R, S, H)
   changed = false;
   constructor(text: string) {
     const t = lines(text);
@@ -454,11 +454,11 @@ export function sprintReadOnly(files: Files, today: string) {
   }
   return out;
 }
-export function sprintWords(files: Files, path: string): [number, string, string, string, boolean][] {
-  const out: [number, string, string, string, boolean][] = [];
+export function sprintWords(files: Files, path: string): [number, string, string, string, boolean, string][] {
+  const out: [number, string, string, string, boolean, string][] = [];
   lines(files.get(path)!).forEach((l, i) => {
-    const m = l.match(/^\d+\.\s+(.+?) · (.+?) · (.+?) · [A-Z]\b(.*)$/u);
-    if (m) out.push([i, m[1].trim(), m[2].trim(), m[3].trim(), m[4].includes('✓')]);
+    const m = l.match(/^\d+\.\s+(.+?) · (.+?) · (.+?) · ([A-Z])\b(.*)$/u);
+    if (m) out.push([i, m[1].trim(), m[2].trim(), m[3].trim(), m[5].includes('✓'), m[4]]);
   });
   return out;
 }
@@ -496,7 +496,7 @@ export function rank(files: Files, q: Queue, today: string) {
   for (const s of q.sections) if (LANE_NAMES.includes(s[0])) (s[2] as Entry[]).sort((a, b) => b.raw! - a.raw! || cmp(a.word, b.word));
   const sp = sprintFile(files, today);
   if (sp) {
-    q.nextUp = sprintWords(files, sp).filter(([, w, , , done]) => !done && status.get(key(w))?.[0] !== 'K').slice(0, 12).map(([, w, p, g]) => [w, p, g, 'Life']);
+    q.nextUp = sprintWords(files, sp).filter(([, w, , , done]) => !done && status.get(key(w))?.[0] !== 'K').slice(0, 12).map(([, w, p, g, , tag]) => [w, p, g, 'Life', tag]);
   } else {
     const tops = Object.fromEntries(LANE_NAMES.map((n) => [n, q.lane(n)[Symbol.iterator]()]));
     q.nextUp = [];
@@ -883,7 +883,7 @@ export function boardPayload(files: Files, today: string) {
       tests[r.date] = [p + (r.result === 'pass' ? 1 : 0), g + 1];
     }
   }
-  return { total: kwTotal(l), nextUp: q.nextUp.map(([w, p, g, lane]) => [w, p, g, LANES[lane]]), words, tests, uses: situationCounts(files), updated: today };
+  return { total: kwTotal(l), nextUp: q.nextUp.map(([w, p, g, lane, tag]) => (tag ? [w, p, g, LANES[lane], tag] : [w, p, g, LANES[lane]])), words, tests, uses: situationCounts(files), updated: today };
 }
 
 /** Python's json.dumps(x, ensure_ascii=False, indent=1), for comparing with push.json. */
@@ -1139,6 +1139,8 @@ export function kit(files: Files, today: string) {
     chars: known.filter((w) => [...w].length === 1).join(''),
     known: known.join(' '),
     learning: learning.join(' '),
+    // his mistake patterns, so a card for a word that touches one warns him in his own words (lane G, Dec 2026)
+    patterns: ['Leaks (attack these)', 'Watch list'].map((t) => mdSection(md, t)).filter(Boolean).join('\n'),
     saved: Object.fromEntries(Object.entries(saved).filter(([, x]) => x.length)),
   };
 }

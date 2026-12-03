@@ -83,14 +83,18 @@ Every single character he knows: ${kit.chars}
 Known components: ${kit.components}
 Words he knows: ${kit.known}
 Words he is learning: ${kit.learning}
-
+${kit.patterns?`
+=== HIS MISTAKE PATTERNS (from his essays and tests) ===
+When the card's word touches one of these, its know: line warns him with his own wrong version and the right one; a card for a word that touches none ignores them.
+${kit.patterns}
+`:''}
 === A SECOND CARD ===
 Judge it the way a good tutor sitting next to him would. Is there one other word he should learn right now, together with this one, so the pair does more than either alone? It earns a card when, for example, the target has a fixed partner, it is half of a pair, Taiwanese people actually reach for another word in its place, or the meaning leans on a word he lacks. Use your judgment beyond these: the test is whether he would be stuck, misled or clearly short-changed without it. A merely related word, a synonym list or a word he already knows or carded lately does not count. Most cards need none. At most one.
 
 === FORMAT ===
 ${CARD_FORMAT}`;
   const wordPart=`=== THE CARD ===
-Write ONE card for: ${word}${nu?` (his queue says: ${nu[1]}, ${nu[2]}; it is one of his queue's words)`:''}
+Write ONE card for: ${word}${nu?` (his queue says: ${nu[1]}, ${nu[2]}; it is one of his queue's words${nu[4]?`, tagged ${nu[4]} in the sprint: ${({R:'he only reads it, never says it',S:'he says it',H:'he has to catch it when a local says it'})[nu[4]]||nu[4]}`:''})`:''}
 The characters of ${word}: ${chars.map(c=>`${c} ${knownChar(c)?'KNOWN: char line only, nothing under it':'new to him'}`).join('; ')||'none'}
 His saved sentences for ${word}: ${saved.length?'\n'+saved.map(s=>'- '+s).join('\n'):'none'}
 Carded lately: ${recent.join(' ')||'none'}
