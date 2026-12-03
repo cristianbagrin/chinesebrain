@@ -70,7 +70,7 @@ export class Transcript {
     this.tabs = el('div', 'tabs');
     this.body = el('div', 'body');
     const close = el('button', 'close', '×');
-    close.title = 'Close';
+    close.setAttribute('aria-label', 'Close');
     close.addEventListener('click', () => this.toggle(false));
     this.box = el('div', 'box', el('div', 'top', this.tabs, close), this.body);
     this.root.append(style, this.box);
@@ -236,7 +236,7 @@ export class Transcript {
         ['known', '熟'],
       ] as [Status, string][]) {
         const b = el('button', `stamp ${s}${r.status === s ? ' on' : ''}`, zh);
-        b.title = s;
+        b.setAttribute('aria-label', s);
         b.addEventListener('click', (e) => {
           e.stopPropagation();
           browser.runtime.sendMessage({ type: 'setStatus', word: r.w, status: r.status === s ? null : s });
@@ -252,7 +252,7 @@ export class Transcript {
         el('span', 'lc', `×${r.count}`),
         stamps,
       );
-      row.title = `First heard at ${clock(cues[r.first]?.start ?? 0)}: click to jump there`;
+      row.setAttribute('aria-label', `${r.w}, first heard at ${clock(cues[r.first]?.start ?? 0)}`);
       row.dataset.seek = String(r.first);
       return row;
     });

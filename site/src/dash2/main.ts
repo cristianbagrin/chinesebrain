@@ -13,7 +13,7 @@ import { markedToNumbered, markedToZhuyin, PRON_LABEL, PRONS, zhuyinParts } from
 import { fromExtension, numbered, onPron, readingOf, setSitePron, sitePron } from '../pron.ts';
 import { fixture } from './fixture.ts';
 import { testHost } from './gate.ts';
-import { keyName } from './keys.ts';
+import { keyName } from '../keys.ts';
 import { bestStreak, boxSize, counts, groupByWhen, heat, levels, matches, milestone, plural, sorted, STATUSES, storedRecord, streak, type Filter, type Sort } from './model.ts';
 import { accountSource, extensionHere, extensionSource, fixtureSource, type Data, type Source } from './sources.ts';
 
@@ -322,7 +322,7 @@ function emptyNotebook(): HTMLElement {
   const guide = h('a', { class: 'btn2', href: '/brain/guide' }, 'How it works');
   const how = matchMedia('(pointer: coarse)').matches
     ? h('p', null, 'On a computer, hover any Chinese word and stamp 新, 學 or 熟 on its card. It lands here.')
-    : h('p', null, 'Hover any Chinese word, or select a phrase and tap ', h('kbd', null, keyName('Alt')), '. Stamp 新, 學 or 熟 on its card and it lands here.');
+    : h('p', null, 'Hover any Chinese word, or select a phrase and tap ', h('kbd', null, keyName('alt')), '. Stamp 新, 學 or 熟 on its card and it lands here.');
   return h('div', { class: 'empty first' }, blank, h('h2', null, 'An empty notebook'), how, h('div', { class: 'acts' }, imp, guide));
 }
 

@@ -124,7 +124,7 @@ export interface Settings {
   cardColors: boolean;
   /** Short sound when stamping a status. */
   sounds: boolean;
-  /** Color words by status on every page (highlighter style). */
+  /** Color words by status on every page (highlighter style). On by default since 1.9.2; a stored false (older installs saved every setting) is kept. */
   pageColors: boolean;
   /** A website's own choice (hostname -> on/off), set with the shortcut or the toolbar menu; it wins over pageColors. */
   siteColors: Record<string, boolean>;
@@ -159,7 +159,7 @@ export const DEFAULT_SETTINGS: Settings = {
   cardSize: 'normal',
   cardColors: true,
   sounds: true,
-  pageColors: false,
+  pageColors: true,
   siteColors: {},
   speechRate: 0.9,
   voice: 'google',

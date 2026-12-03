@@ -1,3 +1,4 @@
+import { keyText, shortcutText } from '../shared/keys.ts';
 export function download(name: string, content: string, type = 'text/plain;charset=utf-8') {
   const url = URL.createObjectURL(new Blob([content], { type }));
   const a = document.createElement('a');
@@ -34,11 +35,10 @@ export const SUPPORT = 'chris@cristianbagrin.com';
 /** The word list lives on the website (it reads this browser's words through the extension). */
 export const DASHBOARD = `${__SITE__}/brain/dashboard`;
 
-/** On a Mac the Alt key is called Option. */
-export const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
-export const ALT = MAC ? '⌥ Option' : 'Alt';
+/** The Alt key's name on this computer (⌥ Option on a Mac); every key name comes from src/shared/keys.ts. */
+export const ALT = keyText('alt');
 /** A browser shortcut ("Alt+Shift+C") in this computer's words. */
-export const shortcutLabel = (key: string | undefined) => (key ? (MAC ? key.replace('Alt', '⌥ Option').replace('Ctrl', '⌃ Control').replace('Command', '⌘') : key) : 'not set');
+export const shortcutLabel = (key: string | undefined) => shortcutText(key);
 
 /** An email to the developer, already saying which version and browser this is. */
 export function feedbackLink(): string {

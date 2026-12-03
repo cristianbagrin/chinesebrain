@@ -299,6 +299,23 @@
     }
   }
 
+  // src/shared/keys.ts
+  var NAMES = {
+    alt: ["Alt", "\u2325 Option"],
+    mod: ["Ctrl", "\u2318 Command"],
+    shift: ["Shift", "\u21E7 Shift"],
+    enter: ["Enter", "Return"],
+    ctrl: ["Ctrl", "\u2303 Control"]
+  };
+  function isMac(nav = globalThis.navigator) {
+    let p = nav?.userAgentData?.platform || nav?.platform || "";
+    return /^mac|iphone|ipad|ipod/i.test(p);
+  }
+  function keyText(k, mac = isMac()) {
+    return NAMES[k][mac ? 1 : 0];
+  }
+  var KEY_IDS = new Set(Object.keys(NAMES));
+
   // src/pages/common.ts
   function download(name, content, type = "text/plain;charset=utf-8") {
     let url = URL.createObjectURL(new Blob([content], { type })), a = document.createElement("a");
@@ -320,7 +337,7 @@
     let d = new Date(t);
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric", ...d.getFullYear() === (/* @__PURE__ */ new Date()).getFullYear() ? {} : { year: "numeric" } });
   }
-  var MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+  var ALT = keyText("alt");
 
   // src/pages/help.css
   var help_default = `/*
@@ -719,7 +736,7 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
         let bar = h("i", null);
         bar.style.height = `${Math.max(12, v / top * 100)}%`;
         let back = 11 - i;
-        return h("span", { class: v ? "" : "none", title: `${v} ${v === 1 ? "stamp" : "stamps"} ${back ? `${back} ${back === 1 ? "week" : "weeks"} ago` : "this week"}` }, bar);
+        return h("span", { class: v ? "" : "none", "aria-label": `${v} ${v === 1 ? "stamp" : "stamps"} ${back ? `${back} ${back === 1 ? "week" : "weeks"} ago` : "this week"}` }, bar);
       })
     ), $("weeks").parentElement.hidden = !words.length;
   }
@@ -750,7 +767,7 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
       "div",
       { class: "hw", lang: "zh-Hant" },
       syl ? null : h("div", { class: "pyline" }, zy ? readingOf(w.p ?? "", chars.length) : w.p ?? ""),
-      h("div", { class: `chars${syl ? "" : " nopy"}${zy ? " zyc" : ""}`, title: syl ? w.p ?? "" : "" }, ...chars.map((ch, i) => h("span", { class: "ch", "data-py": syl?.[i] ?? "" }, h("b", null, ch))))
+      h("div", { class: `chars${syl ? "" : " nopy"}${zy ? " zyc" : ""}` }, ...chars.map((ch, i) => h("span", { class: "ch", "data-py": syl?.[i] ?? "" }, h("b", null, ch))))
     );
   }
   function renderPron() {
@@ -768,17 +785,17 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
     let gone = removed.has(w.w) && !words.some((x) => x.w === w.w), sentence = shownSentence(w.ctx ?? [], w.w, saved[w.w], 36), met = sentence && { c: sentence.c, text: sentence.text.split(" \u2014 ")[0] }, from = null;
     if (met) {
       let c = met.c, line = c.src !== "web" && c.t != null, href = line ? c.src === "nf" ? `${c.url}${c.url.includes("?") ? "&" : "?"}t=${Math.floor(c.t)}` : `${c.url}&t=${c.t}s` : c.url;
-      from = h("a", { class: "src", href, target: "_blank", rel: "noopener", title: c.title || c.url }, line ? `\u25B6 ${clock(c.t)}` : sourceName(c.url));
+      from = h("a", { class: "src", href, target: "_blank", rel: "noopener" }, line ? `\u25B6 ${clock(c.t)}` : sourceName(c.url));
     }
     let stamps = h(
       "div",
       { class: "stamps", role: "group", "aria-label": "Status" },
       ...STAMPS.map(([s, zh, label]) => {
-        let b = h("button", { class: s, title: label, "aria-pressed": String(w.s === s), lang: "zh-Hant" }, zh);
+        let b = h("button", { class: s, "aria-label": label, "aria-pressed": String(w.s === s), lang: "zh-Hant" }, zh);
         return b.addEventListener("click", () => setStatus(w, s)), b;
       })
     ), corner;
-    return gone ? (corner = h("button", { class: "undo" }, "Undo"), corner.addEventListener("click", () => restore(w))) : (corner = h("button", { class: "x", title: "Remove from the list", "aria-label": `Remove ${w.w} from the list` }, "\xD7"), corner.addEventListener("click", () => remove(w))), h(
+    return gone ? (corner = h("button", { class: "undo" }, "Undo"), corner.addEventListener("click", () => restore(w))) : (corner = h("button", { class: "x", "aria-label": `Remove ${w.w} from the list` }, "\xD7"), corner.addEventListener("click", () => remove(w))), h(
       "article",
       { class: `word ${w.s}${gone ? " gone" : ""}`, "data-w": w.w },
       headword(w),

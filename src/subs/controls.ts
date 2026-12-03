@@ -127,13 +127,13 @@ export class Controls {
     const seg = (k: Status | 'new', label: string) => {
       const b = el('i', `seg ${k}`);
       b.style.flexGrow = String(c[k]);
-      b.title = `${label}: ${pct(c[k])}%`;
+      b.setAttribute('aria-label', `${label}: ${pct(c[k])}%`);
       return b;
     };
     const chip = (label: string, action: KeyAction | '', on: boolean, act: () => void, tip = '') => {
       const key = action && keyOf(s, action);
       const b = el('button', `chip${on ? ' on' : ''}`, label, key ? el('kbd', '', keyLabel(key)) : null);
-      if (tip) b.title = tip;
+      if (tip) b.setAttribute('aria-label', key ? `${tip} (${keyLabel(key)})` : tip);
       b.addEventListener('click', () => {
         act();
         setTimeout(() => this.render(), 50);
@@ -142,7 +142,7 @@ export class Controls {
     };
     const save = (settings: Record<string, unknown>) => browser.runtime.sendMessage({ type: 'saveSettings', settings });
     const gear = el('button', 'gear', '⚙');
-    gear.title = 'Settings';
+    gear.setAttribute('aria-label', 'Settings');
     gear.addEventListener('click', () => void browser.runtime.sendMessage({ type: 'openOptions' }));
 
     this.panel.replaceChildren(
@@ -191,10 +191,10 @@ export class Controls {
     }
     const b = el('button', 'chip on', state.settings.geminiKey ? 'Make subtitles with Gemini' : 'Add a Gemini key to make them');
     if (state.settings.geminiKey) {
-      b.title = "Sends this video's link to Google Gemini";
       b.addEventListener('click', () => void this.subs.transcribeWithGemini());
     } else b.addEventListener('click', () => void browser.runtime.sendMessage({ type: 'openOptions', hash: 'gemini' }));
     box.append(el('div', 'gem', b));
+    if (state.settings.geminiKey) box.append(el('div', 'note', "Sends this video's link to Google Gemini."));
     if (g.state === 'error') box.append(el('div', 'note err', g.error ?? 'Something went wrong.'));
     return box;
   }
@@ -224,7 +224,6 @@ export class Controls {
     if (g.state !== 'error') {
       if (!this.subs.trackName.startsWith('Gemini')) return null;
       const redo = el('button', 'chip', 'Redo subtitles');
-      redo.title = 'Throw these away and make new ones (another model, say)';
       redo.addEventListener('click', () => void this.subs.redoGemini());
       return el('div', 'gem', redo);
     }

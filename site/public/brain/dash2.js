@@ -299,6 +299,23 @@
     }
   }
 
+  // src/shared/keys.ts
+  var NAMES = {
+    alt: ["Alt", "\u2325 Option"],
+    mod: ["Ctrl", "\u2318 Command"],
+    shift: ["Shift", "\u21E7 Shift"],
+    enter: ["Enter", "Return"],
+    ctrl: ["Ctrl", "\u2303 Control"]
+  };
+  function isMac(nav = globalThis.navigator) {
+    let p = nav?.userAgentData?.platform || nav?.platform || "";
+    return /^mac|iphone|ipad|ipod/i.test(p);
+  }
+  function keyText(k, mac = isMac()) {
+    return NAMES[k][mac ? 1 : 0];
+  }
+  var KEY_IDS = new Set(Object.keys(NAMES));
+
   // src/pages/common.ts
   function download(name, content, type = "text/plain;charset=utf-8") {
     let url = URL.createObjectURL(new Blob([content], { type })), a = document.createElement("a");
@@ -319,7 +336,7 @@
     let d = new Date(t);
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric", ...d.getFullYear() === (/* @__PURE__ */ new Date()).getFullYear() ? {} : { year: "numeric" } });
   }
-  var MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+  var ALT = keyText("alt");
 
   // src/shared/zhuyin.ts
   var PRONS = ["zhuyin", "pinyin"], PRON_LABEL = { zhuyin: "Zhuyin", pinyin: "Pinyin" }, INITIALS = {
@@ -604,12 +621,8 @@
   // site/src/dash2/gate.ts
   var testHost = () => /(^|\.)localhost$|^127\.0\.0\.1$|^\[::1\]$|(^|[.-])staging[.-]/.test(location.hostname);
 
-  // site/src/dash2/keys.ts
-  var MAC2 = /Mac|iPhone|iPad/.test(navigator.platform), NAMES = {
-    Alt: ["Alt", "\u2325 Option"],
-    Ctrl: ["Ctrl", "\u2318"],
-    Shift: ["Shift", "\u21E7 Shift"]
-  }, keyName = (k) => NAMES[k]?.[MAC2 ? 1 : 0] ?? k;
+  // site/src/keys.ts
+  var keyName = (k) => keyText(k);
 
   // site/src/dash2/model.ts
   var STATUSES = [
@@ -1001,7 +1014,7 @@
     return p;
   }
   function emptyNotebook() {
-    let blank = h("div", { class: "blank", "aria-hidden": "true" }, ...Array.from({ length: 8 }, () => h("i", null))), imp = h("a", { class: "btn2 primary", href: `${BASE}/import`, "data-tab": "io" }, "Import a list"), guide = h("a", { class: "btn2", href: "/brain/guide" }, "How it works"), how = matchMedia("(pointer: coarse)").matches ? h("p", null, "On a computer, hover any Chinese word and stamp \u65B0, \u5B78 or \u719F on its card. It lands here.") : h("p", null, "Hover any Chinese word, or select a phrase and tap ", h("kbd", null, keyName("Alt")), ". Stamp \u65B0, \u5B78 or \u719F on its card and it lands here.");
+    let blank = h("div", { class: "blank", "aria-hidden": "true" }, ...Array.from({ length: 8 }, () => h("i", null))), imp = h("a", { class: "btn2 primary", href: `${BASE}/import`, "data-tab": "io" }, "Import a list"), guide = h("a", { class: "btn2", href: "/brain/guide" }, "How it works"), how = matchMedia("(pointer: coarse)").matches ? h("p", null, "On a computer, hover any Chinese word and stamp \u65B0, \u5B78 or \u719F on its card. It lands here.") : h("p", null, "Hover any Chinese word, or select a phrase and tap ", h("kbd", null, keyName("alt")), ". Stamp \u65B0, \u5B78 or \u719F on its card and it lands here.");
     return h("div", { class: "empty first" }, blank, h("h2", null, "An empty notebook"), how, h("div", { class: "acts" }, imp, guide));
   }
   function failed(e) {

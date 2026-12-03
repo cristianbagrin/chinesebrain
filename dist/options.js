@@ -71,7 +71,7 @@
     cardSize: "normal",
     cardColors: !0,
     sounds: !0,
-    pageColors: !1,
+    pageColors: !0,
     siteColors: {},
     speechRate: 0.9,
     voice: "google",
@@ -244,6 +244,40 @@
     for (let a of Object.keys(KEY_ACTIONS))
       if (KEY_ACTIONS[a].group === group && keyOf(s, a) === k) return a;
   }
+  var NAMES = {
+    alt: ["Alt", "\u2325 Option"],
+    mod: ["Ctrl", "\u2318 Command"],
+    shift: ["Shift", "\u21E7 Shift"],
+    enter: ["Enter", "Return"],
+    ctrl: ["Ctrl", "\u2303 Control"]
+  }, SYMBOLS = { alt: "\u2325", mod: "\u2318", shift: "\u21E7", ctrl: "\u2303" };
+  function isMac(nav = globalThis.navigator) {
+    let p = nav?.userAgentData?.platform || nav?.platform || "";
+    return /^mac|iphone|ipad|ipod/i.test(p);
+  }
+  function keyText(k, mac = isMac()) {
+    return NAMES[k][mac ? 1 : 0];
+  }
+  function combo(mods, key = "", mac = isMac()) {
+    return mac ? mods.map((m) => SYMBOLS[m] ?? NAMES[m][1]).join("") + key.toUpperCase() : [...mods.map((m) => NAMES[m][0]), ...key ? [key.toUpperCase()] : []].join("+");
+  }
+  function shortcutText(raw, mac = isMac()) {
+    if (!raw) return "not set";
+    let mods = [], key = "", words = raw.includes("+") ? raw.split("+") : [...raw];
+    for (let w of words.map((x) => x.trim()).filter(Boolean)) {
+      let m = /^(alt|option|⌥)$/i.test(w) ? "alt" : /^(shift|⇧)$/i.test(w) ? "shift" : /^(macctrl|⌃|control)$/i.test(w) ? "ctrl" : /^(ctrl|command|cmd|meta|⌘)$/i.test(w) ? mac ? "mod" : "ctrl" : void 0;
+      m ? mods.push(m) : key += w;
+    }
+    return combo(mods, key, mac);
+  }
+  var KEY_IDS = new Set(Object.keys(NAMES));
+  function fillKeys(root = document, mac = isMac()) {
+    for (let el of root.querySelectorAll("[data-key]")) {
+      if (el.querySelector("[data-key-mac]")) continue;
+      let k = el.dataset.key;
+      KEY_IDS.has(k) && (el.textContent = keyText(k, mac));
+    }
+  }
 
   // src/shared/time.ts
   function today() {
@@ -266,7 +300,7 @@
     let d = new Date(t);
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric", ...d.getFullYear() === (/* @__PURE__ */ new Date()).getFullYear() ? {} : { year: "numeric" } });
   }
-  var SUPPORT = "chris@cristianbagrin.com", DASHBOARD = "https://chinese.cristianbagrin.com/brain/dashboard", MAC = /Mac|iPhone|iPad/.test(navigator.platform), ALT = MAC ? "\u2325 Option" : "Alt", shortcutLabel = (key) => key ? MAC ? key.replace("Alt", "\u2325 Option").replace("Ctrl", "\u2303 Control").replace("Command", "\u2318") : key : "not set";
+  var SUPPORT = "chris@cristianbagrin.com", DASHBOARD = "https://chinese.cristianbagrin.com/brain/dashboard", ALT = keyText("alt"), shortcutLabel = (key) => shortcutText(key);
   function feedbackLink() {
     let body = `
 
@@ -878,11 +912,11 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
     return d.replace(/([^\s\[|,;(]+)(?:\|([^\s\[,;]+))?\[([a-zA-Z0-9: ]+)\]/g, (_, t, _s, p) => `${t} ${readAs(p)}`);
   }
   var FREQ = [
-    { min: 52, bars: 5, label: "essential", tip: "One of the words you'll meet every day. Learn it now." },
-    { min: 45, bars: 4, label: "very common", tip: "Comes up all the time in speech and writing. Worth learning soon." },
-    { min: 40, bars: 3, label: "common", tip: "You'll meet it regularly in shows, news and conversation." },
-    { min: 33, bars: 2, label: "less common", tip: "Shows up now and then. Learn it if it keeps coming back." },
-    { min: 1, bars: 1, label: "rare", tip: "Rarely used. Fine to skip for now." }
+    { min: 52, bars: 5, label: "essential" },
+    { min: 45, bars: 4, label: "very common" },
+    { min: 40, bars: 3, label: "common" },
+    { min: 33, bars: 2, label: "less common" },
+    { min: 1, bars: 1, label: "rare" }
   ];
   function frequency(zipf) {
     return FREQ.find((f) => zipf >= f.min);
@@ -1274,7 +1308,7 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
     }
     /** Save an example sentence to learn it: it goes into the export for Claude. */
     saveButton(word, zh, en) {
-      let on = !!this.info?.saved?.includes(zh), b = h("button", { class: `save${on ? " on" : ""}`, title: on ? "Saved for your export (click to unsave)" : "Save this sentence to learn it", "aria-label": "Save this sentence" }), NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+      let on = !!this.info?.saved?.includes(zh), b = h("button", { class: `save${on ? " on" : ""}`, "aria-label": "Save this sentence" }), NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
       svg.setAttribute("viewBox", "0 0 16 16");
       let path = document.createElementNS(NS, "path");
       return path.setAttribute("d", "M4 2.5h8v11l-4-3-4 3z"), svg.append(path), b.append(svg), b.addEventListener("click", (e) => {
@@ -1299,7 +1333,7 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
     }
     /** A small pencil that opens a sentence (Chinese and English) for editing before it is saved. */
     editButton(word, zh, en, from) {
-      let b = h("button", { class: "edit", title: "Edit, then save", "aria-label": "Edit this sentence" }), NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+      let b = h("button", { class: "edit", "aria-label": "Edit this sentence" }), NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
       svg.setAttribute("viewBox", "0 0 16 16");
       let path = document.createElementNS(NS, "path");
       return path.setAttribute("d", "M3 13l.8-3.2 7-7 2.4 2.4-7 7zM9.6 4l2.4 2.4"), svg.append(path), b.append(svg), b.addEventListener("click", (e) => {
@@ -1322,7 +1356,7 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
       let cancel = h("button", { class: "editcancel" }, "Cancel");
       return cancel.addEventListener("click", (e) => {
         e.stopPropagation(), this.endEdit(), this.render();
-      }), h("li", { class: "editing" }, box, enBox, h("div", { class: "editbar" }, save2, cancel, this.copyButton(() => box.value), h("span", { class: "edithint" }, "Enter saves \xB7 Esc cancels")));
+      }), h("li", { class: "editing" }, box, enBox, h("div", { class: "editbar" }, save2, cancel, this.copyButton(() => box.value), h("span", { class: "edithint" }, `${keyText("enter")} saves \xB7 Esc cancels`)));
     }
     commitEdit() {
       let ed = this.editing;
@@ -1358,7 +1392,7 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
     }
     /** A small × that deletes a sentence from this word's card for good. */
     deleteButton(word, msg) {
-      let b = h("button", { class: "del", title: "Delete this sentence", "aria-label": "Delete this sentence" }, "\xD7");
+      let b = h("button", { class: "del", "aria-label": "Delete this sentence" }, "\xD7");
       return b.addEventListener("click", (e) => {
         e.stopPropagation(), e.preventDefault(), this.info && this.current?.word === word && (this.info = {
           ...this.info,
@@ -1375,18 +1409,18 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
     }
     /** A small button that copies a sentence. */
     copyButton(text, what = "sentence") {
-      let b = h("button", { class: "copy", title: `Copy the ${what}`, "aria-label": `Copy the ${what}` }), NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+      let b = h("button", { class: "copy", "aria-label": `Copy the ${what}` }), NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
       svg.setAttribute("viewBox", "0 0 16 16");
       let path = document.createElementNS(NS, "path");
       return path.setAttribute("d", "M5.5 5.5h7.5v8h-7.5zM3 10.5V2.5h7.5"), svg.append(path), b.append(svg), b.addEventListener("click", async (e) => {
-        e.stopPropagation(), e.preventDefault(), await copyText(typeof text == "string" ? text : text()) && (b.classList.add("done"), b.title = "Copied", setTimeout(() => {
-          b.classList.remove("done"), b.title = `Copy the ${what}`;
+        e.stopPropagation(), e.preventDefault(), await copyText(typeof text == "string" ? text : text()) && (b.classList.add("done"), b.setAttribute("aria-label", "Copied"), setTimeout(() => {
+          b.classList.remove("done"), b.setAttribute("aria-label", `Copy the ${what}`);
         }, 1200));
       }), b;
     }
     /** A small speaker button that reads a sentence aloud. */
     sayButton(text) {
-      let b = h("button", { class: "say", title: "Play the sentence", "aria-label": "Play the sentence" }), NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+      let b = h("button", { class: "say", "aria-label": "Play the sentence" }), NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
       svg.setAttribute("viewBox", "0 0 16 16");
       let path = document.createElementNS(NS, "path");
       return path.setAttribute("d", "M2 6h3l4-3v10l-4-3H2zM11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.5a6 6 0 0 1 0 9"), svg.append(path), b.append(svg), b.addEventListener("click", (e) => {
@@ -1454,7 +1488,7 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
       m.phrase && !e0.defs[0]?.startsWith("(") && readings[0]?.querySelector(".defs")?.append(h("span", { class: "mt" }, "machine translation"));
       let top = h("div", { class: "top" });
       if (this.trail.length > 1) {
-        let nav = h("div", { class: "nav" }), backBtn = h("button", { title: "Back (\u2190)" }, "\u2190"), fwdBtn = h("button", { title: "Forward (\u2192)" }, "\u2192");
+        let nav = h("div", { class: "nav" }), backBtn = h("button", { "aria-label": "Back" }, "\u2190"), fwdBtn = h("button", { "aria-label": "Forward" }, "\u2192");
         this.pos <= 0 && backBtn.setAttribute("disabled", ""), this.pos >= this.trail.length - 1 && fwdBtn.setAttribute("disabled", ""), backBtn.addEventListener("click", () => this.back()), fwdBtn.addEventListener("click", () => this.forward()), nav.append(backBtn, fwdBtn), top.append(nav);
       }
       top.append(
@@ -1466,7 +1500,7 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
           pyEl,
           freq ? h(
             "span",
-            { class: `freq f${freq.bars}`, title: freq.tip },
+            { class: `freq f${freq.bars}` },
             h("span", { class: "bars" }, ...[1, 2, 3, 4, 5].map((i) => h("i", { class: i <= freq.bars ? "on" : "" }))),
             freq.label
           ) : null
@@ -1523,7 +1557,7 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
       let stamps = STAMPS.map((st) => {
         let b = h(
           "button",
-          { class: `stamp ${st.s}${status === st.s ? " on" : ""}${stamped === st.s ? " pop" : ""}`, title: st.label },
+          { class: `stamp ${st.s}${status === st.s ? " on" : ""}${stamped === st.s ? " pop" : ""}`, "aria-label": st.label },
           st.zh,
           h("small", null, keyLabel(keyOf(state.settings, st.s)))
         );
@@ -1609,7 +1643,7 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
     $("siteColorsRow").hidden = !sites.length, $("siteColors").replaceChildren(
       ...sites.map(([host, on]) => {
         let b = document.createElement("button");
-        b.type = "button", b.className = on ? "on" : "off", b.title = "Forget this website\u2019s own setting";
+        b.type = "button", b.className = on ? "on" : "off", b.setAttribute("aria-label", `${host.replace(/^www\./, "")}: colors ${on ? "on" : "off"}. Forget this website\u2019s own setting`);
         let flag = document.createElement("b");
         flag.textContent = on ? "on" : "off";
         let x = document.createElement("i");
@@ -1629,7 +1663,7 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
     thumb.className = "thumb";
     let buttons = [...sel.options].map((o) => {
       let b = document.createElement("button");
-      return b.type = "button", b.setAttribute("role", "radio"), b.dataset.v = o.value, b.textContent = o.dataset.short ?? o.textContent, o.title && (b.title = o.title), o.lang && (b.lang = o.lang), b.addEventListener("click", () => pick(o.value)), b;
+      return b.type = "button", b.setAttribute("role", "radio"), b.dataset.v = o.value, b.textContent = o.dataset.short ?? o.textContent, o.lang && (b.lang = o.lang), b.addEventListener("click", () => pick(o.value)), b;
     }), sync = () => {
       for (let b of buttons) {
         let on = b.dataset.v === sel.value;
@@ -1706,7 +1740,7 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
   }
   function renderAccount(a, note2 = "") {
     if ($("acct").hidden = !1, $("signedOut").hidden = a.signedIn, $("signedIn").hidden = !a.signedIn, a.signedIn) {
-      $("acctEmail").textContent = a.email, $("acctEmail").title = a.email, $("acctInitial").textContent = a.email.trim().charAt(0);
+      $("acctEmail").textContent = a.email, $("acctInitial").textContent = a.email.trim().charAt(0);
       let el = $("acctSync");
       el.textContent = a.error ?? (a.at ? `Synced ${ago(a.at)}` : "Syncing\u2026"), el.className = a.error ? "err" : a.at ? "" : "busy";
     } else
@@ -1748,7 +1782,7 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
       $(id).style.gridTemplateRows = `repeat(${rows}, auto)`, $(id).replaceChildren(
         ...actions.map((a, i) => {
           let key = keyOf(settings, a), b = document.createElement("button");
-          b.type = "button", b.textContent = key ? keyLabel(key) : "\u2014", b.className = key ? "" : "none", b.title = "Click, then press the new key (Backspace: no key)", b.addEventListener("click", () => record(a, b));
+          b.type = "button", b.textContent = key ? keyLabel(key) : "\u2014", b.className = key ? "" : "none", b.setAttribute("aria-label", `${KEY_ACTIONS[a].label}: ${key ? keyLabel(key) : "no key"}. Change`), b.addEventListener("click", () => record(a, b));
           let row = document.createElement("div");
           return i >= rows && row.classList.add("col2"), i % rows === 0 && row.classList.add("top"), row.append(KEY_ACTIONS[a].label, b), row;
         })
@@ -1773,7 +1807,7 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
     settings = { ...settings, keys }, state.settings = settings, await browser.runtime.sendMessage({ type: "saveSettings", settings: { keys } }), showKeys();
   }
   $("resetKeys").addEventListener("click", () => void saveKeys({}));
-  for (let el of document.querySelectorAll(".altKey")) el.textContent = ALT;
+  fillKeys();
   helpPopovers();
   $("altOption").textContent = `while holding ${ALT}`;
   $("altOption").dataset.short = `Hold ${ALT}`;
