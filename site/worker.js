@@ -21,6 +21,7 @@ import * as nightly from './src/cbp/nightly.ts';
 import * as live from './src/cbp/live.ts';
 import * as tutor from './src/cbp/tutor.ts';
 import * as jobs from './src/cbp/jobs.ts';
+import * as keeper from './src/cbp/keeper.ts';
 // Essays
 import * as look from './src/cbp/look.ts';
 // Habit: the day log and the evening nudge (src/cbp/push.ts)
@@ -615,7 +616,7 @@ function appOf(v) {
 // production's database, read by staging too) and are flipped on /admin. No redeploy.
 
 /** Every switch the admin page shows. Add one here before code checks it. */
-const SWITCHES = { plus: 'Chinese Brain Plus', 'plus.write': 'Plus: changes saved on the website', staging: 'Staging site', 'plus.demo': 'Plus: switch test', 'plus.anki': 'Plus: reviews (Anki, rebuilt)', 'plus.tutor': 'Plus: the tutor', 'plus.drill': 'Plus: leaks taught and drilled', 'plus.play': 'Plus: Order it and test play', 'plus.pics': 'Plus: card pictures in his Gemini look' };
+const SWITCHES = { plus: 'Chinese Brain Plus', 'plus.write': 'Plus: changes saved on the website', staging: 'Staging site', 'plus.demo': 'Plus: switch test', 'plus.anki': 'Plus: reviews (Anki, rebuilt)', 'plus.tutor': 'Plus: the tutor', 'plus.drill': 'Plus: leaks taught and drilled', 'plus.play': 'Plus: Order it and test play', 'plus.pics': 'Plus: card pictures in his Gemini look', 'plus.keeper': 'Plus: health check, focus sprints, queue review' };
 
 async function owner(env, bearer) {
   if (!env.ADMIN_KEY || !same(await sha(bearer), await sha(env.ADMIN_KEY))) throw new Fail(404, 'not_found', 'Not found.');
@@ -789,6 +790,9 @@ async function plusMachine(request, env, url) {
     if (url.pathname === '/api/plus/push/weekly') return long(() => jobs.weekly(env, { force }));
     if (url.pathname === '/api/plus/push/monthly') return long(() => jobs.monthly(env, { force }));
     if (url.pathname === '/api/plus/push/monthly-test') return long(() => jobs.monthlyTest(env, { force }));
+    // the keeper (src/cbp/keeper.ts), now, switch or not: the health check, the queue review (?dry=1 saves nothing)
+    if (url.pathname === '/api/plus/push/health') return long(() => keeper.health(env, { dry: url.searchParams.get('dry') === '1', force: true }));
+    if (url.pathname === '/api/plus/push/queue-review') return long(() => keeper.queueReview(env, { dry: url.searchParams.get('dry') === '1', force: true }));
     // a test written as the nightly would, shown and not sent (nothing is saved but its voices)
     if (url.pathname === '/api/plus/push/try-test') return long(async () => {
       const said = [];
@@ -906,6 +910,11 @@ async function api(request, env, path) {
         if (path === 'plus/pinyin') return await cards.pinyin(env, body);
         // his settings, saved to the account (src/cbp/settings.ts)
         if (path === 'plus/settings') return await settings.save(env, body);
+        // the keeper (src/cbp/keeper.ts): a focus he starts and ends, his answer about a word he added
+        if ((path.startsWith('plus/focus') || path.startsWith('plus/keeper/')) && !flags.includes('plus.keeper')) throw new Fail(404, 'not_found', 'Not found.');
+        if (path === 'plus/focus') return await keeper.startFocus(env, body);
+        if (path === 'plus/focus/end') return await keeper.endFocus(env);
+        if (path === 'plus/keeper/answer') return await keeper.answer(env, body);
         // Habit: the board's report of a day, and the phones that want the evening nudge (src/cbp/push.ts)
         if (path === 'plus/habit') return await push.report(env, body);
         if (path === 'plus/nudge/sub') return await push.subscribe(env, body, request.headers.get('User-Agent') ?? '');
@@ -924,6 +933,7 @@ async function api(request, env, path) {
       if (e instanceof cards.Bad) throw new Fail(400, 'invalid_argument', e.message);
       // Habit
       if (e instanceof push.Bad) throw new Fail(400, 'invalid_argument', e.message);
+      if (e instanceof keeper.Bad) throw new Fail(400, 'invalid_argument', e.message);
       // (end Habit)
       if (e instanceof ai.Quota) throw new Fail(429, 'rate_limited', 'Not now: try again in a while.');
       throw e;
@@ -933,6 +943,10 @@ async function api(request, env, path) {
     if (path === 'plus/anki/check') return anki.check(env);
     if (path === 'plus/anki/media-map') return json(await anki.mediaMap(env));
     if (path === 'plus/settings') return settings.settings(env);
+    if (path === 'plus/focus') {
+      if (!flags.includes('plus.keeper')) throw new Fail(404, 'not_found', 'Not found.');
+      return keeper.focusState(env);
+    }
     // Habit
     if (path === 'plus/habit') return push.log(env);
     if (path === 'plus/nudge/key') return push.key(env);
@@ -1255,6 +1269,8 @@ export default {
       // the monthly test, after the month's pass at 5:00; while he's halfway through a test it waits a day (to the 7th)
       if (t.getUTCDate() <= 7) todo.push(['monthly-test', () => jobs.monthlyTest(env)]);
       todo.push(['test', () => nightly.nightly(env, null, { testOnly: true })]);
+      // the keeper's health check, after every night job (behind plus.keeper; plain code)
+      todo.push(['keeper', () => keeper.health(env)]);
     } else {
       todo.push(['essay', () => jobs.essays(env)]);
       if (t.getUTCDay() >= 1 && t.getUTCDay() <= 3) todo.push(['weekly', () => jobs.weekly(env)]);

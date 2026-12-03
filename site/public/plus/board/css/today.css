@@ -13,15 +13,20 @@
 .today>*{min-width:0}
 #next{position:relative}
 @media (max-width:959px){
+  .today>#keeper{margin-bottom:calc(var(--s5) * -1)}
+  .today>#nu-focus{margin-top:calc(var(--s6) * -1)}
   .today>#habit-steps{margin-bottom:calc(var(--s5) * -1)}
   .today>#companion{margin-top:calc(var(--s5) * -1)}
 }
 @media (min-width:960px){
   .today{column-gap:clamp(32px,3.4vw,64px);row-gap:0;grid-auto-flow:row dense;grid-template-columns:minmax(0,1fr) clamp(340px,34%,440px)}
   .today>#quiz,.today>#write{grid-column:1}
-  .today>#habit-steps,.today>#next,.today>#habit-today,.today>#companion{grid-column:2}
+  .today>#habit-steps,.today>#next,.today>#habit-today,.today>#companion,.today>#keeper,.today>#nu-focus{grid-column:2}
   /* placement order in the column: the streak and steps, the weeks, then Next up and the forest */
   .today>#habit-steps{order:-2;margin-bottom:var(--s5)}
+  .today>#keeper{order:-3;margin-bottom:var(--s3)}
+  .today>#next:has(+#nu-focus:not([hidden])){margin-bottom:var(--s2)}
+  .today>#nu-focus{margin-bottom:var(--s6)}
   .today>#habit-today{order:-1}
   .today>#companion{order:1}
   .today>#quiz{margin-bottom:var(--s6)}
@@ -33,9 +38,11 @@
 }
 @media (min-width:1180px){
   .today{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr) minmax(0,.78fr)}
-  .today>#habit-steps,.today>#habit-today{grid-column:2/4}
+  .today>#habit-steps,.today>#habit-today,.today>#keeper{grid-column:2/4}
   .today>#companion{grid-column:3}
   .today>#next{margin-bottom:var(--s5)}
+  .today>#next:has(+#nu-focus:not([hidden])){margin-bottom:var(--s2)}
+  .today>#nu-focus{margin-bottom:var(--s5)}
   .today>#companion{margin-bottom:var(--s5)}
 }
 
