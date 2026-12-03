@@ -1923,6 +1923,22 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
     return !!m && typeof m == "object" && typeof m.movieId == "string" && Array.isArray(m.tracks) && m.tracks.every((t) => t && typeof t.lang == "string" && typeof t.id == "string" && t.urls && typeof t.urls == "object");
   }
 
+  // src/shared/page-prefs.ts
+  var PAGE_PREFS = {
+    pron: ["zhuyin", "pinyin"],
+    pinyin: [!0, !1],
+    translation: ["show", "blur", "hide"],
+    pageColors: [!0, !1]
+  };
+  function pagePrefs(want) {
+    if (!want || typeof want != "object" || Array.isArray(want)) return null;
+    let entries = Object.entries(want);
+    if (!entries.length) return null;
+    for (let [k, v] of entries)
+      if (!Object.hasOwn(PAGE_PREFS, k) || !PAGE_PREFS[k].includes(v)) return null;
+    return want;
+  }
+
   // src/content/bridge.ts
   var PASSED = /* @__PURE__ */ new Set(["allData", "setStatus", "getWord", "importWords", "importList", "account", "syncNow", "resetWords", "restoreList"]);
   function signal(did) {
@@ -1936,11 +1952,13 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
       let reply = (result, error) => window.postMessage({ cb: "res", id: d.id, result, error }, location.origin);
       try {
         let m = d.msg;
-        if (m?.type === "prefs") reply({ sounds: state.settings.sounds, pron: state.settings.pron, version: browser.runtime.getManifest().version, can: ["pron"] });
-        else if (m?.type === "setPron") {
-          let pron3 = m.pron;
-          if (pron3 !== "zhuyin" && pron3 !== "pinyin") return reply(void 0, "Not something the page can ask for.");
-          reply(await browser.runtime.sendMessage({ type: "saveSettings", settings: { pron: pron3 } }));
+        if (m?.type === "prefs") {
+          let s = state.settings, now = Object.fromEntries(Object.keys(PAGE_PREFS).map((k) => [k, s[k]]));
+          reply({ sounds: s.sounds, pron: s.pron, version: browser.runtime.getManifest().version, can: Object.keys(PAGE_PREFS), now });
+        } else if (m?.type === "setPrefs") {
+          let want = pagePrefs(m.settings);
+          if (!want) return reply(void 0, "Not something the page can ask for.");
+          reply(await browser.runtime.sendMessage({ type: "saveSettings", settings: want }));
         } else m?.type === "mark" ? (typeof m.at == "number" && await browser.storage.local.set({ lastExportAt: m.at }), reply((await browser.storage.local.get("lastExportAt")).lastExportAt ?? 0)) : m?.type && PASSED.has(m.type) ? reply(await browser.runtime.sendMessage(m)) : reply(void 0, "Not something the page can ask for.");
       } catch (err) {
         reply(void 0, String(err instanceof Error ? err.message : err));

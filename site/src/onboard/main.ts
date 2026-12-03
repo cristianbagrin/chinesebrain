@@ -1,22 +1,21 @@
-// The first run (/brain/start): one Taiwanese sentence, the first word marked on it, then where to read next.
-// Behind the `brain.onboard` switch (gate.ts); bundled to site/public/brain/onboard.js. site.js runs first: it draws
-// the demo card when the extension isn't here, and tells us what was done ('cb-did').
+// The first run (/brain/start): a short game on one Taiwanese sentence. Hover 夜市, keep it, choose how Chinese Brain
+// looks (each choice is the extension's real setting, previewed at once), find the word in the Dashboard, then go
+// watch something. Each mission done fills a square of 你準備好了. Behind the `brain.onboard` switch (gate.ts);
+// bundled to site/public/brain/onboard.js. site.js runs first: it draws the demo card when the extension isn't here,
+// and tells us what was done ('cb-did').
 //
-// Three looks of the same page, for Chris to compare on staging and locally (?onboard=a|b|c):
-//   a  one step at a time: only the next thing to do is on screen (the pick)
-//   b  a checklist that ticks itself, in any order
-//   c  hints in place: no list, a note beside the word that moves along as you go
-import { numberedToZhuyin, splitPinyin } from '../../../src/shared/zhuyin.ts';
+// The hint sits in the page's flow, above the sentence, so nothing can push it over the title or a control; only
+// its little arrow follows the word, and it's placed again whenever the sheet changes size.
+import { playSave } from '../../../src/shared/sounds.ts';
 import type { WordRecord } from '../../../src/shared/types.ts';
+import { numberedToZhuyin, splitPinyin } from '../../../src/shared/zhuyin.ts';
 import { testHost } from '../dash2/gate.ts';
 import { WORDS } from '../demo-words.ts';
-import { numbered, onPron, setSitePron, sitePron } from '../pron.ts';
-import { LOOKS, onboardLook, put, type Look } from './gate.ts';
+import { numbered, sitePron } from '../pron.ts';
+import { put, wantsOnboard } from './gate.ts';
 
-type Step = 'card' | 'stamp' | 'dash' | 'go';
-const STEPS: Step[] = ['card', 'stamp', 'dash', 'go'];
-/** Without the extension (a phone, Safari): try the card, then get it. The Dashboard and reading need it. */
-const steps = (): Step[] => (root.dataset.cbExt || editing ? STEPS : ['card', 'stamp']);
+type Step = 'card' | 'stamp' | 'prefs' | 'dash' | 'watch';
+type Shown = Step | 'done' | 'get';
 const KEY = 'cb-onboard';
 
 const root = document.documentElement;
@@ -30,88 +29,96 @@ function h(tag: string, attrs: Record<string, string> | null, ...kids: (Node | s
 }
 
 const editing = location.pathname.startsWith('/edit');
-let look: Look = 'a';
-const done = new Set<Step>(load());
+
+// ---------- Progress, kept in this browser ----------
+
+interface Saved {
+  done: Step[];
+  t0?: number;
+  t1?: number;
+}
+function load(): Saved {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Saved>;
+    return { done: Array.isArray(v.done) ? v.done : [], t0: v.t0, t1: v.t1 };
+  } catch {
+    return { done: [] };
+  }
+}
+const saved = load();
+const done = new Set<Step>(saved.done);
+const keep = () => put('local', KEY, JSON.stringify({ ...saved, done: [...done] }));
+
+let ext = false;
+/** The extension lets the page change the few settings below (1.9.3+). */
+let canPrefs = false;
+let sounds = true;
 let word: { w: string; p: string; g: string } | null = null;
 
-function load(): Step[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? '[]') as unknown;
-    return Array.isArray(v) ? v.filter((s): s is Step => STEPS.includes(s)) : [];
-  } catch {
-    return [];
-  }
-}
+const order = (): Step[] => (editing ? ['card', 'stamp', 'prefs', 'dash', 'watch'] : !ext ? ['card', 'stamp'] : canPrefs ? ['card', 'stamp', 'prefs', 'dash', 'watch'] : ['card', 'stamp', 'dash', 'watch']);
+const shown = (): Shown => order().find((s) => !done.has(s)) ?? (ext ? 'done' : 'get');
 
 function mark(...steps: Step[]) {
-  let changed = false;
-  for (const s of steps) if (!done.has(s)) done.add(s), (changed = true);
-  if (!changed) return;
-  put('local', KEY, JSON.stringify([...done]));
-  render();
+  const before = shown();
+  for (const s of steps) done.add(s);
+  if (shown() === before) return;
+  saved.t0 ??= Date.now();
+  if (shown() === 'done') saved.t1 ??= Date.now();
+  keep();
+  render(true);
 }
 
-/** What's on now: the first two steps one after the other, then the Dashboard and the reading together. */
-function now(): Step[] {
-  if (!done.has('card')) return ['card'];
-  if (!done.has('stamp')) return ['stamp'];
-  return STEPS.filter((s) => (s === 'dash' || s === 'go') && !done.has(s));
-}
-
-function render() {
-  document.body.dataset.look = look;
-  const on = now();
-  const reached = done.has('stamp');
-  for (const li of $$('[data-step]')) {
-    const s = li.dataset.step as Step;
+function render(moved = false) {
+  const now = editing ? 'card' : shown();
+  for (const li of $$('[data-box]')) {
+    const s = li.dataset.box as Step;
+    li.hidden = !order().includes(s);
     li.classList.toggle('done', done.has(s));
-    li.classList.toggle('now', on.includes(s) || (reached && (s === 'dash' || s === 'go')));
-    li.classList.toggle('later', !done.has(s) && !on.includes(s) && !(reached && (s === 'dash' || s === 'go')));
+    li.classList.toggle('now', s === now);
   }
-  const of = steps().length;
-  const n = steps().filter((s) => done.has(s)).length;
-  $('[data-count]').textContent = look === 'b' ? `${n} of ${of}` : '';
-  document.body.classList.toggle('ob-reached', reached);
-  document.body.classList.toggle('ob-all', n === of);
-  hint();
-}
-
-// ---------- c: the note beside the word ----------
-
-function hint() {
-  const box = $('[data-hint]');
-  const step = look === 'c' && !editing ? now()[0] : undefined;
-  if (step !== 'card' && step !== 'stamp') return void (box.hidden = true);
-  const li = $(`[data-step="${step}"] .ob-step`);
-  box.replaceChildren(...[...li.children].map((c) => c.cloneNode(true)));
-  box.dataset.for = step;
-  box.hidden = false;
+  $('[data-bar]').setAttribute('aria-label', `${order().filter((s) => done.has(s)).length} of ${order().length} done`);
+  for (const el of $$('[data-say]')) el.hidden = el.dataset.say !== now;
+  for (const el of $$('[data-panel]')) el.hidden = editing ? false : el.dataset.panel !== now;
+  document.body.dataset.step = now;
+  document.body.classList.toggle('ob-kept', done.has('stamp'));
+  if (now === 'dash' || now === 'done') void latest();
+  if (now === 'done') finish(moved);
   place();
+  // A new mission: bring its panel into view (the hint is above it, still on screen on a phone).
+  if (moved && now !== 'card' && now !== 'stamp') $(`[data-panel="${now}"]`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
 }
 
-/** Above the word (the card opens below it), pointing down at it. */
+// ---------- The hint's arrow, at the word ----------
+
 function place() {
-  const box = $('[data-hint]');
-  if (box.hidden) return;
-  const anchor = box.dataset.for === 'card' ? $('[data-target]') : $('.ob-line');
-  const r = anchor.getClientRects()[0] ?? anchor.getBoundingClientRect();
-  const w = box.offsetWidth;
-  const mid = box.dataset.for === 'card' ? r.left + r.width / 2 : r.left + Math.min(r.width, 360) / 2;
-  const left = Math.max(12, Math.min(mid + scrollX - w / 2, scrollX + root.clientWidth - w - 12));
-  box.style.left = `${left}px`;
-  box.style.top = `${r.top + scrollY - box.offsetHeight - 14}px`;
-  box.style.setProperty('--arrow', `${Math.round(mid + scrollX - left)}px`);
+  const hint = $('[data-hint]');
+  const at = document.body.dataset.step === 'card' || document.body.dataset.step === 'stamp';
+  hint.classList.toggle('pointing', at);
+  if (!at) return;
+  const t = $('[data-target]').getClientRects()[0];
+  const box = hint.getBoundingClientRect();
+  if (!t || !box.width) return;
+  const x = Math.max(18, Math.min(t.left + t.width / 2 - box.left, box.width - 18));
+  hint.style.setProperty('--arrow', `${Math.round(x)}px`);
 }
 
 // ---------- The word you kept, in its squares ----------
 
-async function latest(): Promise<void> {
-  if (root.dataset.cbExt) {
+async function latest() {
+  if (ext) {
     const d = await ask<{ words: WordRecord[] }>({ type: 'allData' }).catch(() => null);
     const last = d?.words.sort((a, b) => b.updated - a.updated)[0];
     if (last) word = { w: last.w, p: last.p ?? '', g: last.g ?? '' };
   }
+  word ??= { w: '夜市', p: WORDS['夜市'][0], g: WORDS['夜市'][1] };
   drawWord();
+}
+
+function readingsOf(w: string, p: string, zy: boolean): string[] {
+  const n = [...w].length;
+  const num = p ? numbered(p, n) : null;
+  if (zy) return num ? num.split(' ').map(numberedToZhuyin) : [];
+  return (p && splitPinyin(p, n)) || [];
 }
 
 function drawWord() {
@@ -119,17 +126,78 @@ function drawWord() {
   if (!word) return void slot.replaceChildren();
   const chars = [...word.w];
   const zy = sitePron() === 'zhuyin';
-  const num = word.p ? numbered(word.p, chars.length) : null;
-  const syl = num ? num.split(' ').map((n) => (zy ? numberedToZhuyin(n) : '')) : null;
-  const py = zy ? null : word.p ? splitPinyin(word.p, chars.length) : null;
-  const read = (i: number) => (zy ? syl?.[i] : py?.[i]) ?? '';
+  const read = readingsOf(word.w, word.p, zy);
   const box = h(
     'div',
     { class: 'hw', lang: 'zh-Hant' },
-    h('div', { class: `hw-chars${zy ? ' zy' : ''}${chars.every((_, i) => !read(i)) ? ' bare' : ''}` }, ...chars.map((ch, i) => h('span', { class: 'ch', 'data-py': read(i) }, h('b', null, ch)))),
+    h('div', { class: `hw-chars${zy ? ' zy' : ''}${read.length ? '' : ' bare'}` }, ...chars.map((ch, i) => h('span', { class: 'ch', 'data-py': read[i] ?? '' }, h('b', null, ch)))),
   );
   box.style.setProperty('--box', chars.length > 3 ? '48px' : '64px');
   slot.replaceChildren(box, word.g ? h('p', { class: 'ob-gl', lang: 'en' }, word.g) : '');
+}
+
+// ---------- Make it yours: the extension's own settings, previewed on a subtitle ----------
+
+type Over = 'zhuyin' | 'pinyin' | 'none';
+const prefs = { over: 'zhuyin' as Over, translation: 'blur' as 'show' | 'blur' | 'hide', pageColors: false };
+const SUB = ['我們', '一起', '去', '夜市', '吃', '晚餐', '吧', '。'];
+
+function preview() {
+  const zy = prefs.over === 'zhuyin';
+  const line = $('[data-sub]');
+  line.replaceChildren(
+    ...SUB.map((w) => {
+      const kept = w === '夜市' && prefs.pageColors ? ' st-fresh' : '';
+      if (prefs.over === 'none' || !WORDS[w]) return h('span', { class: `sw${kept}` }, w);
+      const read = readingsOf(w, WORDS[w][0], zy);
+      if (zy) return h('span', { class: `sw${kept}` }, ...[...w].map((c, i) => h('ruby', null, c, h('rt', null, read[i] ?? ''))));
+      return h('span', { class: `sw${kept}` }, h('ruby', null, w, h('rt', null, read.join(''))));
+    }),
+  );
+  $('.ob-video').dataset.en = prefs.translation;
+  $('.ob-video').classList.toggle('zy', zy);
+  for (const g of $$('[data-choice]')) {
+    const k = g.dataset.choice!;
+    const v = k === 'over' ? prefs.over : k === 'translation' ? prefs.translation : prefs.pageColors ? 'on' : 'off';
+    for (const b of $$('button', g)) b.setAttribute('aria-pressed', String(b.dataset.v === v));
+  }
+}
+
+function choices() {
+  for (const g of $$('[data-choice]')) {
+    g.addEventListener('click', (e) => {
+      const v = (e.target as HTMLElement).closest<HTMLElement>('[data-v]')?.dataset.v;
+      if (!v) return;
+      const k = g.dataset.choice!;
+      let change: Record<string, unknown>;
+      if (k === 'over') {
+        prefs.over = v as Over;
+        change = v === 'none' ? { pinyin: false } : { pron: v, pinyin: true };
+      } else if (k === 'translation') {
+        prefs.translation = v as typeof prefs.translation;
+        change = { translation: v };
+      } else {
+        prefs.pageColors = v === 'on';
+        change = { pageColors: prefs.pageColors };
+      }
+      preview();
+      if (canPrefs) void ask({ type: 'setPrefs', settings: change }).catch(() => {});
+    });
+  }
+}
+
+// ---------- The finish ----------
+
+let finished = false;
+function finish(fresh: boolean) {
+  const n = word ? 1 : 0;
+  const secs = saved.t0 && saved.t1 ? Math.max(1, Math.round((saved.t1 - saved.t0) / 1000)) : 0;
+  const time = secs ? (secs < 60 ? `${secs} s` : `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`) : '';
+  $('[data-stats]').textContent = [n ? '1 word kept' : '', time ? `done in ${time}` : ''].filter(Boolean).join(' · ');
+  if (finished) return;
+  finished = true;
+  document.body.classList.toggle('ob-fresh', fresh);
+  if (fresh && sounds) playSave();
 }
 
 // ---------- Talking to the extension (src/content/bridge.ts) ----------
@@ -168,75 +236,23 @@ function extensionHere(ms = 900): Promise<boolean> {
   });
 }
 
-// ---------- 注音 or pinyin ----------
-
-/** On the sheet: the extension's own setting when it lets the page change it (1.9.3+), else this site's. */
-async function readings(ext: boolean) {
-  const seg = $('[data-pron]');
-  let viaExt = false;
-  if (ext) {
-    const prefs = await ask<{ can?: string[] }>({ type: 'prefs' }).catch(() => null);
-    if (!prefs?.can?.includes('pron')) return; // an older version: its Settings has the choice
-    viaExt = true;
-  }
-  const show = () => {
-    for (const b of $$('button', seg)) b.setAttribute('aria-pressed', String(b.dataset.p === sitePron()));
-    drawWord();
-  };
-  seg.addEventListener('click', (e) => {
-    const p = (e.target as HTMLElement).closest<HTMLElement>('[data-p]')?.dataset.p;
-    if ((p !== 'zhuyin' && p !== 'pinyin') || p === sitePron()) return;
-    if (viaExt) void ask({ type: 'setPron', pron: p });
-    else setSitePron(p);
-  });
-  onPron(show);
-  show();
-  seg.hidden = false;
-}
-
-// ---------- Staging's picker ----------
-
-function picker() {
-  const box = h('div', { class: 'picker', role: 'group', 'aria-label': 'Look' });
-  for (const { l, name } of LOOKS) {
-    const b = h('button', { type: 'button', 'data-l': l, 'aria-pressed': String(l === look) }, h('b', null, l.toUpperCase()), h('span', { class: 'pk-name' }, name));
-    box.append(b);
-  }
-  const again = h('button', { type: 'button', 'data-again': '' }, 'Start over');
-  box.append(again);
-  box.addEventListener('click', (e) => {
-    const t = e.target as HTMLElement;
-    if (t.closest('[data-again]')) {
-      put('local', KEY, null);
-      location.reload();
-      return;
-    }
-    const b = t.closest<HTMLElement>('[data-l]');
-    if (!b) return;
-    look = b.dataset.l as Look;
-    put('session', 'cb-onboard', look);
-    put('local', 'cb-onboard-look', look);
-    for (const x of $$('[data-l]', box)) x.setAttribute('aria-pressed', String(x === b));
-    render();
-  });
-  document.body.append(box);
-}
-
 // ---------- Start ----------
 
+function startOver() {
+  const b = h('button', { type: 'button', class: 'picker' }, 'Start over');
+  b.addEventListener('click', () => {
+    put('local', KEY, null);
+    location.reload();
+  });
+  document.body.append(b);
+}
+
 async function start() {
-  if (editing) {
-    // Chris edits the words: every step on show.
-    look = 'b';
-    root.classList.remove('deciding');
-    return render();
-  }
-  const l = await onboardLook();
-  if (!l) return location.replace('/brain/guide#welcome');
-  look = l;
+  if (!editing && !(await wantsOnboard())) return location.replace('/brain/guide#welcome');
   render();
   root.classList.remove('deciding');
-  if (testHost()) picker();
+  if (editing) return;
+  if (testHost()) startOver();
 
   addEventListener('cb-did', (e) => {
     const { did, word: w } = (e as CustomEvent<{ did: string; word?: string }>).detail;
@@ -244,18 +260,28 @@ async function start() {
     if (did !== 'stamp') return;
     if (w && WORDS[w]) word = { w, p: WORDS[w][0], g: WORDS[w][1] };
     mark('card', 'stamp');
-    void latest();
   });
-  for (const a of $$('[data-done]')) a.addEventListener('click', () => mark(a.dataset.done as Step));
-  addEventListener('resize', place);
+  for (const a of $$('[data-next]')) a.addEventListener('click', () => mark(a.dataset.next as Step));
+  new ResizeObserver(place).observe($('.ob-sheet'));
+  void document.fonts?.ready.then(place);
+  choices();
+  preview();
 
-  const ext = await extensionHere();
-  // Chrome (and Edge, Brave…): pin the button, and tabs from before the install need a reload.
-  if (ext && /Chrome\/|Chromium\//.test(navigator.userAgent)) $('[data-chrome]').hidden = false;
-  void readings(ext);
+  ext = await extensionHere();
+  if (ext) {
+    const p = await ask<{ sounds?: boolean; can?: string[]; now?: { pron?: string; pinyin?: boolean; translation?: string; pageColors?: boolean } }>({ type: 'prefs' }).catch(() => null);
+    sounds = p?.sounds ?? true;
+    canPrefs = !!p?.can?.includes('pageColors');
+    if (p?.now) {
+      prefs.over = p.now.pinyin === false ? 'none' : p.now.pron === 'pinyin' ? 'pinyin' : 'zhuyin';
+      if (p.now.translation === 'show' || p.now.translation === 'blur' || p.now.translation === 'hide') prefs.translation = p.now.translation;
+      prefs.pageColors = !!p.now.pageColors;
+      preview();
+    }
+    // Chrome (and Edge, Brave…): pin the button, and tabs from before the install need a reload.
+    if (/Chrome\/|Chromium\//.test(navigator.userAgent)) $('[data-chrome]').hidden = false;
+  }
   render();
-  if (done.has('stamp')) void latest();
-  place();
 }
 
 void start();

@@ -781,6 +781,11 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
 
   // src/content/bridge.ts
   init_browser_shim();
+
+  // src/shared/page-prefs.ts
+  init_browser_shim();
+
+  // src/content/bridge.ts
   function signal(did) {
     location.origin === "https://chinese.cristianbagrin.com" && window === window.top && window.postMessage({ cb: "did", did }, location.origin);
   }

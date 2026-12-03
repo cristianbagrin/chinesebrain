@@ -1,16 +1,8 @@
 // Who gets the new first run (/brain/start). The extension opens /brain/guide#welcome when it's installed; with the
 // `brain.onboard` switch (site/worker.js SWITCHES) on, that page hands over to /brain/start. Someone who just installed
 // has no account, so the switch is read signed out too: then only "on for Everyone" counts.
-// On staging and locally, `?onboard=a|b|c` picks a look for this tab without the switch, `?onboard=0` turns it off.
+// On staging and locally, `?onboard=1` turns it on for this tab without the switch, `?onboard=0` off.
 import { testHost } from '../dash2/gate.ts';
-
-export type Look = 'a' | 'b' | 'c';
-export const LOOKS: { l: Look; name: string }[] = [
-  { l: 'a', name: 'One step at a time' },
-  { l: 'b', name: 'Checklist' },
-  { l: 'c', name: 'Hints in place' },
-];
-const isLook = (v: string | null): v is Look => v === 'a' || v === 'b' || v === 'c';
 
 function get(store: 'session' | 'local', k: string): string | null {
   try {
@@ -29,14 +21,13 @@ export function put(store: 'session' | 'local', k: string, v: string | null) {
   }
 }
 
-/** The look this visitor gets, or null for today's How it works. */
-export async function onboardLook(): Promise<Look | null> {
+/** Does this visitor get the first run (else today's How it works)? */
+export async function wantsOnboard(): Promise<boolean> {
   if (testHost()) {
     const q = new URLSearchParams(location.search).get('onboard');
-    if (q === '0') put('session', 'cb-onboard', '0');
-    else if (isLook(q)) put('session', 'cb-onboard', q);
+    if (q != null) put('session', 'cb-onboard', q === '0' ? '0' : '1');
     const tab = get('session', 'cb-onboard');
-    if (tab) return isLook(tab) ? tab : null;
+    if (tab) return tab === '1';
   }
   const token = get('local', 'cb-token') ?? '';
   try {
@@ -44,13 +35,10 @@ export async function onboardLook(): Promise<Look | null> {
     const stop = setTimeout(() => ctl.abort(), 2500);
     const res = await fetch('/api/brain/flags', { headers: token ? { Authorization: `Bearer ${token}` } : {}, signal: ctl.signal });
     clearTimeout(stop);
-    if (!res.ok) return null;
+    if (!res.ok) return false;
     const d = (await res.json()) as { flags?: string[] };
-    if (!d.flags?.includes('brain.onboard')) return null;
+    return !!d.flags?.includes('brain.onboard');
   } catch {
-    return null;
+    return false;
   }
-  // The picked look for everyone; staging remembers the last one tried.
-  const tried = testHost() ? get('local', 'cb-onboard-look') : null;
-  return isLook(tried) ? tried : 'a';
 }

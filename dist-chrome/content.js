@@ -2144,6 +2144,25 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
 
   // src/content/bridge.ts
   init_browser_shim();
+
+  // src/shared/page-prefs.ts
+  init_browser_shim();
+  var PAGE_PREFS = {
+    pron: ["zhuyin", "pinyin"],
+    pinyin: [!0, !1],
+    translation: ["show", "blur", "hide"],
+    pageColors: [!0, !1]
+  };
+  function pagePrefs(want) {
+    if (!want || typeof want != "object" || Array.isArray(want)) return null;
+    let entries = Object.entries(want);
+    if (!entries.length) return null;
+    for (let [k, v] of entries)
+      if (!Object.hasOwn(PAGE_PREFS, k) || !PAGE_PREFS[k].includes(v)) return null;
+    return want;
+  }
+
+  // src/content/bridge.ts
   var PASSED = /* @__PURE__ */ new Set(["allData", "setStatus", "getWord", "importWords", "importList", "account", "syncNow", "resetWords", "restoreList"]);
   function signal(did) {
     location.origin === "https://chinese.cristianbagrin.com" && window === window.top && window.postMessage({ cb: "did", did }, location.origin);
@@ -2156,11 +2175,13 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
       let reply = (result, error) => window.postMessage({ cb: "res", id: d.id, result, error }, location.origin);
       try {
         let m = d.msg;
-        if (m?.type === "prefs") reply({ sounds: state.settings.sounds, pron: state.settings.pron, version: import_browser_polyfill_min.default.runtime.getManifest().version, can: ["pron"] });
-        else if (m?.type === "setPron") {
-          let pron3 = m.pron;
-          if (pron3 !== "zhuyin" && pron3 !== "pinyin") return reply(void 0, "Not something the page can ask for.");
-          reply(await import_browser_polyfill_min.default.runtime.sendMessage({ type: "saveSettings", settings: { pron: pron3 } }));
+        if (m?.type === "prefs") {
+          let s = state.settings, now = Object.fromEntries(Object.keys(PAGE_PREFS).map((k) => [k, s[k]]));
+          reply({ sounds: s.sounds, pron: s.pron, version: import_browser_polyfill_min.default.runtime.getManifest().version, can: Object.keys(PAGE_PREFS), now });
+        } else if (m?.type === "setPrefs") {
+          let want = pagePrefs(m.settings);
+          if (!want) return reply(void 0, "Not something the page can ask for.");
+          reply(await import_browser_polyfill_min.default.runtime.sendMessage({ type: "saveSettings", settings: want }));
         } else m?.type === "mark" ? (typeof m.at == "number" && await import_browser_polyfill_min.default.storage.local.set({ lastExportAt: m.at }), reply((await import_browser_polyfill_min.default.storage.local.get("lastExportAt")).lastExportAt ?? 0)) : m?.type && PASSED.has(m.type) ? reply(await import_browser_polyfill_min.default.runtime.sendMessage(m)) : reply(void 0, "Not something the page can ask for.");
       } catch (err) {
         reply(void 0, String(err instanceof Error ? err.message : err));

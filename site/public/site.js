@@ -316,7 +316,6 @@
   var testHost = () => /(^|\.)localhost$|^127\.0\.0\.1$|^\[::1\]$|(^|[.-])staging[.-]/.test(location.hostname);
 
   // site/src/onboard/gate.ts
-  var isLook = (v) => v === "a" || v === "b" || v === "c";
   function get(store, k) {
     try {
       return (store === "session" ? sessionStorage : localStorage).getItem(k);
@@ -331,22 +330,20 @@
     } catch {
     }
   }
-  async function onboardLook() {
+  async function wantsOnboard() {
     if (testHost()) {
       let q = new URLSearchParams(location.search).get("onboard");
-      q === "0" ? put("session", "cb-onboard", "0") : isLook(q) && put("session", "cb-onboard", q);
+      q != null && put("session", "cb-onboard", q === "0" ? "0" : "1");
       let tab = get("session", "cb-onboard");
-      if (tab) return isLook(tab) ? tab : null;
+      if (tab) return tab === "1";
     }
     let token = get("local", "cb-token") ?? "";
     try {
       let ctl = new AbortController(), stop = setTimeout(() => ctl.abort(), 2500), res = await fetch("/api/brain/flags", { headers: token ? { Authorization: `Bearer ${token}` } : {}, signal: ctl.signal });
-      if (clearTimeout(stop), !res.ok || !(await res.json()).flags?.includes("brain.onboard")) return null;
+      return clearTimeout(stop), res.ok ? !!(await res.json()).flags?.includes("brain.onboard") : !1;
     } catch {
-      return null;
+      return !1;
     }
-    let tried = testHost() ? get("local", "cb-onboard-look") : null;
-    return isLook(tried) ? tried : "a";
   }
 
   // site/src/site.ts
@@ -372,8 +369,8 @@
   if (location.hash === "#welcome") {
     root2.classList.add("welcome");
     for (let el of $$("[data-welcome]")) el.textContent = el.dataset.welcome;
-    location.pathname.replace(/\/$/, "") === "/brain/guide" && (root2.classList.add("deciding"), onboardLook().then((look) => {
-      look ? location.replace(`/brain/start${testHost() ? `?onboard=${look}` : ""}`) : root2.classList.remove("deciding");
+    location.pathname.replace(/\/$/, "") === "/brain/guide" && (root2.classList.add("deciding"), wantsOnboard().then((yes) => {
+      yes ? location.replace(`/brain/start${testHost() ? "?onboard=1" : ""}`) : root2.classList.remove("deciding");
     }));
   }
   function did(what, word) {
