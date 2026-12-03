@@ -88,7 +88,11 @@ tells "never had" from "deleted" (brainGet returns null for both). Built after l
 - Trees: hard to see how a month went; a tree grows only on days he did something. Experiment (petals, other models, or clearer trees).
 
 ## Waiting on you
+- Accept Mozilla's updated Firefox Add-on Distribution Agreement (addons.mozilla.org › Developer Hub › API keys): extension 1.9.2's release stopped there (Chrome waits behind it). Then re-run the failed Release run.
+- Essays marked when you finish writing, instead of at 5 am? Same Opus job, only the timing changes (you'd lose editing after "done").
+- Real Gemini pictures: not now (Dec 3).
 
 ## Next wave (lead)
+- Dec 4: check meta `brain_live` (first automatic runs: why = extension / plus), tonight's test for Order it items and a listening item without a false premise.
 - Listening questions without a false premise (test prompt: after lane I lands).
 
