@@ -30,6 +30,9 @@ type Env = {
   POLLINATIONS_KEY?: string;
   ASSETS?: { fetch(r: Request | string): Promise<Response> };
   IMAGES?: Images;
+  GEMINI_KEY?: string;
+  AI?: { run(model: string, input: Record<string, unknown>): Promise<unknown> };
+  BRAINS?: NonNullable<Parameters<typeof ai.image>[0]['BRAINS']>;
 };
 type ImgOut = { response(): Response; contentType(): string };
 type Images = {
@@ -216,7 +219,115 @@ const PICTURE_RULES = `How his flashcard pictures work (his rules):
 - Funny and over the top beats polite; the meaning must land at a glance.
 - Words only when they genuinely help an abstract word: a short Traditional-Chinese speech bubble or sign. Never the target word itself, no captions or labels. Otherwise say "no text".`;
 
-type Plan = { word: string; query: string; prompts: string[]; drawn?: string[]; tried?: number };
+/** v: the scene prompt's version (SCENES_V) when the plus.pics switch wrote it; none for the old prompt. */
+type Plan = { word: string; query: string; prompts: string[]; drawn?: string[]; tried?: number; v?: number };
+const SCENES_V = 2;
+
+// The way his Gemini pictures actually look (studied 2026-12-03 on 16 he made): one everyday moment acted out by one or
+// two people, the meaning in their faces and bodies; loose brush-pen ink and light watercolor in muted clothes colors;
+// pure white around small full-body figures. Claude writes only the scene; the look is fixed here, the same every time,
+// so every card's picture belongs to one set. Picked by two blind judges over three prompt versions and five drawers
+// (docs/lessons.md, Dec 3): this prompt on MAI 2.7.
+export const STYLE = 'Style: a hand-drawn illustration in loose, confident black brush-pen ink outlines with soft, light watercolor washes inside them, like a modern Taiwanese picture book or webcomic sketch: flat and matte, no 3D, no glossy shading, no crayon texture. Muted, natural colors: navy, sage green, mustard ochre, denim blue, khaki and warm skin tones; the one thing that carries the meaning in a slightly stronger tone of the same palette. Taiwanese people with simple, friendly faces and clear, readable expressions, drawn full-body, the main figure about half as tall as the picture. Pure white (#FFFFFF) background, no scenery, no frame, no border, no panels: the figures stand in the middle with wide empty white space all around (at least 60% of the picture empty), a faint shadow under their feet at most.';
+
+function scenePrompt(word: string, meaning: string, sentence: string) {
+  return `Chris is making a flashcard for the Taiwanese Chinese word ${word}${meaning ? ` (${meaning})` : ''}${sentence ? `, in the sentence ${sentence}` : ''}. He wants two pictures for it, made the way his favorite flashcard pictures work, and English search words for photos.
+
+How his favorite pictures work:
+- Each is one moment from everyday life in Taiwan where this exact word is what you'd say. The first is usually the sentence's own situation, acted out; the second a different everyday moment where the word fits just as naturally (not the first one redrawn).
+- Real people doing a real thing. No symbols or metaphors: no scales, glowing arrows, locks, hearts, ribbons, floating icons, thought diagrams.
+- The meaning is carried by faces and bodies, acted big like a gag comic: the one the word is about overreacts (tears streaming, jaw dropped, down on one knee, slumped to the floor, sweat flying), the other stays deadpan or calm for contrast. One clear feeling per person, readable from across a room. Funny beats polite: exaggerate the acting, never the setting.
+- Show the cause and the reaction together (the person and what they react to), and make the scene rule out the nearest confusion (失望 is let down by a result, not angry or grieving; 拒絕 turns down an offer, not ignores someone).
+- One or two people (a third only if the word needs a crowd), at most three props, and nothing else: no room, no background, at most the one piece of furniture the action needs.
+- Words only when a short spoken line makes the meaning click (果然: the friend says a deadpan 我就知道。; 心意: 謝謝喔！). Then one reaction of at most 6 Traditional Chinese characters, everyday words only: never the target word, never the card's own sentence. Otherwise none (most pictures need none).
+
+scene: 40 to 80 words of plain English an image model can draw: who (age, look, clothes), what they do, their faces, the props, where they stand. Nothing about drawing style or colors (that is fixed).
+say: the spoken line, or "".
+query: English search words for Wikimedia Commons photos that show the word at a glance, with a word that rules out the wrong sense ("apple fruit", not "apple"); add Taiwan when Taiwan's version looks different.
+
+Reply with only this JSON: {"query": string, "scenes": [{"scene": string, "say": string}, {"scene": string, "say": string}]}`;
+}
+/** A scene and its line, put together with the fixed look into what the image model reads. */
+const NO_TEXT = 'No text, letters or numbers anywhere.';
+export function drawPrompt(scene: string, say: string) {
+  const line = say.trim().replace(/["「」]/g, '').slice(0, 12);
+  return `${scene.trim()} ${line ? `One of them says "${line}", written once as a small handwritten line of Traditional Chinese beside them (no speech bubble outline); no other text anywhere.` : NO_TEXT}\n\n${STYLE}`;
+}
+/** Only some drawers write Chinese (MAI's and Gemini's do; FLUX.2 klein makes characters up): the others get no line. */
+const WRITES_CHINESE = /mai-image|gemini|nano-banana/;
+export const forDrawer = (prompt: string, model: string) =>
+  WRITES_CHINESE.test(model) ? prompt : prompt.replace(/One of them says "[^"]*", written once as[^;]*; no other text anywhere\./, NO_TEXT);
+/** Claude's two scenes for a word, as image prompts, and the photo search words. */
+async function planScenes(env: Env, model: string, word: string, meaning: string, sentence: string) {
+  const r = await ai.text(env, model, scenePrompt(word, meaning, sentence), { effort: 'low', job: 'pictures' });
+  const j = JSON.parse(/\{[\s\S]*\}/.exec(r.text)?.[0] ?? '{}');
+  const prompts = (Array.isArray(j.scenes) ? j.scenes : [])
+    .filter((s: { scene?: unknown }) => typeof s?.scene === 'string' && s.scene.trim())
+    .slice(0, 2)
+    .map((s: { scene: string; say?: unknown }) => drawPrompt(s.scene, typeof s.say === 'string' ? s.say : ''));
+  return { query: String(j.query || ''), prompts };
+}
+
+/** One picture from any drawer: Pollinations and Gemini through ai.ts, Workers AI here (its own binding, inside the
+ *  account's free daily allowance). Staging has no Gemini key: it borrows production's, as it does Pollinations'. */
+export async function draw(env: Env, model: string, prompt: string): Promise<{ bytes: ArrayBuffer; type: string }> {
+  const i = model.indexOf(':'), where = model.slice(0, i), name = model.slice(i + 1);
+  if (where === 'gemini' && !env.GEMINI_KEY && env.BRAINS) return env.BRAINS.image(model, prompt);
+  if (where !== 'workers-ai') return ai.image(env, model, prompt);
+  if (!env.AI) throw new Error('No Workers AI binding.');
+  let out: unknown;
+  if (/flux-2/.test(name)) {
+    // the FLUX.2 models take a form, even for a prompt alone
+    const form = new FormData();
+    form.append('prompt', prompt);
+    form.append('width', '1024');
+    form.append('height', '1024');
+    const body = new Response(form);
+    out = await env.AI.run(name, { multipart: { body: body.body, contentType: body.headers.get('content-type') } });
+  } else if (name.startsWith('@cf/')) out = await env.AI.run(name, { prompt, width: 1024, height: 1024 });
+  // another company's model through Cloudflare (Gemini's, say): paid from the account's AI Gateway credits
+  else out = await env.AI.run(name, { prompt, aspect_ratio: '1:1' });
+  const img = (out as { image?: string; result?: { image?: string } })?.image ?? (out as { result?: { image?: string } })?.result?.image;
+  if (!img) throw new Error(`${model}: no picture ${JSON.stringify(out).slice(0, 300)}`);
+  if (/^https:\/\//.test(img)) {
+    const r = await fetch(img);
+    if (!r.ok) throw new Error(`${model}: ${r.status}`);
+    return { bytes: await r.arrayBuffer(), type: r.headers.get('Content-Type') ?? 'image/png' };
+  }
+  const bin = atob(img.replace(/^data:[^,]+,/, '')), bytes = new Uint8Array(bin.length);
+  for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+  const type = bytes[0] === 0x89 ? 'image/png' : bytes[0] === 0x52 ? 'image/webp' : 'image/jpeg';
+  return { bytes: bytes.buffer, type };
+}
+
+/** POST push/pictures-try (staging, for the picture experiments): one word's plan by the old prompt or the scene
+ *  prompt, drawn by each drawer named, kept in this copy's R2. Returns the prompts and where each picture went. */
+export async function tryPictures(env: Env, b: { word?: unknown; meaning?: unknown; sentence?: unknown; model?: unknown; how?: unknown; drawers?: unknown; prompts?: unknown; pick?: unknown }) {
+  const word = String(b.word ?? '').trim(), meaning = String(b.meaning ?? ''), sentence = String(b.sentence ?? '');
+  if (!word) throw new Bad('No word.');
+  let prompts: string[] = Array.isArray(b.prompts) ? b.prompts.map(String) : [];
+  let query = '';
+  if (!prompts.length) {
+    if (b.how === 'skill') {
+      const r = await ai.text(env, modelOf(b.model), planPrompt(word, meaning, sentence), { effort: 'low', job: 'pictures' });
+      const j = JSON.parse(/\{[\s\S]*\}/.exec(r.text)?.[0] ?? '{}');
+      prompts = (Array.isArray(j.prompts) ? j.prompts : []).map(String);
+      query = String(j.query ?? '');
+    } else ({ prompts, query } = await planScenes(env, modelOf(b.model), word, meaning, sentence));
+  }
+  const pick = Math.max(0, Math.min(prompts.length - 1, Number(b.pick) || 0));
+  const drawers = (Array.isArray(b.drawers) ? b.drawers : []).map(String);
+  const made = await Promise.all(drawers.map(async (m) => {
+    const t0 = Date.now();
+    try {
+      const im = await draw(env, m, forDrawer(prompts[pick], m));
+      return { drawer: m, url: await keepMedia(env, im.bytes, im.type), secs: (Date.now() - t0) / 1000 };
+    } catch (e) {
+      return { drawer: m, err: String((e as Error).message).slice(0, 400), secs: (Date.now() - t0) / 1000 };
+    }
+  }));
+  return { word, query, prompts, made };
+}
 
 function planPrompt(word: string, meaning: string, sentence: string) {
   return `Chris is making a flashcard for the Taiwan Mandarin word ${word}${meaning ? ` (${meaning})` : ''}${sentence ? `, in the sentence ${sentence}` : ''}. Its picture: two drawings, and photos from Wikimedia Commons.
@@ -241,17 +352,37 @@ async function savePlan(env: Env, p: Plan) {
     .bind(picsId(p.word), data, await hex(data), Date.now()).run();
 }
 
+/** Who draws, by his Settings › Drawings, under the plus.pics switch: MAI draws both scenes (the blind judge's pick,
+ *  Dec 3); Gemini (Nano Banana 2 Lite through Cloudflare, paid from the account's AI Gateway credits, ~4 cents) draws
+ *  the first and MAI the second. */
+export const GEMINI_DRAWER = 'workers-ai:google/nano-banana-2-lite';
+const sceneDrawers = (drawer: unknown) =>
+  drawer === 'flux' ? [DRAWERS[1], DRAWERS[1]] : drawer === 'gemini' ? [GEMINI_DRAWER, DRAWERS[0]] : [DRAWERS[0], DRAWERS[0]];
+
 /** POST plus/drawings {word, meaning, sentence, again}: two drawings in his flashcard style (kept, so a card opened
- *  again shows the same ones; `again` draws two more), and Claude's search words for better photos. */
-export async function drawings(env: Env, b: { word?: unknown; meaning?: unknown; sentence?: unknown; again?: unknown; model?: unknown; drawer?: unknown }) {
+ *  again shows the same ones; `again` draws two more), and Claude's search words for better photos. `scenes` (the
+ *  plus.pics switch): Claude writes two scenes and the look is fixed (STYLE), as his Gemini pictures are. */
+export async function drawings(env: Env, b: { word?: unknown; meaning?: unknown; sentence?: unknown; again?: unknown; model?: unknown; drawer?: unknown; scenes?: unknown }) {
   const word = String(b.word ?? '').trim().slice(0, 30);
   if (!word) throw new Bad('No word.');
+  const scenes = !!b.scenes, meaning = String(b.meaning ?? '').slice(0, 200), sentence = String(b.sentence ?? '').slice(0, 300);
   let p = await loadPlan(env, word);
+  // a plan from the old prompt is written again the first time the switch is on (its drawings stay)
+  if (scenes && p && p.v !== SCENES_V) {
+    const s = await planScenes(env, modelOf(b.model), word, meaning, sentence);
+    if (s.prompts.length) p = { ...p, query: s.query || p.query, prompts: s.prompts, v: SCENES_V };
+    await savePlan(env, p);
+  }
   if (!p) {
-    const r = await ai.text(env, modelOf(b.model), planPrompt(word, String(b.meaning ?? '').slice(0, 200), String(b.sentence ?? '').slice(0, 300)), { effort: 'low', job: 'pictures' });
-    const j = JSON.parse(/\{[\s\S]*\}/.exec(r.text)?.[0] ?? '{}');
-    const prompts = (Array.isArray(j.prompts) ? j.prompts : []).map(String).filter(Boolean).slice(0, 2);
-    p = { word, query: String(j.query || ''), prompts: prompts.length ? prompts : [word] };
+    if (scenes) {
+      const s = await planScenes(env, modelOf(b.model), word, meaning, sentence);
+      p = { word, query: s.query, prompts: s.prompts.length ? s.prompts : [word], v: SCENES_V };
+    } else {
+      const r = await ai.text(env, modelOf(b.model), planPrompt(word, meaning, sentence), { effort: 'low', job: 'pictures' });
+      const j = JSON.parse(/\{[\s\S]*\}/.exec(r.text)?.[0] ?? '{}');
+      const prompts = (Array.isArray(j.prompts) ? j.prompts : []).map(String).filter(Boolean).slice(0, 2);
+      p = { word, query: String(j.query || ''), prompts: prompts.length ? prompts : [word] };
+    }
     await savePlan(env, p);
   }
   const errs: string[] = [];
@@ -260,9 +391,10 @@ export async function drawings(env: Env, b: { word?: unknown; meaning?: unknown;
     p.tried = Date.now();
     const made = await Promise.all(
       // who draws: both models (one picture each), or two from the one he picked
-      (b.drawer === 'mai' ? [DRAWERS[0], DRAWERS[0]] : b.drawer === 'flux' ? [DRAWERS[1], DRAWERS[1]] : DRAWERS).map(async (m, i) => {
+      (scenes ? sceneDrawers(b.drawer) : b.drawer === 'mai' ? [DRAWERS[0], DRAWERS[0]] : b.drawer === 'flux' ? [DRAWERS[1], DRAWERS[1]] : DRAWERS).map(async (m, i) => {
         try {
-          const im = await ai.image(env, m, p!.prompts[i % p!.prompts.length]);
+          const prompt = p!.prompts[i % p!.prompts.length];
+          const im = scenes ? await draw(env, m, forDrawer(prompt, m)) : await ai.image(env, m, prompt);
           return await keepMedia(env, im.bytes, im.type);
         } catch (e) {
           errs.push(String((e as Error).message).slice(0, 200));
