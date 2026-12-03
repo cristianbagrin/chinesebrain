@@ -19,13 +19,13 @@
 <main class="d2-main d2 ob">
   <div class="ob-head">
     <h1 class="ob-title">Your first word</h1>
-    <ol class="ob-bar" data-bar lang="zh-Hant" aria-label="Progress">
+    <ol class="ob-bar" data-cb-own data-bar lang="zh-Hant" aria-label="Progress">
       <li data-box="card"><b>你</b></li><li data-box="stamp"><b>準</b></li><li data-box="prefs" data-ext><b>備</b></li><li data-box="dash" data-ext><b>好</b></li><li data-box="watch" data-ext><b>了</b></li>
     </ol>
   </div>
 
   <section class="ob-sheet" aria-label="Try it here">
-    <div class="ob-hint" data-hint aria-live="polite">
+    <div class="ob-hint" data-cb-own data-hint aria-live="polite">
       <div data-say="card"><h2><span class="mouse">Hover</span><span class="touch">Tap</span> <span lang="zh-Hant">夜市</span></h2></div>
       <div data-say="stamp" hidden><h2><span class="mouse">Press <kbd>1</kbd> to keep it</span><span class="touch">Tap <b class="seal fresh" lang="zh-Hant">新</b> to keep it</span></h2><p class="ob-seals"><span><b class="seal fresh" lang="zh-Hant">新</b>new</span><span><b class="seal learning" lang="zh-Hant">學</b>learning</span><span><b class="seal known" lang="zh-Hant">熟</b>known</span></p></div>
       <div data-say="prefs" hidden><h2>Kept! Now make it yours</h2></div>
@@ -37,10 +37,10 @@
   </section>
 
   <section class="ob-panel" data-panel="prefs" hidden>
-    <div class="ob-video" aria-hidden="true">
+    <div class="ob-video" data-cb-own aria-hidden="true">
       <div class="ob-band"><p class="ob-zh" lang="zh-Hant" data-sub></p><p class="ob-en">Let's go to the night market for dinner.</p></div>
     </div>
-    <div class="ob-choices">
+    <div class="ob-choices" data-cb-own>
       <div class="ob-choice"><span>Over the characters</span><div class="pron ob-seg" role="group" aria-label="Over the characters" data-choice="over"><button type="button" data-v="zhuyin" lang="zh-Hant">注音</button><button type="button" data-v="pinyin">Pinyin</button><button type="button" data-v="none">None</button></div></div>
       <div class="ob-choice"><span>English line</span><div class="pron ob-seg" role="group" aria-label="English line" data-choice="translation"><button type="button" data-v="show">Show</button><button type="button" data-v="blur">Blur</button><button type="button" data-v="hide">Hide</button></div></div>
       <div class="ob-choice"><span>Word colors on every website</span><div class="pron ob-seg" role="group" aria-label="Word colors on every website" data-choice="pageColors"><button type="button" data-v="on">On</button><button type="button" data-v="off">Off</button></div></div>
@@ -54,7 +54,7 @@
   </section>
 
   <section class="ob-panel" data-panel="watch" hidden>
-    <div class="ob-go">
+    <div class="ob-go" data-cb-own>
       <a class="ob-tile" href="https://www.youtube.com/results?search_query=%E5%8F%B0%E7%81%A3&amp;sp=EgIoAQ%253D%253D" target="_blank" rel="noopener" data-next="watch"><b class="seal" lang="zh-Hant">影</b><span><strong>YouTube</strong>Videos with Chinese subtitles</span></a>
       <a class="ob-tile" href="https://www.netflix.com/search?q=Taiwan" target="_blank" rel="noopener" data-next="watch"><b class="seal" lang="zh-Hant">劇</b><span><strong>Netflix</strong>Pick Chinese (Traditional) subtitles</span></a>
     </div>
@@ -65,11 +65,11 @@
   </section>
 
   <section class="ob-panel ob-finish" data-panel="done" hidden>
-    <b class="ob-zan" lang="zh-Hant" aria-hidden="true">讚</b>
-    <h2 lang="zh-Hant">你準備好了！</h2>
+    <div class="ob-cheer" data-cb-own><b class="ob-zan" lang="zh-Hant" aria-hidden="true">讚</b>
+    <h2 lang="zh-Hant">你準備好了！</h2></div>
     <p>You're ready. Hover any Chinese, anywhere.</p>
     <p class="ob-stats" data-stats data-js-text></p>
-    <div class="ob-go" data-again>
+    <div class="ob-go" data-cb-own data-again>
       <a class="ob-tile" href="https://www.youtube.com/results?search_query=%E5%8F%B0%E7%81%A3&amp;sp=EgIoAQ%253D%253D" target="_blank" rel="noopener"><b class="seal" lang="zh-Hant">影</b><span><strong>YouTube</strong>Videos with Chinese subtitles</span></a>
       <a class="ob-tile" href="https://www.netflix.com/search?q=Taiwan" target="_blank" rel="noopener"><b class="seal" lang="zh-Hant">劇</b><span><strong>Netflix</strong>Pick Chinese (Traditional) subtitles</span></a>
     </div>

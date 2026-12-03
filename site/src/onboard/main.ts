@@ -236,7 +236,21 @@ function extensionHere(ms = 900): Promise<boolean> {
   });
 }
 
+/** The extension's settings as they are now (never a guess: its defaults change between versions). */
+async function readPrefs() {
+  const p = await ask<{ sounds?: boolean; can?: string[]; now?: { pron?: string; pinyin?: boolean; translation?: string; pageColors?: boolean } }>({ type: 'prefs' }).catch(() => null);
+  sounds = p?.sounds ?? true;
+  canPrefs = !!p?.can?.includes('pageColors');
+  if (!p?.now) return;
+  prefs.over = p.now.pinyin === false ? 'none' : p.now.pron === 'pinyin' ? 'pinyin' : 'zhuyin';
+  if (p.now.translation === 'show' || p.now.translation === 'blur' || p.now.translation === 'hide') prefs.translation = p.now.translation;
+  prefs.pageColors = !!p.now.pageColors;
+  preview();
+}
+
 // ---------- Start ----------
+// Decorative Chinese (the progress squares, the hint, the preview, the 讚 finish) carries data-cb-own in start.html:
+// the extension's lookup and page colors leave it alone, so only the sentence (and the kept word) opens a card.
 
 function startOver() {
   const b = h('button', { type: 'button', class: 'picker' }, 'Start over');
@@ -269,15 +283,9 @@ async function start() {
 
   ext = await extensionHere();
   if (ext) {
-    const p = await ask<{ sounds?: boolean; can?: string[]; now?: { pron?: string; pinyin?: boolean; translation?: string; pageColors?: boolean } }>({ type: 'prefs' }).catch(() => null);
-    sounds = p?.sounds ?? true;
-    canPrefs = !!p?.can?.includes('pageColors');
-    if (p?.now) {
-      prefs.over = p.now.pinyin === false ? 'none' : p.now.pron === 'pinyin' ? 'pinyin' : 'zhuyin';
-      if (p.now.translation === 'show' || p.now.translation === 'blur' || p.now.translation === 'hide') prefs.translation = p.now.translation;
-      prefs.pageColors = !!p.now.pageColors;
-      preview();
-    }
+    await readPrefs();
+    // Changed in the toolbar menu or Settings meanwhile: the choices follow.
+    addEventListener('focus', () => void readPrefs());
     // Chrome (and Edge, Brave…): pin the button, and tabs from before the install need a reload.
     if (/Chrome\/|Chromium\//.test(navigator.userAgent)) $('[data-chrome]').hidden = false;
   }

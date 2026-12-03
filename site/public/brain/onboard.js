@@ -378,6 +378,10 @@
       addEventListener("message", on);
     });
   }
+  async function readPrefs() {
+    let p = await ask({ type: "prefs" }).catch(() => null);
+    sounds = p?.sounds ?? !0, canPrefs = !!p?.can?.includes("pageColors"), p?.now && (prefs.over = p.now.pinyin === !1 ? "none" : p.now.pron === "pinyin" ? "pinyin" : "zhuyin", (p.now.translation === "show" || p.now.translation === "blur" || p.now.translation === "hide") && (prefs.translation = p.now.translation), prefs.pageColors = !!p.now.pageColors, preview());
+  }
   function startOver() {
     let b = h("button", { type: "button", class: "picker" }, "Start over");
     b.addEventListener("click", () => {
@@ -392,11 +396,7 @@
         (did === "card" || did === "select") && mark("card"), did === "stamp" && (w && WORDS[w] && (word = { w, p: WORDS[w][0], g: WORDS[w][1] }), mark("card", "stamp"));
       });
       for (let a of $$("[data-next]")) a.addEventListener("click", () => mark(a.dataset.next));
-      if (new ResizeObserver(place).observe($(".ob-sheet")), document.fonts?.ready.then(place), choices(), preview(), ext = await extensionHere(), ext) {
-        let p = await ask({ type: "prefs" }).catch(() => null);
-        sounds = p?.sounds ?? !0, canPrefs = !!p?.can?.includes("pageColors"), p?.now && (prefs.over = p.now.pinyin === !1 ? "none" : p.now.pron === "pinyin" ? "pinyin" : "zhuyin", (p.now.translation === "show" || p.now.translation === "blur" || p.now.translation === "hide") && (prefs.translation = p.now.translation), prefs.pageColors = !!p.now.pageColors, preview()), /Chrome\/|Chromium\//.test(navigator.userAgent) && ($("[data-chrome]").hidden = !1);
-      }
-      render();
+      new ResizeObserver(place).observe($(".ob-sheet")), document.fonts?.ready.then(place), choices(), preview(), ext = await extensionHere(), ext && (await readPrefs(), addEventListener("focus", () => void readPrefs()), /Chrome\/|Chromium\//.test(navigator.userAgent) && ($("[data-chrome]").hidden = !1)), render();
     }
   }
   start();
