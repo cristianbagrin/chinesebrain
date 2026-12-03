@@ -614,7 +614,7 @@ function appOf(v) {
 // production's database, read by staging too) and are flipped on /admin. No redeploy.
 
 /** Every switch the admin page shows. Add one here before code checks it. */
-const SWITCHES = { plus: 'Chinese Brain Plus', 'plus.write': 'Plus: changes saved on the website', staging: 'Staging site', 'plus.demo': 'Plus: switch test', 'plus.anki': 'Plus: reviews (Anki, rebuilt)', 'plus.tutor': 'Plus: the tutor', 'plus.drill': 'Plus: leaks taught and drilled' };
+const SWITCHES = { plus: 'Chinese Brain Plus', 'plus.write': 'Plus: changes saved on the website', staging: 'Staging site', 'plus.demo': 'Plus: switch test', 'plus.anki': 'Plus: reviews (Anki, rebuilt)', 'plus.tutor': 'Plus: the tutor', 'plus.drill': 'Plus: leaks taught and drilled', 'plus.pics': 'Plus: card pictures in his Gemini look' };
 
 async function owner(env, bearer) {
   if (!env.ADMIN_KEY || !same(await sha(bearer), await sha(env.ADMIN_KEY))) throw new Fail(404, 'not_found', 'Not found.');
@@ -792,6 +792,8 @@ async function plusMachine(request, env, url) {
     if (url.pathname === '/api/plus/push/taste') return json(await taste.load(env, await request.json()));
     if (url.pathname === '/api/plus/push/taste-run') return json(await taste.run(env, Math.min(280, Number(url.searchParams.get('s')) || 25) * 1000));
     if (url.pathname === '/api/plus/push/models') return json(await ai.geminiModels(env));
+    // the picture experiments (src/cbp/cards.ts tryPictures): staging only, its pictures in staging's R2
+    if (url.pathname === '/api/plus/push/pictures-try' && env.STAGING) return long(async () => cards.tryPictures(env, await request.json()));
     if (url.pathname === '/api/plus/push/probe') {
       const { model, prompt } = await request.json();
       const t0 = Date.now();
@@ -881,7 +883,7 @@ async function api(request, env, path) {
         // the card window (src/cbp/cards.ts)
         if (path === 'plus/sample') return await cards.sample(env, body);
         if (path === 'plus/photos') return await cards.photos(env, body);
-        if (path === 'plus/drawings') return await cards.drawings(env, body);
+        if (path === 'plus/drawings') return await cards.drawings(env, { ...body, scenes: flags.includes('plus.pics') });
         if (path === 'plus/grab') return await cards.grab(env, body);
         if (path === 'plus/pinyin') return await cards.pinyin(env, body);
         // his settings, saved to the account (src/cbp/settings.ts)
