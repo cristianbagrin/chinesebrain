@@ -203,10 +203,14 @@ function verdictHTML(s){
     :a.result?[a.result,glyph(s,null),RES[a.result],a.result==='none'?'No evidence':'']
     :['later','qp n','Graded later','Graded in your next session'];
   const nat=a.natural||it.model;
+  // Order it: a clean order is his own sentence, so it isn't shown twice
+  const mine=!(it.kind==='order'&&a.result==='pass');
+  // a retest this clean pass retires: its name, struck through (plus.play)
+  const beat=PLAY()&&it.beat&&!s.retry&&a.result==='pass'&&!Q.grading[s.id];
   return `<div class="q-verdict" aria-live="polite">
-    <p class="q-res ${st[0]}"><i class="${st[1]}" role="img" aria-label="${st[2]}"></i>${st[3]?`<span>${st[3]}</span>`:''}</p>
+    <p class="q-res ${st[0]}"><i class="${st[1]}" role="img" aria-label="${st[2]}"></i>${st[3]?`<span>${st[3]}</span>`:''}${beat?`<s class="q-beat">${zh(it.target)}</s>`:''}</p>
     <p class="q-nat">${QZ_nat(a.answer,nat)}</p>
-    <p class="q-you q-mine"><span class="q-k">You</span><span>${zh(a.answer)}</span></p>
+    ${mine?`<p class="q-you q-mine"><span class="q-k">You</span><span>${zh(a.answer)}</span></p>`:''}
     ${it.hear&&!s.retry?`<p class="q-you"><span class="q-k">Heard</span><span>${heardHTML(it.hear)}</span></p>`:''}
     ${it.read&&!s.retry?`<p class="q-you"><span class="q-k">Read</span><span>${zh(it.read)}</span></p>`:''}
     ${it.choices&&!s.retry?`<ol class="q-choices done">${it.choices.map((c,i)=>`<li class="${i===it.key?'right':''}${c===a.answer&&i!==it.key?' wrong':''}">${zh(c)}</li>`).join('')}</ol>`:''}
@@ -218,8 +222,182 @@ function QZ_cancel(clock){
   clearTimeout(Q.timer); clearTimeout(Q.heard); Q.t0=null;
   clock.classList.remove('run','late'); clock.querySelector('i').style.animationDelay='';
 }
+// plus.play (Order it, the clean run, a leak beaten): the switch as this device last read it (plus.js keeps it)
+const PLAY=()=>{try{return (JSON.parse(localStorage.getItem('cbp-flags')||'[]')||[]).includes('plus.play');}catch(e){return false;}};
+// the clean run: three or more clean answers in a row are threaded together, pip to pip (no number, nothing to read);
+// the thread draws in once, the moment a run reaches three
+const RUN=3;
+function QZ_run(S){
+  const out={};
+  if(!PLAY()) return out;
+  let run=[];
+  const close=()=>{if(run.length>=RUN)run.forEach((s,k)=>{if(k)out[s.id]=1;});run=[];};
+  for(const s of S){if(s.a.answer&&s.a.result==='pass'&&!Q.grading[s.id])run.push(s);else close();}
+  close();
+  return out;
+}
+Q.joined=new Set();
 // one pip per step, the same markup everywhere
-const QZ_pips=(S,on)=>S.map(s=>`<i class="${glyph(s,on)}"></i>`).join('');
+const QZ_pips=(S,on)=>{
+  const j=QZ_run(S);
+  const html=S.map(s=>{
+    if(!j[s.id]) return `<i class="${glyph(s,on)}"></i>`;
+    const fresh=!Q.joined.has(s.id); Q.joined.add(s.id);
+    return `<i class="${glyph(s,on)} j${fresh&&Q.joinedReady?' jn':''}"></i>`;
+  }).join('');
+  Q.joinedReady=true;
+  return html;
+};
+/* ---------- Order it: a sentence's tiles, dealt shuffled (it.deal, set by code). A tap puts a tile at the end of his
+   line, a tap on the line takes it back; the tray keeps each tile's place, so nothing jumps under the finger. Keys: the
+   tiles are buttons (Tab, Enter), ←/→ move between them, Backspace takes the last one back. The last tile in grades
+   it by code against every order that counts (it.accept); the right order shows after. ---------- */
+function QZ_order(el,cur,top){
+  const it=cur.it, id=cur.id, tiles=(Array.isArray(it.tiles)?it.tiles:[]).map(String), n=tiles.length;
+  const deal=Array.isArray(it.deal)&&it.deal.length===n&&new Set(it.deal).size===n?it.deal:tiles.map((_,i)=>i);
+  let placed=Q.draft[id];
+  if(!Array.isArray(placed)){try{placed=JSON.parse(lsGet(QZ_dk(id))||'[]');}catch(e){placed=[];}}
+  placed=[...new Set((Array.isArray(placed)?placed:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<n))];
+  const keep=()=>{Q.draft[id]=placed.slice();lsSet(QZ_dk(id),JSON.stringify(placed));};
+  el.innerHTML=top('')+`<div class="q-body q-order">
+    ${it.ask?`<p class="q-ask">${zh(it.ask)}</p>`:''}
+    <div class="q-line" id="q-ans-${id}" role="group" aria-label="Your sentence" lang="zh-Hant"></div>
+    <div class="q-tray" role="group" aria-label="Tiles" lang="zh-Hant"></div>
+    <div class="q-clock" id="q-clock"><i></i></div></div>`;
+  const line=el.querySelector('.q-line'), tray=el.querySelector('.q-tray'), clock=document.getElementById('q-clock');
+  clock.querySelector('i').style.animationDuration=(+it.clock||20)+'s';
+  clock.querySelector('i').addEventListener('animationend',()=>clock.classList.add('late'));
+  // the clock: a reading allowance for the English, then it runs
+  const arm=()=>{const e=(Date.now()-Q.t0)/1000;clearTimeout(Q.timer);
+    if(e>=0){clock.querySelector('i').style.animationDelay=-e+'s';clock.classList.add('run');}
+    else Q.timer=setTimeout(()=>clock.classList.add('run'),-e*1000);};
+  if(!Q.t0){const wn=String(it.ask||'').split(/\s+/).filter(Boolean).length;Q.t0=Date.now()+Math.min(8000,1500+wn*220);}
+  arm();
+  const tile=(i,where)=>`<button type="button" class="q-tile" data-i="${i}" data-w="${where}">${zh(tiles[i])}</button>`;
+  // a tile flies from where it was to where it lands (FLIP), so the eye follows it
+  const fly=(i,from)=>{
+    if(!from||REDUCED()) return;
+    const to=el.querySelector(`.q-tile[data-i="${i}"]:not([disabled])`); if(!to||!to.animate) return;
+    const r=to.getBoundingClientRect();
+    to.animate([{transform:`translate(${from.left-r.left}px,${from.top-r.top}px)`},{transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'});
+  };
+  const paint=(moved,from,focusAt)=>{
+    line.innerHTML=placed.map(i=>tile(i,'line')).join('');
+    line.classList.toggle('empty',!placed.length);
+    tray.innerHTML=deal.map(i=>placed.includes(i)?`<span class="q-tile q-ghost" aria-hidden="true">${zh(tiles[i])}</span>`:tile(i,'tray')).join('');
+    if(moved!=null) fly(moved,from);
+    if(RUBY.shown()){RUBY.on(line);RUBY.on(tray);}
+    if(focusAt){const b=focusAt();if(b)b.focus({preventScroll:true});}
+  };
+  const done=()=>{
+    const s=steps().find(x=>x.id===id); if(!s||s.a.answer) return;
+    const seq=placed.map(i=>tiles[i]), key=seq.join('\u0001');
+    const ok=(Array.isArray(it.accept)&&it.accept.length?it.accept:[tiles]).some(a=>Array.isArray(a)&&a.map(String).join('\u0001')===key);
+    const end=/[？！]$/.exec(String(it.model||''))?.[0]||'。';
+    s.a.answer=seq.join(''); s.a.order=placed.slice(); s.a.secs=Q.t0?Math.max(1,Math.round((Date.now()-Q.t0)/1000)):null; s.a.at=K(today());
+    s.a.result=ok?'pass':'fail'; s.a.natural=ok?seq.join('')+end:String(it.model||tiles.join('')+end); s.a.why=ok?'':String(it.explain||'');
+    delete Q.draft[id]; lsSet(QZ_dk(id),'');
+    const all=steps().every(fin); if(all) TEST.done=K(today());
+    document.removeEventListener('keydown',QZ_keys);
+    line.classList.add(ok?'ok':'no'); sfx(s.a.result);
+    save();
+    // a breath on the finished line, then the verdict
+    setTimeout(()=>{if(steps().find(x=>x.id===id)){Q.view=id;renderQuiz();if(all&&once('test:'+TEST.id))celebrate('test');}},REDUCED()?0:420);
+  };
+  const place=b=>{
+    const i=+b.dataset.i, from=b.getBoundingClientRect(), inTray=b.dataset.w==='tray';
+    if(line.classList.contains('ok')||line.classList.contains('no')) return;
+    sfx('tap');
+    if(inTray){
+      placed.push(i); keep();
+      const k=deal.indexOf(i);
+      // the keyboard stays in the tray, on the next tile still in it
+      paint(i,from,()=>{const rest=[...tray.querySelectorAll('button.q-tile')];return rest.find(x=>deal.indexOf(+x.dataset.i)>k)||rest[rest.length-1];});
+      if(placed.length===n) done();
+    } else {
+      placed=placed.filter(x=>x!==i); keep();
+      paint(i,from,()=>tray.querySelector(`.q-tile[data-i="${i}"]`));
+    }
+  };
+  el.querySelector('.q-order').addEventListener('click',e=>{const b=e.target.closest('button.q-tile');if(b&&el.contains(b))place(b);});
+  // the line is as tall as it will be with every tile in it, so the tray never moves down under the finger
+  Q.fit=()=>{
+    if(!line.isConnected){Q.fit=null;return;}
+    const was=line.innerHTML; line.style.minHeight=''; line.style.visibility='hidden';
+    line.innerHTML=tiles.map((_,i)=>tile(i,'line')).join('');
+    const h=line.offsetHeight; line.innerHTML=was; line.style.visibility=''; line.style.minHeight=h+'px';
+  };
+  Q.fit();
+  paint(null,null,Q.auto?()=>tray.querySelector('button.q-tile'):null);
+  Q.auto=false;
+  document.removeEventListener('keydown',QZ_keys);
+  QZ_keys=e=>{
+    if(!line.isConnected){document.removeEventListener('keydown',QZ_keys);return;}
+    if(VIEW!=='today'||/INPUT|TEXTAREA/.test(document.activeElement?.tagName||'')||document.activeElement?.isContentEditable) return;
+    if(KEYS.is(e,'test.back')&&placed.length){
+      e.preventDefault();
+      const b=line.querySelector(`.q-tile[data-i="${placed[placed.length-1]}"]`); if(b) place(b);
+    } else if(KEYS.is(e,'test.left')||KEYS.is(e,'test.right')){
+      const a=document.activeElement, row=a&&a.closest&&(a.closest('.q-line')||a.closest('.q-tray'));
+      const list=[...(row&&el.contains(row)?row:tray).querySelectorAll('button.q-tile')]; if(!list.length) return;
+      e.preventDefault();
+      const k=list.indexOf(a), d=KEYS.is(e,'test.left')?-1:1;
+      list[k<0?0:(k+d+list.length)%list.length].focus();
+    }
+  };
+  document.addEventListener('keydown',QZ_keys);
+  // a drag across the line is optional: a tile dropped on the line goes in at that spot
+  QZ_drag(el,line,tray,()=>placed,p=>{placed=p;keep();paint();if(placed.length===n)done();});
+}
+addEventListener('resize',()=>{if(Q.fit)Q.fit();});
+// drag a tile (mouse or finger) into the line, at the spot it is dropped; a plain tap stays a tap
+function QZ_drag(el,line,tray,get,set){
+  // the listeners sit on this item's body (drawn afresh for each item), never on the card that outlives it
+  let d=null; const body=el.querySelector('.q-order');
+  body.addEventListener('pointerdown',e=>{
+    const b=e.target.closest('button.q-tile'); if(!b||e.button) return;
+    d={b,i:+b.dataset.i,x:e.clientX,y:e.clientY,on:false,ghost:null,id:e.pointerId};
+  });
+  body.addEventListener('pointermove',e=>{
+    if(!d||e.pointerId!==d.id) return;
+    if(!d.on){
+      if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<8) return;
+      d.on=true; d.b.classList.add('q-lift');
+      const r=d.b.getBoundingClientRect(); d.dx=d.x-r.left; d.dy=d.y-r.top;
+      d.ghost=d.b.cloneNode(true); d.ghost.classList.add('q-drag'); d.ghost.style.width=r.width+'px';
+      document.body.appendChild(d.ghost);
+      try{d.b.setPointerCapture(e.pointerId);}catch(x){}
+    }
+    d.ghost.style.transform=`translate(${e.clientX-d.dx}px,${e.clientY-d.dy}px)`;
+    const r=line.getBoundingClientRect(), over=e.clientY>r.top-24&&e.clientY<r.bottom+24;
+    line.classList.toggle('over',over);
+  });
+  const end=e=>{
+    if(!d||e.pointerId!==d.id) return;
+    const was=d; d=null;
+    if(!was.on) return;
+    was.ghost.remove(); line.classList.remove('over'); was.b.classList.remove('q-lift');
+    // the click that follows a drag is not a tap
+    const stop=x=>{x.stopPropagation();x.preventDefault();};
+    body.addEventListener('click',stop,{capture:true,once:true}); setTimeout(()=>body.removeEventListener('click',stop,{capture:true}),0);
+    if(line.classList.contains('ok')||line.classList.contains('no')) return;
+    const r=line.getBoundingClientRect();
+    if(e.type==='pointerup'&&e.clientY>r.top-24&&e.clientY<r.bottom+24){
+      // in at the spot: before the first tile on the line that sits right of (or below) the finger
+      const rest=get().filter(x=>x!==was.i), ts=[...line.querySelectorAll('button.q-tile')].filter(t=>+t.dataset.i!==was.i);
+      const k=ts.findIndex(t=>{const q=t.getBoundingClientRect();return e.clientY<q.bottom&&(e.clientY<q.top||e.clientX<q.left+q.width/2);});
+      rest.splice(k<0?rest.length:k,0,was.i); sfx('tap'); set(rest);
+    } else if(was.b.dataset.w==='line'){sfx('tap');set(get().filter(x=>x!==was.i));}
+  };
+  body.addEventListener('pointerup',end); body.addEventListener('pointercancel',end);
+}
+// the verdict's moments, once each: a retest beaten (its name struck through, a small burst from it)
+function QZ_moments(el,view){
+  const b=el.querySelector('.q-beat');
+  if(!b||!once('beat:'+TEST.id+':'+view.id)) return;
+  b.classList.add('now');
+  setTimeout(()=>{if(!b.isConnected)return;const r=b.getBoundingClientRect();sfx('stamp');try{celebrate('crossoff',{x:r.left+r.width/2,y:r.top+r.height/2});}catch(e){}},REDUCED()?0:380);
+}
 function renderQuiz(){
   const el=document.getElementById('quiz');
   dots();
@@ -247,7 +425,12 @@ function renderQuiz(){
     const last=!S.find(s=>!fin(s));
     el.innerHTML=top(view.retry?'One more try':'')+`<div class="q-body">${verdictHTML(view)}
       <div class="q-row"><button class="btn" id="q-next" type="button">${last?'Done':'Next'}</button></div></div>`;
-    document.getElementById('q-next').onclick=()=>{sfx('tap');Q.view=null;Q.t0=null;Q.auto=!last;Q.sum=false;Q.fin=last;renderQuiz();};
+    const next=()=>{clearTimeout(Q.flow);sfx('tap');Q.view=null;Q.t0=null;Q.auto=!last;Q.sum=false;Q.fin=last;renderQuiz();};
+    document.getElementById('q-next').onclick=next;
+    QZ_moments(el,view);
+    // Order it, clean: on to the next one by itself (a quick round), unless it was the last
+    clearTimeout(Q.flow);
+    if(view.it.kind==='order'&&view.a.result==='pass'&&!last){const id=view.id;Q.flow=setTimeout(()=>{if(Q.view===id&&document.getElementById('q-next'))next();},1300);}
     return;
   }
   if(cur&&QZ_lesson(cur)){
@@ -265,6 +448,7 @@ function renderQuiz(){
     };
     return;
   }
+  if(cur&&cur.it.kind==='order'&&!cur.retry){QZ_order(el,cur,top);return;}
   if(cur){
     const curId=cur.id, it=cur.it, hear=it.hear&&!cur.retry, ask=cur.retry?cur.a.ask:it.ask;
     el.innerHTML=top(cur.retry?'One more try':'')+`<div class="q-body">
@@ -363,7 +547,7 @@ function renderQuiz(){
   const clean=graded.filter(s=>s.a.result==='pass').length;
   const D=S.filter(s=>!QZ_lesson(s));
   el.innerHTML=`<div class="q-top q-end">
-      <span class="q-big" role="img" aria-label="${graded.length?`${clean} of ${graded.length} clean`:'All answered'}">${D.map((s,i)=>`<i class="${glyph(s,null)}" style="--i:${i}"></i>`).join('')}</span>
+      <span class="q-big" role="img" aria-label="${graded.length?`${clean} of ${graded.length} clean`:'All answered'}">${(j=>D.map((s,i)=>`<i class="${glyph(s,null)}${j[s.id]?' j':''}" style="--i:${i}"></i>`).join(''))(QZ_run(D))}</span>
       ${graded.length?`<span class="q-score" style="--i:${D.length}"><b>${clean}</b>/${graded.length}</span>`:''}</div>`;
   QZ_fold(el,D.length);
 }

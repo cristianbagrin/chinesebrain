@@ -92,6 +92,10 @@ export const DEFS: Def[] = [
     ['test.b', 'Choice B', 'b'],
     ['test.c', 'Choice C', 'c'],
     ['test.d', 'Choice D', 'd'],
+    // Order it: the tiles are buttons (Tab, Enter); these move between them and take the last one back
+    ['test.left', 'Previous tile', 'arrowleft'],
+    ['test.right', 'Next tile', 'arrowright'],
+    ['test.back', 'Take the last tile back', 'backspace'],
   ]),
   ...D('Essays', 'field', [
     ['im.up', 'Move up', 'mod+shift+arrowup'],

@@ -120,3 +120,45 @@
 .ans-q{margin:0;font-size:var(--fs-s);color:var(--ink-3)}
 .ans-a{margin:var(--s1) 0 0;font-size:var(--fs-m);line-height:var(--lh);color:var(--ink)}
 .ans-x{position:absolute;top:var(--s2);right:var(--s2);border:0;background:none;color:var(--ink-3);font-size:var(--fs-l);line-height:1;cursor:pointer}
+
+/* Order it: his line (the answer box, filled with tiles) over the tray of shuffled tiles. Tiles keep their place in the
+   tray (a dashed ghost where one was taken), so nothing jumps under the finger. A one-line control: a fixed height, no
+   vertical padding, so the characters sit in the middle of the tile. */
+.q-line{display:flex;flex-wrap:wrap;align-items:center;align-content:center;gap:var(--s2);min-height:calc(66px * var(--k));padding:calc(10px * var(--k));
+  border:1.5px solid var(--wash-2);border-radius:var(--r);background:var(--bg);transition:border-color .15s,background .15s,box-shadow .15s}
+.q-line.over{border-color:var(--gold-edge);background:var(--surface);box-shadow:0 0 0 calc(3px * var(--k)) var(--gold-wash)}
+.q-line.ok{border-color:var(--green);background:var(--green-wash)}
+.q-line.no{border-color:var(--red-soft);background:var(--red-wash)}
+.q-tray{display:flex;flex-wrap:wrap;gap:var(--s2);min-height:calc(44px * var(--k))}
+.q-tile{display:inline-flex;align-items:center;justify-content:center;height:calc(44px * var(--k));padding:0 calc(14px * var(--k));
+  font-family:var(--zh);font-size:var(--fs-zh);line-height:1;letter-spacing:.02em;color:var(--ink);white-space:nowrap;
+  background:var(--surface);border:1px solid var(--hair);border-radius:var(--r-s);box-shadow:var(--sh-1);cursor:pointer;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .12s var(--ease),border-color .15s}
+.q-tile .zh{font-size:inherit;line-height:inherit}
+.q-tile:active{transform:translateY(1px) scale(.98)}
+.q-tile:focus-visible{outline:2px solid var(--gold-edge);outline-offset:2px}
+@media (hover:hover){button.q-tile:hover{border-color:var(--ink-4)}}
+.q-line .q-tile{box-shadow:none;border-color:var(--wash-2)}
+.q-line.ok .q-tile{border-color:var(--green-soft);color:var(--green-deep)}
+.q-ghost{color:transparent;background:none;box-shadow:none;border:1.5px dashed var(--wash-2);cursor:default}
+.q-tile.q-lift{opacity:.3}
+.q-drag{position:fixed;left:0;top:0;z-index:1000;pointer-events:none;box-shadow:var(--sh-pop);margin:0}
+@media (max-width:600px){.q-tile{height:calc(42px * var(--k));padding:0 calc(12px * var(--k))}}
+
+/* the clean run (plus.play): three or more clean answers in a row, threaded pip to pip; the thread draws in once */
+.q-pips{--pg:calc(7px * var(--k))}
+.q-big{--pg:calc(10px * var(--k))}
+.qp.j{position:relative}
+.qp.j::before{content:"";position:absolute;right:100%;top:50%;width:var(--pg);height:2px;margin-top:-1px;background:var(--green);transform-origin:0 50%}
+.qp.jn::before{animation:qthread .38s var(--ease) both}
+.qp.jn{animation:qknot .42s var(--spring) .2s both}
+@keyframes qthread{from{transform:scaleX(0)}}
+@keyframes qknot{40%{transform:scale(1.35)}}
+.q-fin .q-big .qp.j::before{animation:qthread .3s var(--ease) both;animation-delay:calc(var(--i) * 90ms + 180ms)}
+
+/* a retest beaten (plus.play): its name beside the result, crossed out; the line draws across once */
+.q-beat{margin-left:var(--s2);text-decoration:none;color:var(--ink-2);padding:0 2px;
+  background:linear-gradient(var(--green),var(--green)) no-repeat 0 55% / 100% 2px}
+.q-beat.now{animation:qstrike .5s var(--ease) .25s both}
+@keyframes qstrike{from{background-size:0 2px;color:var(--ink)}}
+@media (prefers-reduced-motion:reduce){.qp.jn,.qp.jn::before,.q-beat.now,.q-fin .q-big .qp.j::before{animation:none}}

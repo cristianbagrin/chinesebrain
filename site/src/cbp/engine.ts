@@ -23,8 +23,9 @@ export const WRITING_KINDS = ['free', 'essay'];
 /** Daily-test items beyond the retest kinds: a listening drill (an exchange, answered in Chinese) and a TOCFL Band B
  *  question (single choice, four options). Neither moves the retest schedule. */
 export const EXTRA_KINDS = ['listen', 'tocfl'];
-/** lesson: the teaching step that opens a leak's drill (shown, never answered or logged). */
-export const ITEM_KINDS = [...TEST_KINDS, ...EXTRA_KINDS, 'lesson'];
+/** lesson: the teaching step that opens a leak's drill (shown, never answered or logged). order: Order it, a sentence
+ *  he puts back in order from shuffled tiles (plus.play), graded on the board by code; logged, never moves a schedule. */
+export const ITEM_KINDS = [...TEST_KINDS, ...EXTRA_KINDS, 'lesson', 'order'];
 export const RESULTS = ['pass', 'partial', 'fail', 'none'];
 const SOURCE_WEIGHT: Record<string, number> = {
   Chris: 4, test: 3, essay: 3, free: 3, '動齡': 3,
@@ -755,7 +756,7 @@ export function drillRepair(files: Files, doc: TestDoc) {
 /** One item of the daily test, decided by code before the writer sees it. `mode` read: a written line he reads
  *  (`read`), never something he says (a sprint R word, a word he failed to recognize); say: a situation he answers;
  *  teach: a lesson step he reads before its drill items. */
-export type Slot = { what: 'burst' | 'retest' | 'learning' | 'tocfl' | 'listen' | 'card' | 'holds' | 'lesson' | 'drill'; kind: string; target: string; mode: 'say' | 'read' | 'choice' | 'hear' | 'teach'; note: string; open?: boolean };
+export type Slot = { what: 'burst' | 'retest' | 'learning' | 'tocfl' | 'listen' | 'card' | 'holds' | 'lesson' | 'drill' | 'order'; kind: string; target: string; mode: 'say' | 'read' | 'choice' | 'hear' | 'teach' | 'order'; note: string; open?: boolean };
 
 /** The lesson and drill slots a test opens with (drill: the plus.drill switch is on): the oldest leak waiting for its
  *  lesson, then drill sessions due by tomorrow (the test is taken the day after it's written), up to DRILL.maxSlots. */
@@ -786,7 +787,7 @@ export function drillSlots(files: Files, today: string): Slot[] {
  *  situations (each with the situations it has, so the next one differs), the TOCFL items and a listening drill,
  *  the cards since the last test, a word that just reached three (a level up), a second listening drill if room is
  *  left. short: after 3+ missed days, the most overdue retests only. */
-export function planItems(files: Files, today: string, o: { short?: boolean; drill?: boolean } = {}) {
+export function planItems(files: Files, today: string, o: { short?: boolean; drill?: boolean; play?: boolean } = {}) {
   const rows = readLog(files), out: Slot[] = [], room = () => TEST_ITEMS - out.length;
   // plus.drill: a leak in its drill opens the test (lesson, drill items) and is out of the retests and bursts meanwhile
   const drilled = o.drill ? new Set(drills(rows).keys()) : new Set<string>();
@@ -816,11 +817,13 @@ export function planItems(files: Files, today: string, o: { short?: boolean; dri
     .filter((w) => situations(rows, w, plus(today, -60)).length >= SITUATIONS);
   if (held.length && room()) out.push({ what: 'holds', kind: 'old', target: held[held.length - 1], mode: mode(held[held.length - 1]), note: 'a word that holds: a level up (a harder situation, a competing word, a longer answer)' });
   if (room()) out.push({ what: 'listen', kind: 'listen', target: '', mode: 'hear', note: 'a second listening drill' });
+  // plus.play: the test ends on a quick round of Order it, on top of the ten (each takes seconds)
+  if (o.play) out.push(...orderSlots(files, today, { drill: o.drill }));
   return out;
 }
 
 /** The plan as the writer reads it: one numbered line per item, each to be written, in this order. */
-export function planText(files: Files, today: string, slots: Slot[], o: { short?: boolean; drill?: boolean } = {}) {
+export function planText(files: Files, today: string, slots: Slot[], o: { short?: boolean; drill?: boolean; play?: boolean } = {}) {
   const rows = readLog(files), drilled = o.drill ? drills(rows) : new Map();
   const due = table(rows).filter((x) => cmp(x.due!, today) <= 0 && !drilled.has(x.name));
   const shown = slots.filter((s) => s.what === 'retest').length;
@@ -830,6 +833,7 @@ export function planText(files: Files, today: string, slots: Slot[], o: { short?
     choice: 'TOCFL: kind tocfl, four choices',
     hear: 'LISTEN: kind listen, an exchange in hear',
     teach: 'LESSON: kind lesson, a teaching step (rule, pull, pairs; see the lesson rules), nothing to answer',
+    order: 'ORDER: kind order, a sentence cut into tiles he puts in order (see the Order-it rules)',
   };
   const out = [`Exactly ${slots.length} item(s), one for each numbered line, in this order. Every line must be in the test; add nothing else. Use each line's kind and target exactly as written (a blank target: pick one of the plan's words where it fits, else "TOCFL reading", "TOCFL listening" or "listening").`];
   slots.forEach((s, i) => out.push(`${i + 1}. ${s.what} · kind ${s.kind} · target ${s.target || '(blank)'} · ${how[s.mode]} · ${s.note}`));
@@ -840,7 +844,7 @@ export function planText(files: Files, today: string, slots: Slot[], o: { short?
   return out.join('\n') + '\n';
 }
 
-export function dailyPlan(files: Files, today: string, o: { short?: boolean; drill?: boolean } = {}) {
+export function dailyPlan(files: Files, today: string, o: { short?: boolean; drill?: boolean; play?: boolean } = {}) {
   return planText(files, today, planItems(files, today, o), o);
 }
 
@@ -850,7 +854,7 @@ export function planProblems(slots: Slot[], doc: TestDoc) {
   const items = [...(doc.items ?? [])], problems: string[] = [];
   for (const s of slots) {
     if (!s.target) continue;
-    const drill = s.kind === 'lesson' || s.kind === 'drill';
+    const drill = s.kind === 'lesson' || s.kind === 'drill' || s.kind === 'order';
     const i = items.findIndex((it) => key(String(it.target ?? '')) === key(s.target) && (drill ? it.kind === s.kind : TEST_KINDS.includes(String(it.kind)) && it.kind !== 'drill'));
     if (i < 0) {
       problems.push(drill ? `plan item ${s.target} (${s.what}) is missing, or its kind isn't ${s.kind}` : `plan item ${s.target} (${s.what}) is missing, or its kind isn't one of ${TEST_KINDS.filter((k) => k !== 'drill').join(', ')}`);
@@ -861,6 +865,144 @@ export function planProblems(slots: Slot[], doc: TestDoc) {
   }
   if (slots[0]?.kind === 'lesson' && doc.items?.[0]?.kind !== 'lesson') problems.push('the lesson must be the first item');
   return problems;
+}
+
+// ---------- Order it (plus.play) ----------
+// A sentence he should be able to say, cut into tiles and shuffled; he puts them back in order. The writer gives the
+// sentence's tiles in their right order and any other order that is just as natural; code checks the tiles, adds the
+// orders a rule can vouch for, deals the shuffle and grades on the board (no AI). It targets his word-order leaks (the
+// way English pulls the order: how long after the verb, 跟 + person before it), so it never moves a retest: putting
+// tiles in order is recognizing the pattern, not producing it. Logged as kind order.
+export const ORDER = { items: 2, minTiles: 5, maxTiles: 7, maxChars: 8, clock: 15 };
+/** A leak about where things go in the sentence (Leaks 1 in chinese.md: English word order). */
+export const WORD_ORDER = /before the verb|after the verb|after the modal|separable|reason first|word order/i;
+/** The word-order leaks most worth an Order it today, best first: a retest due by tomorrow or a drill on now, then one
+ *  whose last result was a miss, then the rest; among equals, the one he had in Order it longest ago, then the weakest. */
+export function orderTargets(files: Files, today: string, o: { drill?: boolean; n?: number } = {}) {
+  const rows = readLog(files), sch = schedule(rows), drilled = o.drill ? drills(rows) : new Map<string, Drill>();
+  const names = [...new Set(rows.filter((r) => (TEST_KINDS.includes(r.kind) || WRITING_KINDS.includes(r.kind)) && GRADED.includes(r.result)).map((r) => r.target))]
+    .filter((n) => WORD_ORDER.test(n) && isLeak(rows, n));
+  const score = (n: string) => {
+    const x = sch.get(n), rs = rows.filter((r) => r.target === n && GRADED.includes(r.result) && r.kind !== 'order').sort(sortRows);
+    const due = (x?.active && cmp(x.due!, plus(today, 1)) <= 0) || drilled.has(n);
+    const missed = rs.length > 0 && rs[rs.length - 1].result !== 'pass';
+    const lastOrder = rows.filter((r) => r.target === n && r.kind === 'order').map((r) => r.date).sort(cmp).pop() ?? '';
+    const rate = rs.length ? rs.filter((r) => r.result === 'pass').length / rs.length : 0;
+    return { n, g: due ? 0 : missed ? 1 : 2, lastOrder, rate };
+  };
+  return names.map(score).sort((a, b) => a.g - b.g || cmp(a.lastOrder, b.lastOrder) || a.rate - b.rate || cmp(a.n, b.n)).slice(0, o.n ?? ORDER.items).map((x) => x.n);
+}
+/** The Order-it lines of the plan: each with the pattern, its right form and his own misses, for a new sentence of the
+ *  same shape. */
+export function orderSlots(files: Files, today: string, o: { drill?: boolean } = {}): Slot[] {
+  const rows = readLog(files), md = files.get(MEMORY) ?? '', forms = schedule(rows);
+  return orderTargets(files, today, o).map((name): Slot => {
+    const pairs = leakPairs(rows, name, 3);
+    return { what: 'order', kind: 'order', target: name, mode: 'order', note: `the pattern: ${leakRule(md, name) || name} · right form: ${forms.get(name)?.form || '?'} · his own misses, wrong → right: ${pairs.map(([w, r]) => `${w} → ${r}`).join(' | ') || '(none logged)'}` };
+  });
+}
+const ORDER_PUNCT = /[\s，。？！、；：,.?!;:「」『』"“”]/g;
+/** a tile that is just the subject: a pronoun, or someone of his (我室友, 我朋友), or a name */
+const SUBJECT = /^(?:(?:我|你|妳|您|他|她)們?(?:的)?(?:朋友|室友|同學|同事|老師|教練|老闆|房東|爸爸|媽媽|哥哥|姐姐|姊姊|弟弟|妹妹|女朋友|男朋友|家人|阿嬤|阿公|奶奶|爺爺|阿姨|叔叔)?|大家|[A-Z][a-z]+)$/;
+const WHEN = /^(?:每個?)?(今天|昨天|明天|前天|後天|今晚|早上|中午|下午|晚上|剛剛|剛才|現在|平常|平日|每天|週末|這個週末|上個週末|今年|去年|明年|這禮拜|上禮拜|下禮拜|上個月|下個月|這個月|禮拜[一二三四五六天日]|星期[一二三四五六天日]|週[一二三四五六日])/;
+const seqKey = (s: string[]) => s.join('\u0001');
+/** Is b the same tiles as a, in any order? */
+const sameTiles = (a: string[], b: string[]) => a.length === b.length && seqKey([...a].sort()) === seqKey([...b].sort());
+/** Every order the board accepts: the right one, the writer's others, and for each, the subject and a when-word at its
+ *  start swapped (我昨天… / 昨天我…: both natural in every sentence). */
+export function orderAccepts(tiles: string[], also: string[][] = []) {
+  const out: string[][] = [];
+  const add = (s: string[]) => {
+    if (!out.some((x) => seqKey(x) === seqKey(s))) out.push(s);
+  };
+  for (const s of [tiles, ...also.filter((a) => sameTiles(tiles, a))]) {
+    add(s);
+    if (s.length > 2 && ((SUBJECT.test(s[0]) && WHEN.test(s[1])) || (WHEN.test(s[0]) && SUBJECT.test(s[1])))) add([s[1], s[0], ...s.slice(2)]);
+  }
+  return out;
+}
+/** A sequence of tiles graded: pass when it is one of the accepted orders. */
+export const orderGrade = (accept: string[][], seq: string[]) => (accept.some((a) => seqKey(a) === seqKey(seq)) ? 'pass' : 'fail');
+/** The shuffle he starts from, as indices into tiles: never an accepted order, and with as few tiles as can be in their
+ *  right place or right after the tile they follow (so the answer doesn't show through). The same tiles always deal
+ *  the same way (seeded), so a refresh doesn't reshuffle. */
+export function orderDeal(tiles: string[], accept: string[][]) {
+  let h = 2166136261;
+  for (const c of seqKey(tiles)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  const r = () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909);
+    return (h >>> 0) / 4294967296;
+  };
+  const n = tiles.length;
+  let best: number[] | null = null, bestScore = Infinity;
+  for (let t = 0; t < 60; t++) {
+    const p = [...Array(n).keys()];
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [p[i], p[j]] = [p[j], p[i]];
+    }
+    if (orderGrade(accept, p.map((i) => tiles[i])) === 'pass') continue;
+    const score = p.filter((v, i) => v === i).length * 2 + p.filter((v, i) => i > 0 && p[i - 1] === v - 1).length;
+    if (score < bestScore) (best = p), (bestScore = score);
+    if (!score) break;
+  }
+  return best ?? [...Array(n).keys()].reverse();
+}
+/** An Order-it item set right by code: tiles trimmed of spaces and punctuation, the model rebuilt from them, the other
+ *  orders kept only when they are the same tiles, then the accepted orders, the deal and the clock. */
+export function orderRepair(doc: TestDoc) {
+  const said: string[] = [];
+  const clean = (a: unknown) => (Array.isArray(a) ? a : []).map((t) => String(t ?? '').replace(ORDER_PUNCT, '')).filter(Boolean);
+  for (const it of (doc.items ?? []).filter((x) => x.kind === 'order')) {
+    const tiles = clean(it.tiles);
+    const also = (Array.isArray(it.also) ? it.also : []).filter(Array.isArray).map(clean);
+    const kept = also.filter((a) => sameTiles(tiles, a) && seqKey(a) !== seqKey(tiles));
+    if (kept.length < also.length) said.push(`order ${it.target}: ${also.length - kept.length} other order(s) dropped (not other orders of the same tiles)`);
+    const end = /[？！?!]$/.exec(String(it.model ?? '').trim())?.[0].replace('?', '？').replace('!', '！') ?? (/[嗎呢]$/.test(tiles[tiles.length - 1] ?? '') ? '？' : '。');
+    const accept = orderAccepts(tiles, kept);
+    Object.assign(it, { tiles, also: kept, model: tiles.join('') + end, accept, deal: tiles.length > 1 ? orderDeal(tiles, accept) : [0], clock: ORDER.clock });
+  }
+  return said;
+}
+const FLOATERS = new Set(['都', '也', '就', '還', '很', '再', '又', '才', '先', '只', '常', '一起']);
+/** What is wrong with an Order-it item (after orderRepair): the tiles, the English, the line shown after a miss. */
+export function orderProblems(it: Record<string, unknown>, n: number) {
+  const p: string[] = [], tiles = Array.isArray(it.tiles) ? (it.tiles as string[]) : [];
+  if (tiles.length < ORDER.minTiles || tiles.length > ORDER.maxTiles) p.push(`item ${n}: an order item needs ${ORDER.minTiles}–${ORDER.maxTiles} tiles`);
+  const long = tiles.filter((t) => [...t].length > ORDER.maxChars);
+  if (long.length) p.push(`item ${n}: tiles too long (${long.join(', ')}): ${ORDER.maxChars} characters at most`);
+  const loose = tiles.filter((t) => FLOATERS.has(t) && !String(it.target ?? '').includes(t));
+  if (loose.length) p.push(`item ${n}: ${loose.join(', ')} alone can sit in more than one place: join it to the word it goes with`);
+  if (new Set(tiles).size < tiles.length - 1) p.push(`item ${n}: too many tiles alike`);
+  // a tile that pins its neighbor gives the answer away: 兩個小時的 must be followed by its noun, 等我嗎 must go last
+  const pin = tiles.filter((t) => [...t].length > 1 && /^的|的$/.test(t));
+  if (pin.length) p.push(`item ${n}: ${pin.join(', ')}: 的 at the edge of a tile shows which tile it sits next to: write the sentence without it`);
+  const part = tiles.filter((t) => [...t].length > 1 && /[嗎呢吧]$/.test(t));
+  if (part.length) p.push(`item ${n}: the last word of ${part.join(', ')} goes on a tile of its own`);
+  if (!String(it.ask ?? '').trim() || /[㐀-鿿]/.test(String(it.ask ?? ''))) p.push(`item ${n}: an order item's ask is the meaning in English, no Chinese`);
+  if (!String(it.explain ?? '').trim()) p.push(`item ${n}: an order item needs explain`);
+  if (((it.accept as unknown[]) ?? []).length > 4) p.push(`item ${n}: too many right orders: fewer, longer tiles`);
+  return p;
+}
+/** Order-it items named in problems, taken out of the test (the last try: a bad one is dropped, never the test). */
+export function orderDrop(doc: TestDoc, problems: string[]) {
+  const items = doc.items ?? [];
+  const bad = new Set(problems.map((p) => Number(/^item (\d+):/.exec(p)?.[1]) - 1).filter((i) => items[i]?.kind === 'order'));
+  if (!bad.size) return [];
+  doc.items = items.filter((_, i) => !bad.has(i));
+  return [`! order item(s) left out: ${[...bad].map((i) => `${items[i].target} (${problems.filter((p) => p.startsWith(`item ${i + 1}:`)).map((p) => p.replace(/^item \d+: /, '')).join('; ')})`).join(', ')}`];
+}
+/** A retest whose clean pass in this test retires it (the second clean in a row, on or after its due day): the board
+ *  marks that moment (plus.play). Set by code on the first item of each such target. */
+export function stampBeat(files: Files, doc: TestDoc) {
+  const sch = schedule(readLog(files)), seen = new Set<string>();
+  for (const it of doc.items ?? []) {
+    const t = String(it.target ?? '');
+    if (!['old', 'leak', 'new'].includes(String(it.kind)) || seen.has(t)) continue;
+    seen.add(t);
+    const x = sch.get(t);
+    if (x?.active && x.streak >= 1 && !x.burst) it.beat = true;
+  }
 }
 
 /** Every field the board reads from board/data that the engine owns. */
@@ -1242,6 +1384,11 @@ export function testProblems(files: Files, doc: TestDoc, force = false) {
       if (!Array.isArray(it.pairs) || it.pairs.length < 3 || it.pairs.length > 4) problems.push(`item ${n}: a lesson needs 3–4 pairs`);
       return;
     }
+    if (it.kind === 'order') {
+      for (const f of ['label', 'target']) if (!String(it[f] ?? '').trim()) problems.push(`item ${n}: no ${f}`);
+      problems.push(...orderProblems(it, n));
+      return;
+    }
     for (const f of ['label', 'target', 'kind', 'model', 'check']) if (!it[f]) problems.push(`item ${n}: no ${f}`);
     if (!(it.ask || it.hear)) problems.push(`item ${n}: no ask or hear`);
     if (!ITEM_KINDS.includes(String(it.kind))) problems.push(`item ${n}: kind must be one of ${ITEM_KINDS.join(', ')}`);
@@ -1264,7 +1411,7 @@ export function testProblems(files: Files, doc: TestDoc, force = false) {
  *  the log): the same situation again. The nightly refuses these once, like a plan line left out. */
 export function repeatProblems(files: Files, doc: TestDoc) {
   const bare = (s: string) => key(s).replace(/\s*\(\d+ s\)\s*$/, '').replace(/[\s，。？！、,.?!]/g, '');
-  const rows = readLog(files).filter((r) => TEST_KINDS.includes(r.kind));
+  const rows = readLog(files).filter((r) => TEST_KINDS.includes(r.kind) || r.kind === 'order');
   return (doc.items ?? []).flatMap((it, i) => {
     const m = bare(String(it.model ?? ''));
     return m.length > 3 && rows.some((r) => r.target === it.target && r.note.split(' → ').some((x) => bare(x) === m)) ? [`item ${i + 1}: the same situation as a test he already answered for ${it.target}: write a new one`] : [];

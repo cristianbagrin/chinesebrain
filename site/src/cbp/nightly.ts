@@ -323,13 +323,23 @@ ${short ? 'This is a comeback test after days he missed: one item per retest in 
   - pull: one short sentence on why English pulls him the other way, quoting the English he thinks in.
   - pairs: 3–4 of his own misses from the plan line, as [wrong, right], each cut down to the few words around where they differ (both sides the same span). Only from that list; never invent or improve the wrong side.
 - A drill item (kind "drill", target the leak's name exactly) is a SAY item like the others (label, ask, model, check): a one-line everyday situation where only this structure answers naturally, each one different from the others in the way its plan line says. One clear situation per ask, every detail in it pointing at the same answer. The model uses the structure exactly as the lesson teaches it (never a way around it, like 一個小時都沒睡 for a length). The line marked OPEN gets "open": true. check: what a clean answer shows; an answer that avoids the structure is none.
+` : ''}${/kind order /.test(plan) ? `How to write the ORDER lines (Order it: he reads the English, gets the sentence's tiles shuffled and taps them into order; code grades it against the orders you accept, so the tiles must leave no doubt):
+- First write the sentence the way a Taiwanese friend would actually say it, then cut it. A NEW everyday sentence from his life in Taipei, on a topic no other item in this test uses, never one of his misses or a sentence from his last results. Never add words to force the pattern (no 在那裡 after a place already said); 來 only when the speaker is there now, else 去.
+- It uses the plan line's pattern so that English order is a wrong answer he can build from the tiles: the length after the verb (睡了 · 八個小時), 跟 + person before the verb, the time word before the verb, 在 + place before the verb.
+- Only words he knows or is learning (the lists above) and plain everyday words; 10–20 characters.
+- tiles: the sentence cut into 5–6 tiles in the right order, no punctuation, with at least two real choices of where a tile goes. The verb, the length, the time word, 在 + place and 跟 + person are each their own tile, so the English-order mistake can be built. Nothing on a tile may pin its neighbor: no tile starts or ends in 的 (兩個小時的 or 的湯 shows which tile goes next to it), and 嗎, 呢 or 吧 at the end is a tile of its own. For a length with an object, write it without 的: a verb with no object (待了 · 三個小時, 睡了 · 八個小時) or the verb said twice (煮湯 · 煮了 · 三個小時). 都, 也, 就, 還, 很, 再, 又 stay joined to the word they go with unless the pattern is about that word (先 in 要先).
+- also: go through every other order of the tiles and list each one a Taiwanese speaker would say just as naturally (an adverb phrase that can also follow the verb, like 吃飯都在學校旁邊), as arrays of the same tiles; [] when there is none. A place or time put before the subject for emphasis doesn't count. The subject and a time word at the start (我昨天 / 昨天我) are accepted by code. More than two others: cut the tiles differently.
+- Two ORDER lines in one test use different frames (not both 我 + time + 在 + place + verb), different people and different places.
+- ask: the meaning in plain English, one line, the way he'd think it. No Chinese.
+- explain: one short English line he sees after a miss, with the frame (How long goes after the verb: 睡了八個小時).
+- label, kind "order", target (the plan line's leak name exactly). Nothing else: code builds the model from the tiles.
 ` : ''}Mix the targets so he has to choose: where two targets (or a target and a word he knows) compete for the same slot (又 / 再, 經過 / 路過, 過 / 了), put them in different situations next to each other, each one's situation making only one of them right. Vary the situations: a message someone sends him, a question a local asks, something he's standing in front of. One item per target, as far as they fit; keep at least one word-order item.
 
 Taiwan, not the Mainland, in every line he hears, reads or is shown: ${part('**Taiwan usage.**', '**Typing slips**').replace('**Taiwan usage.**', '').trim()}
 
 Each item is a JSON object:
 - label: a short name for the situation in its ask (the same place and the same people), never the target
-- kind: new, old, leak, burst, drill or lesson, as the plan says (a learning word is old; the word that holds is old), or listen / tocfl as above
+- kind: new, old, leak, burst, drill or lesson, as the plan says (a learning word is old; the word that holds is old), or listen / tocfl / order as above
 - target: the word, or the tracked item's name exactly as the plan writes it
 - ask: the situation in English, at most about 35 words: who he is with, what just happened, what he wants to get done. One thing to do, or two when finishing both halves is the point. Plain English, the way anyone would put the situation: "you play basketball every Saturday" is fine. Never the Chinese target or a Chinese sentence, never a riddle or a gloss that describes the word instead of saying it ("the game with the orange ball", "the person who pays you for your video work", "(the open wound on the skin)"), and never a script of what he says ("say that your body's overall condition is not good"): give the situation and the goal; he finds the words.
 - hear (optional): a line a local says, in Traditional characters, which the page speaks before he answers; it may hold the target. With it, voice: "m" for an 阿伯, "g" for an 阿嬤 or a young woman, "f" for an 阿姨
@@ -409,26 +419,46 @@ export async function drillOn(env: Env) {
   return !!r;
 }
 
+/** The plus.play switch (Order it, the clean run, a leak beaten), for the CBP owner or everyone, as drillOn. */
+export async function playOn(env: Env) {
+  if (!env.FLAGS) return false;
+  const r = await env.FLAGS.prepare("SELECT 1 AS on1 FROM flags WHERE flag = 'plus.play' AND (who = '*' OR who = (SELECT who FROM flags WHERE flag = 'plus.write' AND who != '*' ORDER BY at, who LIMIT 1)) LIMIT 1").first<{ on1: number }>();
+  return !!r;
+}
+
 /** Write the next test, check it the way words.py send did (twice at most), voice it. drill: the plus.drill switch
- *  (read when not given; try-test forces it with ?drill=1). */
-export async function writeTest(env: Env, files: E.Files, today: string, said: string[], o: { refresh?: { id: string; missed: number }; force?: boolean; drill?: boolean } = {}) {
+ *  (read when not given; try-test forces it with ?drill=1); play: plus.play the same way (?play=1). */
+export async function writeTest(env: Env, files: E.Files, today: string, said: string[], o: { refresh?: { id: string; missed: number }; force?: boolean; drill?: boolean; play?: boolean } = {}) {
   const short = (o.refresh?.missed ?? 0) >= E.COMEBACK_AFTER;
   const drill = o.drill ?? (await drillOn(env).catch(() => false));
-  const slots = E.planItems(files, today, { short, drill });
-  const plan = E.planText(files, today, slots, { short, drill });
+  const play = o.play ?? (await playOn(env).catch(() => false));
+  const slots = E.planItems(files, today, { short, drill, play });
+  const plan = E.planText(files, today, slots, { short, drill, play });
   let problems: string[] = [];
   for (let tries = 0; tries < 2; tries++) {
     const out = json((await ai.text(env, await modelFor(env, 'test-model'), testPrompt(files, today, plan, problems), { effort: 'medium', maxTokens: 24000, job: 'daily test' })).text);
     const doc: { items: Record<string, unknown>[]; id?: string; missed?: number } = { items: Array.isArray(out.items) ? out.items : [] };
     // a lesson's pairs and a drill's open item are set right by code, not asked again
     said.push(...E.drillRepair(files, doc));
+    // Order it: tiles cleaned, the model, the accepted orders and the deal set by code; a retest a pass retires, marked
+    said.push(...E.orderRepair(doc));
+    if (play) E.stampBeat(files, doc);
     problems = E.testProblems(files, doc, !!o.refresh || !!o.force);
+    // on the last try an Order it that still fails its checks is left out, never the whole test
+    if (tries === 1 && problems.length) {
+      said.push(...E.orderDrop(doc, problems));
+      problems = E.testProblems(files, doc, !!o.refresh || !!o.force);
+    }
     // the plan left out or bent: refused once; on the last try a test still goes out, with what it missed reported
     const missed = [...E.planProblems(slots, doc), ...E.repeatProblems(files, doc)];
     // a model answer that hands him words he never learned: fixed when the test is written again anyway, else reported
     // (not worth a second write on its own: the graded natural replaces the model once he answers)
     const lex = await lexicon(env as never).catch(() => null);
     const unknown = lex ? E.modelNewWords(files, doc, (t) => segment(lex, t), (w) => lex.has(w)) : [];
+    // in Order it the tiles are all he sees: a word he never learned there is refused once, like a plan line left out
+    const orderNew = unknown.filter((u) => doc.items[Number(/^item (\d+)/.exec(u)?.[1]) - 1]?.kind === 'order');
+    if (tries === 0) missed.push(...orderNew);
+    else if (orderNew.length) said.push(...E.orderDrop(doc, orderNew));
     if (problems.length || (missed.length && tries === 0)) {
       problems = [...problems, ...missed, ...unknown.map((u) => `${u}: use words he knows`)];
       said.push(`(first try refused: ${problems.join('; ')})`);
