@@ -1,13 +1,13 @@
 import { state } from '../content/state.ts';
 import { keyLabel, keyOf, type KeyAction } from '../shared/keys.ts';
 import type { Status } from '../shared/types.ts';
-import type { YouTubeSubs } from './index.ts';
+import type { VideoSubs } from './base.ts';
 import css from './controls.css';
 
 declare const __TEST__: boolean;
 
 const MODES = ['show', 'blur', 'hide'] as const;
-const TOAST: Partial<Record<KeyAction, (s: YouTubeSubs) => string>> = {
+const TOAST: Partial<Record<KeyAction, (s: VideoSubs) => string>> = {
   prev: () => '◀ previous line',
   replay: () => '↺ replay line',
   next: () => 'next line ▶',
@@ -30,7 +30,7 @@ function el(tag: string, cls?: string, ...kids: (Node | string | null | false | 
  * hover it (coverage, toggles, keys), and a small toast for key presses.
  */
 export class Controls {
-  private subs: YouTubeSubs;
+  private subs: VideoSubs;
   private switchHost: HTMLElement;
   private switchRoot: ShadowRoot;
   private panelHost: HTMLElement;
@@ -42,7 +42,7 @@ export class Controls {
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
   private lastKey = '';
 
-  constructor(subs: YouTubeSubs) {
+  constructor(subs: VideoSubs) {
     this.subs = subs;
     const mode = __TEST__ ? 'open' : 'closed';
 
@@ -88,6 +88,7 @@ export class Controls {
       this.hideTimer = setTimeout(() => {
         this.panel.hidden = true;
         this.lastKey = '';
+        this.render();
       }, 280);
     };
     this.switchHost.addEventListener('mouseenter', enter);
@@ -96,19 +97,22 @@ export class Controls {
     this.panel.addEventListener('mouseleave', leave);
   }
 
-  /** (Re)insert into the player; YouTube sometimes rebuilds its control bar. */
+  /** (Re)insert into the player; players rebuild their control bars on their own schedule. */
   mount() {
-    const player = document.getElementById('movie_player');
-    // Newer player layouts split the right-hand controls in two; older ones have one group.
-    const right = player?.querySelector('.ytp-right-controls-left') ?? player?.querySelector('.ytp-right-controls');
-    if (right && this.switchHost.parentNode !== right) right.prepend(this.switchHost);
-    if (player && this.panelHost.parentNode !== player) player.append(this.panelHost);
+    this.switchHost.classList.add(this.subs.site, 'sw');
+    this.panelHost.classList.add(this.subs.site);
+    this.subs.placeControls(this.switchHost, this.panelHost);
     this.render();
+  }
+
+  /** The panel is open (the site keeps its controls, and our switch, showing meanwhile). */
+  get panelOpen() {
+    return !this.panel.hidden;
   }
 
   render() {
     const s = state.settings;
-    this.switchHost.hidden = !this.subs.videoActive;
+    this.switchHost.hidden = !this.subs.videoActive || !this.subs.switchVisible();
     this.switchRoot.querySelector('.switch')?.classList.toggle('on', s.ytEnabled);
     this.updatePill();
     if (this.panel.hidden) return;
@@ -176,9 +180,11 @@ export class Controls {
     const g = this.subs.gemini;
     const cs = this.subs.captionState;
     if (g.state !== 'working' && (cs === 'finding' || cs === 'loading')) {
-      return el('div', 'cov', el('div', 'note', cs === 'finding' ? 'Looking for captions…' : 'Loading captions…'));
+      const what = this.subs.site === 'nf' ? 'subtitles' : 'captions';
+      return el('div', 'cov', el('div', 'note', cs === 'finding' ? `Looking for ${what}…` : `Loading ${what}…`));
     }
-    const box = el('div', 'cov', el('div', '', 'No Chinese captions.'));
+    const box = el('div', 'cov', el('div', '', this.subs.site === 'nf' ? 'No Chinese subtitles.' : 'No Chinese captions.'));
+    if (!this.subs.canGemini) return box;
     if (g.state === 'working') {
       box.append(el('div', 'note', this.progressText()));
       return box;

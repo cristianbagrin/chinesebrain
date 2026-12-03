@@ -17,6 +17,7 @@
 }
 :host(.side) { margin-bottom: 16px; }
 :host(.over) { position: absolute; top: 12px; right: 12px; bottom: 64px; width: min(380px, 40%); z-index: 60; }
+:host(.over.nf) { top: 12%; bottom: 20%; z-index: 10001; }
 
 .box {
   height: 100%;

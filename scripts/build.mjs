@@ -48,7 +48,9 @@ const define = (chrome) => ({
 // Firefox.
 prepare('dist');
 writeFileSync('dist/manifest.json', JSON.stringify(manifest, null, 2));
-const firefox = { ...common, entryPoints: entries, outdir: 'dist', target: 'firefox128', define: define(false) };
+// The Netflix page hook (src/platform/nf-hook.ts) runs in the page's own world in both browsers.
+const nfhook = { nfhook: 'src/platform/nf-hook.ts' };
+const firefox = { ...common, entryPoints: { ...entries, ...nfhook }, outdir: 'dist', target: 'firefox128', define: define(false) };
 
 // Chrome.
 prepare('dist-chrome', 'static-chrome');
@@ -62,8 +64,8 @@ const chrome = {
   // `browser.*` in the sources becomes Mozilla's promise polyfill over `chrome.*`.
   inject: ['src/platform/browser-shim.ts'],
 };
-// The YouTube page hook runs in the page's own world: no extension APIs, no polyfill.
-const chromeHook = { ...common, entryPoints: { ythook: 'src/platform/yt-hook.ts' }, outdir: 'dist-chrome', target: 'chrome128', define: define(true) };
+// The YouTube and Netflix page hooks run in the page's own world: no extension APIs, no polyfill.
+const chromeHook = { ...common, entryPoints: { ythook: 'src/platform/yt-hook.ts', ...nfhook }, outdir: 'dist-chrome', target: 'chrome128', define: define(true) };
 
 // The website's scripts share the extension's code (export formats, sentences, sounds), so they
 // are bundled here too: the word list (dashboard.js) and every page's site.js, with the demo card.

@@ -51,10 +51,10 @@ export interface Context {
   q?: string;
   url: string;
   title?: string;
-  /** Seconds into the video, for YouTube contexts. */
+  /** Seconds into the video, for YouTube and Netflix contexts. */
   t?: number;
   at: number;
-  src: 'yt' | 'web';
+  src: 'yt' | 'nf' | 'web';
 }
 
 export interface WordRecord {
@@ -85,7 +85,7 @@ export interface SavedSentence {
 }
 
 export type LogEvent =
-  | { at: number; k: 'look'; w: string; src: 'yt' | 'web'; url?: string }
+  | { at: number; k: 'look'; w: string; src: 'yt' | 'nf' | 'web'; url?: string }
   | { at: number; k: 'status'; w: string; s: Status | null; from?: Status | null }
   | { at: number; k: 'watch'; url: string; title?: string; secs: number; coverage?: number; lang?: string };
 
@@ -241,7 +241,7 @@ export type Msg =
   | { type: 'segment'; lines: string[] }
   | { type: 'statuses' }
   | { type: 'setStatus'; word: string; status: Status | null; entry?: Entry; ctx?: Context }
-  | { type: 'looked'; word: string; src: 'yt' | 'web'; url?: string; entry?: Entry; ctx?: Context }
+  | { type: 'looked'; word: string; src: 'yt' | 'nf' | 'web'; url?: string; entry?: Entry; ctx?: Context }
   | { type: 'getWord'; word: string }
   | { type: 'settings' }
   | { type: 'saveSettings'; settings: Partial<Settings> }

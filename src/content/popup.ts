@@ -191,7 +191,7 @@ export interface ShowOptions {
   /** Pointer position; the card opens just below it. */
   cursor?: { x: number; y: number };
   ctx?: Context;
-  src: 'yt' | 'web';
+  src: 'yt' | 'nf' | 'web';
   /** Keep the card open until closed. */
   pinned?: boolean;
 }
@@ -287,7 +287,7 @@ export class Popup {
   get visible() {
     return !!this.opts;
   }
-  /** Where the open card came from ('yt' subtitles or 'web'). */
+  /** Where the open card came from ('yt' or 'nf' subtitles, or 'web'). */
   get src() {
     return this.opts?.src;
   }

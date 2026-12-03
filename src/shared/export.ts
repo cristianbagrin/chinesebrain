@@ -9,13 +9,15 @@ const stamp = (t: number) => {
 };
 const code = (s: Status | null | undefined) => (s ? STATUS_CODE[s] : '-');
 
-/** Short, clickable source: youtu.be/ID?t=83 for videos, the domain for pages. */
+/** Short, clickable source: youtu.be/ID?t=83 or netflix.com/watch/ID?t=83 for videos, the domain for pages. */
 export function shortSource(url: string, t?: number): string {
   try {
     const u = new URL(url);
     if (u.hostname.endsWith('youtube.com') && u.searchParams.get('v')) {
       return `youtu.be/${u.searchParams.get('v')}${t != null ? `?t=${Math.floor(t)}` : ''}`;
     }
+    const nf = /^\/watch\/(\d+)/.exec(u.pathname);
+    if (u.hostname.endsWith('netflix.com') && nf) return `netflix.com/watch/${nf[1]}${t != null ? `?t=${Math.floor(t)}` : ''}`;
     return u.hostname.replace(/^www\./, '');
   } catch {
     return '';

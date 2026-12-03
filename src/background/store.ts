@@ -88,7 +88,7 @@ export class Store {
   }
 
   /** A deliberate lookup (click, or a popup that stayed open). */
-  async looked(word: string, src: 'yt' | 'web', url?: string, ctx?: Context) {
+  async looked(word: string, src: 'yt' | 'nf' | 'web', url?: string, ctx?: Context) {
     const now = Date.now();
     const last = this.recentLooks.get(word) ?? 0;
     if (now - last < 10 * 60_000) return; // same word within 10 min counts once
