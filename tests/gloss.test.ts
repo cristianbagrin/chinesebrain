@@ -58,7 +58,7 @@ test('freshen: stored meanings and pinyin come back whole, from the stamped read
   const dict = Dictionary.fromTsv(gunzipSync(readFileSync('static/data/dict.tsv.gz')).toString('utf8'));
   const rec = (w: string, p?: string, g?: string): WordRecord => ({ w, s: 'fresh', p, g, added: 1, updated: 1, hist: [], looks: 0, ctx: [] });
   // An old record: the meaning was cut at 120 characters.
-  const old = rec('閩南語', 'mínnányǔ', 'Southern Min, a Sinitic language spoken in southern Fujian and surrounding areas; Hokkien, the most widely spoken variet');
+  const old = rec('閩南語', 'mǐnnányǔ', 'Southern Min, a Sinitic language spoken in southern Fujian and surrounding areas; Hokkien, the most widely spoken variet');
   assert.equal(freshen(dict, old).g, 'Southern Min; Hokkien');
   // 種 was stamped as zhòng (to plant): that reading's meaning, not zhǒng's.
   assert.equal(freshen(dict, rec('種', 'zhòng', 'x')).g, 'to plant; to grow; to cultivate');

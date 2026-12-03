@@ -552,6 +552,7 @@
 七十	seventy; 70
 七十七國集團	Group of 77, loose alliance of developing countries, founded in 1964
 七十年代	the seventies; the 1970s
+七和弦	seventh (musical cord)
 七喜	7 Up (soft drink); Hedy Holding Co., PRC computer manufacturer
 七嘴八舌	lively discussion with everybody talking at once
 七國集團	G7 (Group of Seven), a forum of seven major advanced economies: Canada, France…
@@ -653,6 +654,7 @@
 三合會	triad, Chinese crime gang
 三合院	residence consisting of structures surrounding a courtyard on three sides
 三味線	shamisen, three-stringed Japanese musical instrument
+三和弦	(music) triad; three-note chord
 三國	Three Kingdoms period (220–280) in Chinese history
 三國志	History of the Three Kingdoms, fourth of the 24 dynastic histories 二十四史[Er4 shi2 si4…
 三國演義	Romance of the Three Kingdoms by Luo Guanzhong 羅貫中|罗贯中[Luo2 Guan4 zhong1], one of the…
@@ -1344,6 +1346,7 @@
 不周延	undistributed
 不咋地	(dialect) not that great; not up to much; nothing special
 不咋的	(dialect) not that great; not up to much; nothing special
+不和	not to get along well; to be on bad terms; to be at odds
 不咎既往	not censure sb for his past misdeeds; overlook sb's past mistakes
 不問	to pay no attention to; to disregard; to ignore
 不問青紅皂白	not distinguishing red-green or black-white (idiom)
@@ -1459,6 +1462,7 @@
 不成材	worthless; good-for-nothing
 不成樣子	shapeless; deformed; ruined
 不成體統	not according with decorum (idiom); scandalous; bad form
+不戰不和	neither war nor peace
 不才	untalented; I; me (humble)
 不打不相識	lit. don't fight, won't make friends (idiom); an exchange of blows may lead to friendship
 不打緊	unimportant; not serious; it doesn't matter
@@ -1750,6 +1754,7 @@
 不顧	in spite of; regardless of
 不顧一切	(idiom) to disregard all negative considerations; to cast aside all concerns
 不飽和	unsaturated
+不飽和脂肪酸	unsaturated fatty acid
 不體面	to not appear to be decent or respectful; shameful
 不齒	to despise; to hold in contempt
 丏	hidden from view; barrier to ward off arrows
@@ -1795,6 +1800,7 @@
 世界	world
 世界人權宣言	Universal Declaration of Human Rights
 世界各地	all over the world; everywhere; in all parts of the world
+世界和平	world peace
 世界報	the name of various newspapers, notably Le Monde (France), El Mundo (Spain) and Die…
 世界大戰	world war
 世界小姐選美	Miss World Beauty Pageant
@@ -1960,7 +1966,9 @@
 中原區	Zhongyuan, a district of Zhengzhou City 鄭州市|郑州市[Zheng4 zhou1 Shi4], Henan
 中原大學	Chung Yuan Christian University, in Taiwan
 中古	medieval; Middle Ages
+中和	to neutralize; to counteract; neutralization (chemistry)
 中和劑	neutralizing agent; neutralizer
+中和抗體	(immunology) neutralizing antibody
 中圈套	to fall in a trap
 中國	China
 中國中央電視台	China Central Television (CCTV), PRC state TV network
@@ -2373,6 +2381,7 @@
 主動免疫	active immunity
 主動權	initiative (as in "seize the initiative")
 主動脈	aorta; principal artery
+主和弦	tonic triad; triad of the home key
 主和派	the peace faction; doves
 主唱	to sing the lead vocals; lead singer
 主因	principal cause; main reason
@@ -2682,6 +2691,7 @@
 乞伏	tribe of the Xianbei 鮮卑|鲜卑 nomadic people
 乞兒	beggar
 乞力馬扎羅山	Mt Kilimanjaro in Tanzania
+乞和	to sue for peace
 乞憐	to beg for pity
 乞求	to beg
 乞討	to beg; to go begging
@@ -3857,6 +3867,7 @@
 仁化縣	Renhua, a county in Shaoguan City 韶關市|韶关市[Shao2 guan1 Shi4], Guangdong
 仁厚	kindhearted; tolerant; honest and generous
 仁和區	Renhe, a district of Panzhihua City 攀枝花市[Pan1 zhi1 hua1 Shi4], Sichuan
+仁和縣	Renhe county in Zhejiang
 仁壽縣	Renshou, a county in Meishan City 眉山市[Mei2 shan1 Shi4], Sichuan
 仁川	Incheon, a city in South Korea
 仁布縣	Rinbung, a county in Shigatse City 日喀則市|日喀则市[Ri4 ka1 ze2 Shi4], Tibet
@@ -4107,6 +4118,7 @@
 令人髮指	(idiom) to make one feel a sense of revulsion; abhorrent; heinous; deeply disturbing
 令兄	Your esteemed older brother (honorific)
 令吉	ringgit (Malaysian currency unit)
+令和	Reiwa, Japanese era name, corresponding to the reign (2019-) of emperor Naruhito 德仁[De2…
 令堂	(honorific) your mother
 令尊	Your esteemed father (honorific)
 令弟	honorable little brother
@@ -4413,6 +4425,7 @@
 伐木	to fell trees (for timber)
 伐木場	a logging area
 伐木工	lumberjack; logger
+伐柯	(cf Book of Songs) How to fashion an ax handle? You need an ax
 休	to rest; to stop doing sth for a period of time; to cease
 休伊特	(surname) Hewitt
 休倫湖	Lake Huron, one of the Great Lakes 五大湖[Wu3 da4 hu2]
@@ -4689,6 +4702,7 @@
 住居	to live; to reside
 住戶	household; inhabitant; householder
 住房	housing
+住房和城鄉建設部	PRC Ministry of Housing and Urban-Rural Development (MOHURD)
 住所	habitation; dwelling place; residence
 住手	to desist; to stop; to stay one's hand
 住持	to administer a monastery Buddhist or Daoist; abbot; head monk
@@ -6024,7 +6038,6 @@
 假貨	counterfeit article; fake; dummy
 假賬	fraudulent financial accounts; cooked books
 假造	to forge; fake; to fabricate (a story)
-假道伐虢	to obtain safe passage to conquer the State of Guo
 假釋	parole
 假鈔	counterfeit money; forged note
 假面	mask
@@ -7029,6 +7042,7 @@
 元配	first wife
 元陽縣	Yuanyang, a county in Honghe Hani and Yi Autonomous Prefecture…
 元音	vowel
+元音和諧	vowel harmony (in phonetics of Altaic languages)
 元首	head of state
 元龍	one that has achieved the way; emperor
 兄	elder brother
@@ -9280,6 +9294,7 @@
 分攤	to share (costs, responsibilities); to apportion
 分支	branch (of company, river etc); to branch; to diverge
 分散	to scatter; to disperse; to distribute
+分散和弦	(music) arpeggio
 分散式	distributed
 分數	(exam) grade; mark; score
 分數線	horizontal line (in a fraction); minimum passing score
@@ -10535,6 +10550,7 @@
 加勒比	Caribbean
 加勒比國家聯盟	Association of Caribbean States
 加勒比海	Caribbean Sea
+加和	to calculate the total; sum; total
 加固	to reinforce (a structure); to strengthen
 加國	Canada
 加塞兒	to push into a line out of turn; to cut in line; to jump the queue
@@ -11045,6 +11061,7 @@
 勸勉	to advise; to encourage
 勸化	to exhort (sb) to live a virtuous life (Buddhism); to beg for alms
 勸告	to advise; to urge; to exhort
+勸和	to mediate; to urge peace
 勸導	to advise; to attempt to convince
 勸慰	to console
 勸教	to advise and teach; to persuade and instruct
@@ -11618,6 +11635,7 @@
 千里	a thousand miles; a thousand li (i.e. 500 kilometers); a long distance
 千里眼	clairvoyance
 千里迢迢	(idiom) from a great distance; (to come) from afar
+千里達和多巴哥	Trinidad and Tobago
 千里馬	lit. ten thousand mile horse; fine steed
 千金	thousand jin 斤 (pounds) of gold; money and riches
 千金方	Prescriptions Worth a Thousand in Gold, early Tang compendium of herbal medicine by Sun…
@@ -11816,6 +11834,8 @@
 協助	to provide assistance; to aid
 協同	to cooperate; in coordination with; coordinated
 協和	to harmonize; harmony; cooperation
+協和式客機	Concorde, supersonic passenger airliner
+協和飛機	Concorde, supersonic passenger airliner
 協商	to consult with; to talk things over; agreement
 協商會議	consultative conference (political venue during early communist rule)
 協奏	to perform (a concerto)
@@ -11855,6 +11875,7 @@
 南半球	the Southern Hemisphere
 南卡羅來納	South Carolina, US state
 南召縣	Nanzhao, a county in Nanyang City 南陽市|南阳市[Nan2 yang2 Shi4], Henan
+南和區	Nanhe, a district of Xingtai City 邢臺市|邢台市[Xing2 tai2 Shi4], Hebei
 南唐	Tang of the Five Southern Dynasties 937-975
 南回歸線	Tropic of Capricorn
 南坡	south slope
@@ -14787,35 +14808,49 @@
 咋舌	(literary) to be speechless
 和	(joining two nouns) and; together with; with; (math.) sum
 和事佬	peacemaker; mediator; (derog.) fixer
+和合	harmony
 和和氣氣	polite and amiable
 和善	good-natured
+和好	to become reconciled; (literary) to be on good terms with each other
 和好如初	to bury the hatchet; to become reconciled
 和尚	Buddhist monk
+和局	draw; tied game
 和平	peace; peaceful
 和平主義	pacifism
 和平共處	peaceful coexistence of nations, societies etc
 和平共處五項原則	Zhou Enlai's Five Principles of Peaceful Coexistence
 和平區	Heping or Peace district (of many towns)
+和平會談	peace talks; peace discussions
+和平條約	peace treaty
+和平特使	peace envoy
 和平統一	peaceful reunification
 和平縣	Heping, a county in Heyuan City 河源市[He2 yuan2 Shi4], Guangdong
 和平談判	peace negotiations
+和平里	Hepingli neighborhood of Beijing
 和平隊	(U.S.) Peace Corps
+和平鳥	(bird species of China) Asian fairy-bluebird (Irena puella)
 和平鴿	dove of peace
 和弦	(music) chord
 和悅	affable; kindly
 和政縣	Hezheng, a county in Linxia Hui Autonomous Prefecture 臨夏回族自治州|临夏回族自治州[Lin2 xia4 Hui2…
 和散那	Hosanna (in Christian praise)
+和數	sum (math.)
 和暖	pleasantly warm (weather)
+和會	peace conference
 和服	kimono
 和林格爾縣	Horinger, a county in Hohhot City 呼和浩特市[Hu1 he2 hao4 te4 Shi4], Inner Mongolia
 和棋	drawn game (in chess or other board game) (CL:盤|盘[pan2])
+和樂	harmonious and happy
+和樂蟹	Hele crab
 和歌	waka (style of Japanese poetry)
 和歌山	Wakayama (prefecture in Japan)
 和氣	friendly; polite; amiable
 和氣生財	(idiom) amiability makes you rich
+和氣致祥	(idiom) amiability leads to harmony
 和洽	harmonious
 和煦	warm; genial
 和牌	(mahjong) to complete a hand
+和牛	wagyu
 和珅	Heshen (1746-1799), Manchu official of the Qing Dynasty who openly practiced various…
 和田	Wada (Japanese surname and place name)
 和田地區	Hotan, prefecture in Xinjiang Uyghur Autonomous Region 新疆維吾爾自治區|新疆维吾尔自治区[Xin1 jiang1…
@@ -14831,15 +14866,29 @@
 和約	peace treaty
 和緩	mild; gentle; to ease up
 和縣	He County or Hexian, a county in Ma'anshan City 馬鞍山市|马鞍山市[Ma3 an1 shan1 Shi4], Anhui
+和美	harmonious; in perfect harmony
+和聲	harmony (music)
 和藹	kindly; nice; amiable
 和藹可親	affable; genial
+和衣	with one's clothes on (when sleeping)
+和衣而臥	to lie down to sleep with one's clothes on
 和解	to settle (a dispute out of court); to reconcile; settlement
+和解費	money settlement (fine or payment to end a legal dispute)
+和記黃埔	Hutchison Whampoa (former investment holding company based in Hong Kong, founded in…
 和談	peace talks
 和諧	harmonious; harmony; (euphemism) to censor
+和諧性	compatibility; mutual harmony
+和諧號	CRH-series high-speed trains operated by China Railway
+和達清夫	Wadati Kiyoō (1902-1995), pioneer Japanese seismologist
+和闐	old way of writing 和田[He2 tian2], Hotan (prior to 1959)
+和離	mutual-consent divorce (in ancient China)
 和靜縣	Hejing, a county in Bayingolin Mongol Autonomous Prefecture 巴音郭楞蒙古自治州[Ba1 yin1 guo1…
+和音	harmony (pleasing combination of sounds)
 和順	sweet-tempered; acquiescent
 和順縣	Heshun, a county in Jinzhong City 晉中市|晋中市[Jin4 zhong1 Shi4], Shanxi
 和顏悅色	amiable manner; pleasant countenance
+和風	breeze; Japanese-style (cooking etc)
+和食	Japanese cuisine
 和麵	to knead dough
 和龍市	Helong, a county-level city in Yanbian Korean Autonomous Prefecture…
 咍	(interj.); happy; sound of laughter
@@ -17075,6 +17124,7 @@
 國際化	to internationalize; internationalization
 國際協會	international association
 國際原子能機構	International Atomic Energy Agency (IAEA)
+國際和平基金會	international peace foundation
 國際商會	International Chamber of Commerce (ICC)
 國際奧委會	International Olympic Committee (IOC)
 國際婦女節	International Women's Day (March 8)
@@ -18655,6 +18705,7 @@
 墜馬	to fall off a horse
 墝	stony soil
 增	(bound form) to increase; to augment; to add to
+增三和弦	augmented triad (musical chord)
 增值	to appreciate (financially); to increase in value
 增值稅	value-added tax (VAT)
 增光	to add luster; to add glory
@@ -19193,6 +19244,7 @@
 多倫縣	Duolun, a county in Xilingol League 錫林郭勒盟|锡林郭勒盟[Xi1 lin2 guo1 le4 Meng2], Inner Mongolia
 多值	multivalued (math.)
 多元	poly-; multi-; multielement
+多元不飽和脂肪酸	polyunsaturated fatty acid
 多元化	diversification; pluralism; to diversify
 多元性	diversity
 多元論	pluralism, philosophical doctrine that the universe consists of different substances
@@ -19253,6 +19305,7 @@
 多方面	many-sided; in many aspects
 多於	more than; greater than
 多明尼加	Dominican Republic
+多明尼加共和國	Dominican Republic
 多星	starry
 多時	long time
 多普勒	Christian Johann Doppler, Austrian physicist who discovered the Doppler effect
@@ -19545,6 +19598,7 @@
 大吹大擂	to make an exhibition of oneself; ostentation
 大呼小叫	to shout and quarrel; to make a big fuss
 大呼拉爾	State Great Khural or Great State Assembly, Mongolian parliament
+大和	Yamato, an ancient Japanese province, a period of Japanese history, a place name, a…
 大員	high official
 大哥	eldest brother; gang leader; boss
 大哥大	cell phone (bulky, early-model one); brick phone; mob boss
@@ -19672,6 +19726,7 @@
 大廠回族自治縣	Dachang Hui Autonomous County, in Langfang City 廊坊市[Lang2 fang2 Shi4], Hebei
 大廳	hall; concourse; public lounge; (hotel) lobby
 大建	lunar month of 30 days; same as 大盡|大尽[da4 jin4]
+大張撻伐	(idiom) to launch an all-out attack; to roundly condemn; to castigate
 大張旗鼓	(idiom) with great fanfare; on a grand scale
 大後天	three days from now
 大後年	three years from now; year after year after next year
@@ -19958,6 +20013,7 @@
 大街	street; main street
 大街小巷	great streets and small alleys (idiom); everywhere in the city
 大衛	(name) David
+大衛營和約	the Camp David agreement of 1978 brokered by President Jimmy Carter between Israel and…
 大衣	overcoat; topcoat; cloak
 大補帖	tonic; healthy concoction; (fig.) just what the doctor ordered
 大西	Ōnishi (Japanese surname)
@@ -20154,6 +20210,7 @@
 天后	female superstar (esp. in entertainment)
 天呀	Heavens!; My goodness!
 天命	Mandate of Heaven; destiny; fate
+天和	(mahjong) heavenly hand; a hand that is completed by the dealer on their first draw
 天問	Tianwen, or Questions to Heaven, a long poem by Chu Yuan 屈原[Qu1 Yuan2]
 天國	Kingdom of Heaven
 天地	heaven and earth; world; scope
@@ -21602,6 +21659,7 @@
 威爾遜	Wilson (name)
 威猛	bold and powerful
 威瑪	Weimar, Germany
+威瑪共和國	Weimar Republic (German Reich, 1919-1933)
 威縣	Wei County or Weixian, a county in Xingtai City 邢臺市|邢台市[Xing2 tai2 Shi4], Hebei
 威翟	Wade-Giles (romanization system for Chinese)
 威而鋼	Viagra (male impotence drug)
@@ -22652,6 +22710,7 @@
 安身立命	(idiom) to settle down and pursue one's path in life
 安逸	easy and comfortable; easy
 安道爾	Andorra
+安道爾共和國	Republic of Andorra
 安達市	Anda, a county-level city in Suihua City 綏化市|绥化市[Sui2 hua4 Shi4], Heilongjiang
 安遠縣	Anyuan, a county in Ganzhou City 贛州市|赣州市[Gan4 zhou1 Shi4], Jiangxi
 安適	quiet and comfortable
@@ -25585,7 +25644,6 @@
 川西	Western Sichuan
 川貝	Sichuan fritillary bulb (Bulbus fritillariae cirrhosae, used in TCM)
 川資	travel expenses
-川魯粵蘇浙閩湘徽	the cuisines of Sichuan, Shandong, Guangdong, Jiangsu, Zhejiang, Fujian, Hunan and…
 川黨參	Sichuan codonopsis (Codonopsis pilosula, root used in TCM)
 州	prefecture; (old) province; (old) administrative division
 州界	state border; state line
@@ -26152,6 +26210,7 @@
 布蘭森	(name) Branson or Brandsen
 布衣	plain cotton clothing; (literary) the common people
 布袋	pouch; sack; bag
+布袋和尚	Budai (the Laughing Budda)
 布袋彈	bean bag round
 布袋戲	glove puppetry
 布谷鳥	cuckoo (Cercococcyx spp.); same as 杜鵑鳥|杜鹃鸟[du4 juan1 niao3]
@@ -27517,13 +27576,13 @@
 弓身	to bend the body at the waist; to bow
 弓長嶺區	Gongchangling, a district of Liaoyang City 遼陽市|辽阳市[Liao2 yang2 Shi4], Liaoning
 弔	a string of 100 cash (arch.); to lament; to condole with
-弔伐	to console the people by punishing the tyrants (abbr. for 弔民伐罪|吊民伐罪[diao4 min2 fa1 zui4])
 弔古	to revisit the past; to commemorate
 弔唁	to offer condolences (for the deceased)
 弔喪	to visit the bereaved to offer one's condolences
 弔孝	a condolence visit
 弔慰	to offer condolences; to console the bereaved
 弔文	paper prayers for the dead burnt at funerals
+弔民伐罪	to console the people by punishing the tyrants (idiom)
 弔祭	a worship ceremony for the dead; to offer sacrifice (to ancestors)
 引	to draw (e.g. a bow); to pull; to stretch sth
 引人入勝	to enchant; fascinating
@@ -29680,6 +29739,7 @@
 恫嚇	to intimidate; to threaten
 恬	quiet; calm; tranquil
 恬不知恥	to have no sense of shame
+恬和	quiet and gentle
 恬淡	quiet and contented; indifferent to fame or gain
 恬然	unperturbed; nonchalant
 恬美	serene and beautiful
@@ -31231,6 +31291,7 @@
 戰火紛飛	fire of war everywhere (idiom); enveloped in the flames of war
 戰無不勝	(idiom) all-conquering; invincible
 戰爭	war; conflict
+戰爭與和平	War and Peace by Tolstoy 托爾斯泰|托尔斯泰
 戰犯	war criminal
 戰略	strategy
 戰略夥伴	strategic partner
@@ -34266,6 +34327,7 @@
 揆	consider; estimate
 揉	to knead; to massage; to rub
 揉合	to blend; to merge; to mix together
+揉和	to knead (clay)
 揉搓	to rub; to torment; to torture
 揉碎	to crush; to crumble into pieces
 揉磨	to torment; to torture
@@ -35298,7 +35360,6 @@
 操心	to worry about
 操持	to manage; to handle
 操控	to control; to manipulate
-操斧伐柯	(cf Book of Songs) How to fashion an ax handle? You need an ax
 操法	drill rules
 操演	drill; exercise; demonstration
 操盤	(finance) (of a fund manager, high-wealth individual etc) to make large trades (in…
@@ -36673,6 +36734,7 @@
 文化	culture; civilization; cultural
 文化交流	cultural exchange
 文化史	cultural history
+文化和旅遊部	(mainland China) Ministry of Culture and Tourism
 文化圈	sphere of cultural influence
 文化城	city of culture
 文化大革命	Cultural Revolution (1966-1976)
@@ -36963,6 +37025,7 @@
 斯特拉斯堡	Strasbourg
 斯特拉特福	Stratford (place name)
 斯瓦希里	Swahili
+斯瓦爾巴和揚馬延	Svalbard and Jan Mayen
 斯瓦特	Swat province in Pakistani Northwest Frontier
 斯瓦特谷地	Swat valley in Pakistani Northwest Frontier
 斯皮爾伯格	Steven Spielberg (1946-), US film director
@@ -37773,6 +37836,7 @@
 明十三陵	the Ming tombs (mausoleum park of the Ming emperors in Changping district of Beijing)
 明升暗降	(idiom) to kick sb upstairs
 明史	History of the Ming Dynasty, twenty fourth of the 24 dynastic histories 二十四史[Er4 shi2…
+明和	Minghe, rail station in South Taiwan
 明哲保身	a wise man looks after his own hide (idiom)
 明喻	simile
 明報	Ming Pao newspaper (Hong Kong)
@@ -38052,6 +38116,7 @@
 春風	spring breeze; (literary) romantic encounter; an affair
 春風一度	to have sexual intercourse (once)
 春風化雨	lit. spring wind and rain (idiom); fig. the long-term influence of a solid education
+春風和氣	(idiom) amiable as a spring breeze
 春風得意	flushed with success; proud of one's success (in exams, promotion etc)
 春風深醉的晚上	Intoxicating Spring Nights, 1924 short story by Yu Dafu 郁達夫|郁达夫[Yu4 Da2 fu1]
 春餅	spring pancake, a Chinese flatbread wrap
@@ -44530,6 +44595,7 @@
 永不	never; will never
 永世	eternal; forever
 永久	everlasting; perpetual; lasting
+永久和平	lasting peace; enduring peace
 永久性	permanent
 永久磁鐵	permanent magnet
 永仁縣	Yongren, a county in Chuxiong Yi Autonomous Prefecture 楚雄彝族自治州[Chu3 xiong2 Yi2 zu2 Zi4…
@@ -47161,6 +47227,7 @@
 混合體	mixture; blend
 混同	to mix up; to confuse one thing with another
 混名兒	erhua variant of 混名[hun4 ming2]
+混和	mixture; amalgam
 混子	hoodlum; person unfit for society
 混戰	chaotic warfare; confused fighting; melee; to join in such fighting
 混日子	to idle; to waste time
@@ -47799,6 +47866,7 @@
 溫厚	good-natured; warm and generous; gentle
 溫吞	tepid; lukewarm; (fig.) apathetic; half-hearted; sluggish
 溫和	mild; gentle; moderate
+溫和性	tenderness
 溫和派	moderate faction
 溫哥華	Vancouver (city in Canada)
 溫壓	temperature and pressure
@@ -48575,7 +48643,7 @@
 潮位	tide level
 潮南區	Chaonan, a district of Shantou City 汕頭市|汕头市[Shan4 tou2 Shi4], Guangdong
 潮吹	female ejaculation
-潮州	Chaozhou, variant of Minnan dialect 閩南語|闽南语[Min2 nan2 yu3] spoken in east Guangdong
+潮州	Chaozhou, variant of Minnan dialect 閩南語|闽南语[Min3 nan2 yu3] spoken in east Guangdong
 潮州市	Chaozhou, prefecture-level city in Guangdong Province 廣東省|广东省[Guang3 dong1 Sheng3]
 潮氣	humidity; moisture
 潮水	tide
@@ -52665,6 +52733,7 @@
 瓤兒	erhua variant of 瓤[rang2]
 瓦	roof tile; abbr. for 瓦特[wa3 te4]
 瓦利	Váli (son of Odin)
+瓦利斯和富圖納	Wallis and Futuna (French island collectivity in the South Pacific)
 瓦加杜古	Ouagadougou, capital of Burkina Faso
 瓦努阿圖	Vanuatu, country in the southwestern Pacific Ocean
 瓦勒他	Valletta, capital of Malta
@@ -56865,6 +56934,7 @@
 碰頭	to meet; to hold a meeting
 碲	tellurium (chemistry)
 碳	carbon (chemistry)
+碳中和	carbon neutrality; carbon-neutral
 碳化	to carbonize; dry distillation; carbonization
 碳化物	carbide
 碳化硅	silicon carbide; carborundum
@@ -57562,7 +57632,7 @@
 福島	Fukushima (Japanese surname and place name)
 福州市	Fuzhou, prefecture-level city and capital of Fujian Province 福建省[Fu2 jian4 Sheng3]
 福布斯	Forbes (US publisher); Forbes magazine
-福建省	Fujian Province, capital Fuzhou 福州市[Fu2 zhou1 Shi4] (short name 閩|闽[Min2])
+福建省	Fujian Province, capital Fuzhou 福州市[Fu2 zhou1 Shi4] (short name 閩|闽[Min3])
 福彩	lottery run by China Welfare Lottery, a government agency that uses a portion of the…
 福摩薩	Formosa
 福斯	Volkswagen (car manufacturer); Fox Entertainment Group
@@ -57901,6 +57971,7 @@
 科爾沁左翼中旗	Horqin Left Middle banner or Khorchin Züün Garyn Dund khoshuu in Tongliao 通遼|通辽[Tong1…
 科爾沁左翼後旗	Horqin Left Rear banner or Khorchin Züün Garyn Xoit khoshuu in Tongliao 通遼|通辽[Tong1…
 科特迪瓦	Côte d'Ivoire or Ivory Coast in West Africa
+科特迪瓦共和國	Republic of Côte d'Ivoire
 科班	(old) school for Chinese opera
 科甲	imperial examinations
 科目	academic subject; field of study
@@ -61347,6 +61418,7 @@
 綠綠	(derog.) (slang) Muslim person
 綠肥	green manure
 綠色	green
+綠色和平	Greenpeace (environmental network)
 綠色通道	green channel (customs clearance without document or cargo inspection); (by extension)…
 綠色食品	clean, unadulterated food product; organic food
 綠花椰菜	broccoli
@@ -61584,6 +61656,7 @@
 緊巴巴	tight fitting; hard up (i.e. lacking money)
 緊張	nervous; keyed up; intense
 緊張狀態	tense situation; standoff
+緊張緩和	detente
 緊急	urgent; emergency
 緊急事件	emergency
 緊急應變	emergency management
@@ -63488,6 +63561,7 @@
 耶利哥	Jericho (Biblical city)
 耶利米	Jeremy or Jeremiah (name)
 耶和華	Jehovah (biblical name for God, Hebrew: YHWH)
+耶和華見證人	Jehovah's Witnesses
 耶律	two-character surname Yelü
 耶律大石	Yollig Taxin or Yelü Dashi (1087-1143), Chinese-educated Khitan leader, founder of…
 耶律楚材	Yelü Chucai (1190-1244), Khitan statesman and advisor to Genghis Khan and Ögödei Khan…
@@ -63556,6 +63630,7 @@
 聖地亞哥	Santiago, capital of Chile; San Diego, California
 聖地牙哥	San Diego, California; Santiago, capital of Chile
 聖城	Holy City
+聖基茨和尼維斯	Saint Kitts and Nevis
 聖多明各	Santo Domingo, capital of the Dominican Republic
 聖多美	Sao Tome, capital of Sao Tome and Principe
 聖多美和普林西比	São Tomé and Príncipe
@@ -63571,6 +63646,7 @@
 聖心	Sacred Heart (Christian)
 聖戰	Holy war; jihad
 聖手	divine physician; sage doctor; highly skilled practitioner
+聖文森和格林納丁	St Vincent and Grenadines, Caribbean island in Lesser Antilles
 聖旨	imperial edict
 聖明	enlightened sage; brilliant master (flattering words applied to ruler)
 聖杯	Holy Grail
@@ -63585,6 +63661,7 @@
 聖火	sacred fire; (esp.) the Olympic flame
 聖父	Holy Father; God the Father (in the Christian Trinity)
 聖王	sage ruler
+聖皮埃爾和密克隆	Saint-Pierre and Miquelon
 聖盧西亞	Saint Lucia
 聖祖	divine ancester; patron saint
 聖神	feudal term of praise for ruler, king or emperor
@@ -66286,6 +66363,7 @@
 艾塔	eta (Greek letter Η, η)
 艾奇遜	Atchison or Acheson (name); Atchison city on Missouri in Kansas, USA
 艾奧瓦	Iowa, US state
+艾條溫和灸	gentle stick moxibustion (TCM)
 艾森豪威爾	Dwight D. Eisenhower (1890-1969), US army general and politician, Supreme Allied…
 艾比湖	Aibi Lake (Ebinur) in Xinjiang
 艾滋	(loanword) AIDS
@@ -68726,6 +68804,7 @@
 蘇黎世	Zurich, Switzerland
 蘊	to accumulate; to hold in store; to contain
 蘊含	to contain; to accumulate
+蘊和	to contain (e.g. poem contains feelings); contained in
 蘊涵	to contain; to accumulate; to embrace
 蘊蓄	latent; hidden and not developed
 蘊藉	implicit; restrained; to be imbued with
@@ -70123,6 +70202,7 @@
 被動免疫	passive immunity
 被告	(law) the defendant; the accused
 被告人	defendant (in legal case)
+被和諧	to be "harmonized" i.e. censored
 被單	(bed) sheet; envelope for a padded coverlet
 被困	to be trapped; to be stranded
 被執行人	(law) person required to fulfill obligations set forth in a written court judgment…
@@ -71021,6 +71101,7 @@
 親友	friends and relatives
 親口	one's own mouth; fig. in one's own words; to say sth personally
 親吻	to kiss; kiss
+親和	to connect intimately (with); amiable; affable
 親和力	(personal) warmth; approachability; accessibility
 親和性	compatibility; affinity (biology)
 親善	goodwill
@@ -71191,6 +71272,7 @@
 解剖麻雀	to dissect a sparrow
 解包	to unpack (computing)
 解吸	to de-absorb; to get a chemical out of solution
+解和	to mediate (in a conflict); to pacify
 解嘲	to try to cover up in an embarrassing situation; to justify oneself
 解嚴	to lift restrictions (such as curfew or martial law)
 解囊	lit. to loosen one's purse; fig. to give generously to help others
@@ -71594,6 +71676,7 @@
 許信良	Hsu Hsin-liang (1941-), Taiwanese politician
 許可	to allow; to permit
 許可證	license; authorization; permit
+許和	to allow; permit
 許地山	Xu Dishan (1893-1941), journalist, publisher and novelist
 許多	many; a lot of; much
 許婚	to become engaged; to affiance (a daughter)
@@ -71888,6 +71971,7 @@
 該隱	Cain (name)
 詳	detailed; comprehensive
 詳備	detailed
+詳和	serene; calm
 詳密	detailed; meticulous
 詳實	detailed and reliable; full and accurate
 詳情	details; particulars
@@ -72579,6 +72663,7 @@
 講價	to bargain (over price); to haggle
 講到	to talk about sth
 講史	(historical) genre of Chinese oral storytelling about historical events
+講和	to make peace; to reconcile
 講堂	lecture hall
 講壇	a platform (to speak)
 講學	to lecture (on branch of learning)
@@ -77235,6 +77320,7 @@
 逼供信	to obtain confessions by compulsion; confession under duress
 逼債	to press for payment of debts; to dun
 逼兜	(slang) a slap on the face
+逼和	to force a draw (in chess, competition etc)
 逼問	to question intensely; to interrogate; to demand information
 逼姦	to rape
 逼宮	to force the king or emperor to abdicate
@@ -82799,6 +82885,7 @@
 雌鹿	doe
 雌黃	orpiment; arsenic trisulfide As2S3; make changes in writing
 雍	harmony
+雍和	harmony
 雍和宮	Yonghe Temple; Lama Temple (Beijing)
 雍容	natural; graceful; and poised
 雍容大度	generous
@@ -83349,6 +83436,8 @@
 零下	below zero (esp. temperature)
 零件	part; component
 零備件	spare part; component
+零和	zero-sum (game, in economics etc)
+零和博弈	zero-sum game (economics)
 零售	to retail; to sell in small quantities
 零售商	retailer; shopkeeper; retail merchant
 零售店	shop; retail store
@@ -85175,6 +85264,8 @@
 風吹草動	(lit.) grass stirring in the wind (idiom)
 風吹雨打	lit. windswept and battered by rain; to undergo hardship (idiom)
 風味	distinctive flavor; distinctive style
+風和日暄	gentle wind and warm sunshine (idiom)
+風和日暖	gentle wind and warm sunshine (idiom)
 風和日麗	moderate wind, beautiful sun (idiom); fine sunny weather, esp. in springtime
 風圈	solar or lunar halo
 風土	natural conditions and social customs of a place; local conditions
@@ -85553,6 +85644,8 @@
 飽受	to endure; to suffer; to be subjected to
 飽含	to be full of (emotion); to brim with (love, tears etc)
 飽和	saturated; filled to capacity
+飽和脂肪	saturated fat
+飽和脂肪酸	saturated fatty acid (SFA)
 飽嗝兒	to belch (on a full stomach)
 飽嘗	to enjoy fully; to experience to the full over a long period
 飽學	learned; erudite; scholarly
@@ -89067,6 +89160,7 @@
 中式拉麵	lamian
 中式烤串	Chuanr; Chinese street food
 中式麵餅	bing
+中日和約	Treaty of Taipei
 中正機場捷運	Chiang Kai-shek Airport MRT; proposed rapid transit line in Taiwan
 中正路	Jhongjheng Road
 中港溪	Zhonggang River; river in Miaoli County, Taiwan
@@ -89107,6 +89201,8 @@
 乳酪漢堡	cheeseburger; hamburger topped with cheese
 乳酪麵	Käsespätzle; Dish of egg noodles with cheese
 乳餅	rubing; Chinese goat cheese
+二二八和平紀念碑	Cenotaphs for 228 Incident of Taiwan
+二林仁和宮	Erlin Renhe Temple
 二沙灣砲台	Ershawan Battery; historic site
 二重疏洪道	Erchong Floodway; river in Taiwan
 五甲	Wujia
@@ -89119,6 +89215,8 @@
 人蔘	ginseng; root of plants in the genus Panax
 什錦飯	jambalaya
 什錦麵	champon; Japanese noodle dish
+仁和村	Renhe Village; village in Linbian Township, Pingtung County, Taiwan
+仁和里	Renhe Village; village in East District, Tainan City, Taiwan
 仁愛路	Renai Road; road in Taipei, Taiwan
 仁愛鄉	Ren-ai Township
 仙洞	Xiandong
@@ -89167,6 +89265,7 @@
 六龜	Liouguei District; A district in Kaohsiung City, Taiwan
 六龜區	Liouguei District; A district in Kaohsiung City, Taiwan
 六龜里	Liugui Village; village in Liouguei District, Kaohsiung CIty, Taiwan
+共和村	Gonghe Village; village in Xingang, Chiayi County, Taiwan
 共生音樂節	Gongsheng Music Commemoration
 冬季青鳥在台北	Winter Bluebird in Taipei; 2024 social movement in Taipei
 冬山	Dongshan Township; A rural township in Yilan County, Taiwan
@@ -89200,6 +89299,8 @@
 半線	Banxian; old name of the city of Changhua in Taiwan
 卑南溪	Beinan River; river in Taiwan
 卓溪	Zhuo River; river in Taiwan
+協和國際多媒體	King's International Multimedia Co., Ltd.
+協和發電廠	Hsieh-ho Power Plant; power station in Keelung, Taiwan
 南京復興站	Nanjing Fuxing Station; Taipei Metro multi-line transfer station
 南京東路	Nanjing East Road; major road in Taipei, Taiwan
 南區	South District; A district in Taichung City, Taiwan
@@ -89540,10 +89641,23 @@
 后里	Houli District; A district in Taichung City, Taiwan
 后里區	Houli District; A district in Taichung City, Taiwan
 向上市場	Xiangshang Market
+和尚洲中洲埔	HeShangZhouZhongZhouPu; A place name in Shilin
+和平島	Hoping Island; island in Keelung, Taiwan
+和平島天后宮	Hoping Island Tianhou Temple
+和平工業專用港	Heping Industrial Harbour
 和平東路	Heping Road; thoroughfare in Taiwan
 和平溪	Heping River; river in Taiwan
+和平產業園	Hopeng Industrial Park
+和平產業園區	Hopeng Industrial Park
+和平紀念日	Peace Memorial Day
 和平路	Heping Road
+和平車站	Heping Station; North-Link Line railway station in Hualien County
+和平隧道	Peace Tunnel
+和平電力公司	Ho-Ping Power Company; independent power producer of Taiwan
+和平電廠	Hoping Power Plant; coal-fired power plant in Hualien County
 和果子	wagashi; traditional Japanese confectionery
+和睦路	Hemu Road
+和碩聯合科技	PEGATRON; Taiwanese computers and electronics company
 咖哩粉	curry powder; spice mix
 咖喱角	samosa; baked dish common to South Asia and the Middle East
 哈囉哈囉	Halo-halo; Filipino dessert
@@ -89600,6 +89714,7 @@
 地方制度法	law of Taiwan
 地球村文教機構	Global Village Organization
 埔心里	Puxin Village; village in Dayuan District, Taoyuan City, Taiwan
+基隆和平橋	Heping Bridge
 基隆市市長	Mayor of Keelung; head of government of Keelung, Taiwan
 基隆東岸廣場	Keelung E-Square; a shopping center in Ren-ai District, Keelung, Taiwan
 基隆河	Keelung River; river in the Tamsui river basin of Taiwan
@@ -89715,7 +89830,6 @@
 山衍地板	Sangyean Flooring
 工商時報	Commercial Times; newspaper in Taiwan
 左營港	Tsoying Harbor; ROC Military Harbor in Kaohsiung, Taiwan
-巴伐利亞白香腸	Weisswurst; traditional Bavarian sausage
 巴陵	Baling, Taoyuan
 巷弄裡的那家書店	Lovestore at the Corner; 2014 Taiwanese drama
 市政路	Shizheng Road; major trunk road in Xitun District, Taichung, Taiwan
@@ -89725,6 +89839,9 @@
 常德路	Changde Road
 干貝	conpoy; Cantonese dried scallop
 干邑白蘭地	cognac; alcoholic beverage; variety of brandy
+平和村	Pinghe Village; village in Minxiong, Chiayi County, Taiwan
+平和車站	Pinghe Station
+平和里	Pinghe Village; village in Syuejia District, Tainan City, Taiwan
 平鎮	Pingzhen District; A district in Taoyuan City, Taiwan
 平鎮區	Pingzhen District; A district in Taoyuan City, Taiwan
 年代新聞台	Era News; Taiwanese television channel
@@ -89853,6 +89970,7 @@
 東沙島	Pratas Island; island in the South China Sea
 東沙機場	Dongsha Island Airport; airport
 東沙群島	Pratas Islands; archipelago in the north of the South China Sea
+東港共和堂	Donggang GongHe Temple; Temple in Donggang Township, Pingtung County
 東湖路	DongHu Rd.
 東臺灣	Eastern Taiwan
 東興圳	Dongxing Canal; Taiwan irrigation canal
@@ -89930,6 +90048,7 @@
 比利時台北辦事處	Belgian Office, Taipei; Belgian diplomatic mission
 毛公鼎	Mao Gong ding; ancient Chinese ding, known for its long inscription
 民主礁	Scarborough Shoal; atoll and reef in the South China Sea
+民和村	Minhe Village; village in Shuili Township, Nantou County, Taiwan
 民國黨	Minkuotang; political party in Taiwan
 民報	Taiwan People News; Taiwanese news media
 民權路	Minquan Road
@@ -89941,6 +90060,12 @@
 水社	Shueishe, Nantou
 水雲	Cladosiphon okamuranus; species of alga
 水頭碼頭	Shuitou Pier; pier in Jincheng, Kinmen, Taiwan
+永和保福宮	Yonghe Baofu Temple
+永和區	Yonghe District; A district in New Taipei City, Taiwan
+永和山水壩	Yongheshan Dam
+永和永平國小站	Yonghe Yongping Elementary School Station
+永和網溪別墅	Bang-khue Villa
+永和里	Yonghe Village; village in Cishan District, Kaohsiung CIty, Taiwan
 永安市場站	Yongan Market Station; Taipei Metro Zhonghe line station
 永恆艾莉絲工坊	Eternal Alice Studio; game developer
 永興宮	Yong Qing Temple
@@ -89960,6 +90085,7 @@
 泰式火锅	Mu kratha; Thai Table-cooked dish
 泰武	Taiwu Township
 泰武鄉	Taiwu Township
+海南閩語	Hainanese; group of Min Chinese varieties spoken in Hainan
 海軍左營基地	Zuoying Naval Base; republic of China naval base
 淡水水上機場	Tamsui Airport
 淡水河	Tamsui River; river in Taiwan
@@ -90047,6 +90173,7 @@
 生日蛋糕	birthday cake; dessert served to celebrate a birthday
 生明里	Shengming Village
 生煎饅頭	shengjian mantou
+田美永和宮	Tianmei Yonghe Temple
 田野蘑菇	Agaricus arvensis; species of fungus
 番婆坟	Fanpofen; settlement in Taiwan
 番茄炒蛋	stir-fried tomato and scrambled eggs
@@ -90163,6 +90290,7 @@
 臺中清泉崗機場	Taichung International Airport; airport in Taichung, Taiwan
 臺中縣	Taichung County; former county of Taiwan
 臺北南山廣場	Taipei Nan Shan Plaza; building in Taipei
+臺北和平籃球館	Taipei Heping Basketball Gymnasium; indoor arena in Taipei City
 臺北市市長	Mayor of Taipei; head of government of Taipei, Taiwan
 臺北市政府教育局	Department of Education, Taipei City Government
 臺北市立交響樂團	Taipei Symphony Orchestra; symphony orchestra based in Taipei, Taiwan
@@ -90223,6 +90351,7 @@
 花蓮港	Port of Hualien; international seaport in Hualien, Hualien, Taiwan
 花蓮溪	Hualien River; river in Taiwan
 芹壁境天后宫	Qinbi Tianhou Temple
+苑裡慈和宮	Yuanli Cihe Temple
 苗栗市市長	Mayor of Miaoli; Head of Government of Miaoli City, Taiwan
 英商嘉士洋行倉庫	Former British Merchant Warehouse
 英國在台辦事處	British Office, Taipei; representative office in Taipei

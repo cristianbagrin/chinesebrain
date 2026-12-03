@@ -131,3 +131,10 @@ mainland	筆記本電腦		筆電
 mainland	方便麵		泡麵
 mainland	早上好		早安
 mainland	晚上好		晚安
+
+# --- What people in Taiwan say, over MOE (Chris, Dec 4 2026) ---
+tw	和	he2	han4	# "and": hàn is what most people say (MOE: 語音); 和平 etc. keep hé
+tw	伐	fa2	fa2	# fá, not MOE's fā
+tw	閩	min3	min3	# mǐn, not MOE's mín
+tw	閩南	min3 nan2	min3 nan2
+tw	閩南語	min3 nan2 yu3	min3 nan2 yu3

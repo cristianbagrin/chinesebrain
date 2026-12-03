@@ -707,6 +707,7 @@
 七十	qi1 shi2	38
 七十七國集團	Qi1 shi2 qi1 Guo2 Ji2 tuan2	14
 七十年代	qi1 shi2 nian2 dai4	28
+七和弦	qi1 he2 xian2	0
 七喜	Qi1 xi3	22
 七嘴八舌	qi1 zui3 ba1 she2	25
 七國集團	Qi1 guo2 Ji2 tuan2	21
@@ -819,6 +820,7 @@
 三合會	san1 he2 hui4	24
 三合院	san1 he2 yuan4	18
 三味線	san1 wei4 xian4	18
+三和弦	san1 he2 xian2	0
 三國	San1 guo2	45
 三國志	San1 guo2 zhi4	32
 三國演義	San1 guo2 Yan3 yi4	34
@@ -1544,6 +1546,7 @@
 不周延	bu4 zhou1 yan2	15
 不咋地	bu4 za3 de5	0
 不咋的	bu4 za3 de5	0
+不和	bu4 he2	0
 不咎既往	bu4 jiu4 ji4 wang3	12
 不問	bu4 wen4	37
 不問青紅皂白	bu4 wen4 qing1 hong2 zao4 bai2	13
@@ -1659,6 +1662,7 @@
 不成材	bu4 cheng2 cai2	18
 不成樣子	bu4 cheng2 yang4 zi5	0
 不成體統	bu4 cheng2 ti3 tong3	17
+不戰不和	bu4 zhan4 bu4 he2	0
 不才	bu4 cai2	18
 不打不相識	bu4 da3 bu4 xiang1 shi4	19
 不打緊	bu4 da3 jin3	16
@@ -1953,6 +1957,7 @@
 不顧	bu4 gu4	43
 不顧一切	bu4 gu4 yi1 qie4	35
 不飽和	bu4 bao3 he2	29
+不飽和脂肪酸	bu4 bao3 he2 zhi1 fang2 suan1	0
 不體面	bu4 ti3 mian4	18
 不齒	bu4 chi3	32
 丏	mian3	0
@@ -2001,6 +2006,7 @@
 世界	shi4 jie4	60
 世界人權宣言	Shi4 jie4 Ren2 quan2 Xuan1 yan2	32
 世界各地	shi4 jie4 ge4 di4	42
+世界和平	shi4 jie4 he2 ping2	0
 世界報	Shi4 jie4 Bao4	28
 世界大戰	shi4 jie4 da4 zhan4	36
 世界小姐選美	Shi4 jie4 Xiao3 jie5 Xuan3 mei3	0
@@ -2173,7 +2179,9 @@
 中原區	Zhong1 yuan2 Qu1	19
 中原大學	Zhong1 yuan2 Da4 xue2	15
 中古	zhong1 gu3	32
+中和	zhong1 he2	0
 中和劑	zhong1 he2 ji4	16
+中和抗體	zhong1 he2 kang4 ti3	0
 中圈套	zhong4 quan1 tao4	12
 中國	Zhong1 guo2	64
 中國中央電視台	Zhong1 guo2 Zhong1 yang1 Dian4 shi4 tai2	27
@@ -2597,6 +2605,7 @@
 主動免疫	zhu3 dong4 mian3 yi4	13
 主動權	zhu3 dong4 quan2	32
 主動脈	zhu3 dong4 mai4	29
+主和弦	zhu3 he2 xian2	0
 主和派	zhu3 he2 pai4	15
 主唱	zhu3 chang4	37
 主因	zhu3 yin1	35
@@ -2916,6 +2925,7 @@
 乞伏	Qi3 fu2	15
 乞兒	qi3 er2	26
 乞力馬扎羅山	Qi3 li4 ma3 zha1 luo2 shan1	20
+乞和	qi3 he2	0
 乞憐	qi3 lian2	19
 乞求	qi3 qiu2	34
 乞討	qi3 tao3	35
@@ -4154,6 +4164,7 @@
 仁厚	ren2 hou4	25
 仁和	Ren2 he2	26
 仁和區	Ren2 he2 Qu1	15
+仁和縣	Ren2 he2 xian4	0
 仁壽	Ren2 shou4	29
 仁壽縣	Ren2 shou4 Xian4	22
 仁川	Ren2 chuan1	36
@@ -4413,6 +4424,7 @@
 令人髮指	ling4 ren2 fa3 zhi3	30
 令兄	ling4 xiong1	19
 令吉	ling4 ji2	28
+令和	Ling4 he2	0
 令堂	ling4 tang2	24
 令嬡	ling4 ai4	16
 令尊	ling4 zun1	29
@@ -4739,10 +4751,11 @@
 伏虎	fu2 hu3	22
 伏誅	fu2 zhu1	22
 伏都教	Fu2 du1 jiao4	0
-伐	fa1	38
+伐	fa2	38
 伐木	fa1 mu4	32
 伐木場	fa2 mu4 chang3	15
 伐木工	fa2 mu4 gong1	23
+伐柯	fa1 ke1	0
 休	xiu1	40
 休伊特	Xiu1 yi1 te4	25
 休倫湖	Xiu1 lun2 Hu2	21
@@ -5031,6 +5044,7 @@
 住居	zhu4 ju1	29
 住戶	zhu4 hu4	38
 住房	zhu4 fang2	45
+住房和城鄉建設部	Zhu4 fang2 he2 Cheng2 Xiang1 Jian4 she4 bu4	0
 住所	zhu4 suo3	40
 住手	zhu4 shou3	30
 住持	zhu4 chi2	32
@@ -6440,7 +6454,6 @@
 假貨	jia3 huo4	33
 假賬	jia3 zhang4	17
 假造	jia3 zao4	28
-假道伐虢	jia3 dao4 fa2 Guo2	0
 假釋	jia3 shi4	34
 假鈔	jia3 chao1	28
 假面	jia3 mian4	31
@@ -7489,6 +7502,7 @@
 元陽	Yuan2 yang2	23
 元陽縣	Yuan2 yang2 Xian4	18
 元音	yuan2 yin1	30
+元音和諧	yuan2 yin1 he2 xie2	0
 元首	yuan2 shou3	41
 元龍	yuan2 long2	18
 兄	xiong1	38
@@ -9823,6 +9837,7 @@
 分攤	fen1 tan1	32
 分支	fen1 zhi1	42
 分散	fen1 san4	43
+分散和弦	fen1 san4 he2 xian2	0
 分散式	fen1 san4 shi4	30
 分數	fen1 shu4	41
 分數線	fen1 shu4 xian4	33
@@ -11117,6 +11132,7 @@
 加勒比	Jia1 le4 bi3	39
 加勒比國家聯盟	Jia1 le4 bi3 Guo2 jia1 Lian2 meng2	0
 加勒比海	Jia1 le4 bi3 Hai3	39
+加和	jia1 he2	0
 加固	jia1 gu4	36
 加國	Jia1 guo2	13
 加塞兒	jia1 sai1 r5	12
@@ -11649,6 +11665,7 @@
 勸勉	quan4 mian3	20
 勸化	quan4 hua4	17
 勸告	quan4 gao4	36
+勸和	quan4 he2	0
 勸導	quan4 dao3	30
 勸慰	quan4 wei4	23
 勸戒	quan4 jie4	23
@@ -12266,6 +12283,7 @@
 千里	qian1 li3	40
 千里眼	qian1 li3 yan3	28
 千里迢迢	qian1 li3 tiao2 tiao2	30
+千里達和多巴哥	Qian1 li3 da2 he2 Duo1 ba1 ge1	0
 千里馬	qian1 li3 ma3	28
 千金	qian1 jin1	36
 千金方	Qian1 jin1 fang1	16
@@ -12471,6 +12489,8 @@
 協助	xie2 zhu4	49
 協同	xie2 tong2	43
 協和	xie2 he2	36
+協和式客機	Xie2 he2 shi4 Ke4 ji1	0
+協和飛機	Xie2 he2 Fei1 ji1	0
 協商	xie2 shang1	45
 協商會議	xie2 shang1 hui4 yi4	21
 協奏	xie2 zou4	19
@@ -12513,6 +12533,8 @@
 南卡羅來納	Nan2 Ka3 luo2 lai2 na4	22
 南召	Nan2 zhao4	22
 南召縣	Nan2 zhao4 Xian4	23
+南和	Nan2 he2	0
+南和區	Nan2 he2 Qu1	0
 南唐	Nan2 Tang2	32
 南回歸線	Nan2 hui2 gui1 xian4	17
 南坡	nan2 po1	23
@@ -15609,39 +15631,57 @@
 咋	ze2	43
 咋呼	ze2 hu1	15
 咋舌	ze2 she2	21
-和	he2	69
+和	han4	69
 和事佬	he2 shi4 lao3	20
+和合	he2 he2	0
 和和氣氣	he2 he5 qi5 qi5	15
 和善	he2 shan4	34
+和好	he2 hao3	0
 和好如初	he2 hao3 ru2 chu1	21
 和尚	he2 shang4	43
+和尚打傘	he2 shang4 da3 san3	0
+和局	he2 ju2	0
+和布克賽爾	He2 bu4 ke4 sai4 er3	0
+和布克賽爾縣	He2 bu4 ke4 sai4 er3 Xian4	0
 和平	he2 ping2	52
 和平主義	he2 ping2 zhu3 yi4	27
 和平共處	he2 ping2 gong4 chu3	34
 和平共處五項原則	he2 ping2 gong4 chu3 wu3 xiang4 yuan2 ze2	0
 和平區	He2 ping2 qu1	29
+和平會談	he2 ping2 hui4 tan2	0
+和平條約	he2 ping2 tiao2 yue1	0
+和平特使	he2 ping2 te4 shi3	0
 和平統一	he2 ping2 tong3 yi1	26
 和平縣	He2 ping2 Xian4	23
 和平談判	he2 ping2 tan2 pan4	28
+和平里	He2 ping2 li3	0
 和平隊	He2 ping2 dui4	18
+和平鳥	he2 ping2 niao3	0
 和平鴿	he2 ping2 ge1	20
 和弦	he2 xian2	32
+和得來	he2 de5 lai2	0
 和悅	he2 yue4	22
 和政	He2 zheng4	23
 和政縣	He2 zheng4 Xian4	16
 和散那	he2 san3 na4	0
+和數	he2 shu4	0
 和暖	he2 nuan3	27
+和會	he2 hui4	0
 和服	he2 fu2	36
 和林格爾	He2 lin2 ge2 er3	23
 和林格爾縣	He2 lin2 ge2 er3 Xian4	19
 和棋	he2 qi2	20
+和樂	he2 le4	0
+和樂蟹	he2 le4 xie4	0
 和歌	he2 ge1	25
 和歌山	He2 ge1 shan1	18
 和氣	he2 qi4	12
 和氣生財	he2 qi4 sheng1 cai2	21
+和氣致祥	he2 qi4 zhi4 xiang2	0
 和洽	he2 qia4	14
 和煦	he2 xu3	24
 和牌	hu2 pai2	0
+和牛	he2 niu2	0
 和珅	He2 shen1	17
 和田	He2 tian2	34
 和田地區	He2 tian2 Di4 qu1	22
@@ -15658,16 +15698,32 @@
 和約	he2 yue1	38
 和緩	he2 huan3	30
 和縣	He2 Xian4	30
+和美	he2 mei3	0
+和聲	he2 sheng1	0
 和藹	he2 ai3	30
 和藹可親	he2 ai3 ke3 qin1	26
+和衣	he2 yi1	0
+和衣而臥	he2 yi1 er2 wo4	0
 和解	he2 jie3	41
+和解費	he2 jie3 fei4	0
+和記黃埔	He2 ji4 Huang2 pu3	0
 和談	he2 tan2	36
 和諧	he2 xie2	46
+和諧性	he2 xie2 xing4	0
+和諧號	He2 xie2 Hao4	0
+和達清夫	He2 da2 Qing1 fu1	0
+和闐	He2 tian2	0
+和離	he2 li2	0
+和靜	He2 jing4	0
 和靜縣	He2 jing4 Xian4	20
+和音	he2 yin1	0
 和順	he2 shun4	29
 和順縣	He2 shun4 Xian4	21
 和顏悅色	he2 yan2 yue4 se4	20
+和風	he2 feng1	0
+和食	he2 shi2	0
 和麵	huo4 mian4	18
+和龍	He2 long2	0
 和龍市	He2 long2 Shi4	20
 咍	hai1	13
 咎	jiu4	28
@@ -18043,6 +18099,7 @@
 國際化	guo2 ji4 hua4	40
 國際協會	guo2 ji4 xie2 hui4	15
 國際原子能機構	Guo2 ji4 Yuan2 zi3 neng2 Ji1 gou4	30
+國際和平基金會	guo2 ji4 he2 ping2 ji1 jin1 hui4	0
 國際商會	Guo2 ji4 Shang1 hui4	20
 國際奧委會	Guo2 ji4 Ao4 wei3 hui4	32
 國際婦女節	Guo2 ji4 Fu4 nu:3 jie2	26
@@ -19695,6 +19752,7 @@
 墜馬	zhui4 ma3	23
 墝	qiao1	0
 增	zeng1	44
+增三和弦	zeng1 san1 he2 xian2	0
 增值	zeng1 zhi2	39
 增值稅	zeng1 zhi2 shui4	36
 增光	zeng1 guang1	23
@@ -20270,6 +20328,7 @@
 多倫縣	Duo1 lun2 Xian4	20
 多值	duo1 zhi2	12
 多元	duo1 yuan2	45
+多元不飽和脂肪酸	duo1 yuan2 bu4 bao3 he2 zhi1 fang2 suan1	0
 多元化	duo1 yuan2 hua4	38
 多元性	duo1 yuan2 xing4	27
 多元論	duo1 yuan2 lun4	20
@@ -20330,6 +20389,7 @@
 多方面	duo1 fang1 mian4	37
 多於	duo1 yu2	38
 多明尼加	Duo1 ming2 ni2 jia1	32
+多明尼加共和國	Duo1 ming2 ni2 jia1 Gong4 he2 guo2	0
 多星	duo1 xing1	13
 多時	duo1 shi2	33
 多普勒	Duo1 pu3 le4	28
@@ -20627,6 +20687,7 @@
 大吹大擂	da4 chui1 da4 lei2	14
 大呼小叫	da4 hu1 xiao3 jiao4	29
 大呼拉爾	Da4 hu1 la1 er3	24
+大和	Da4 he2	0
 大員	da4 yuan2	27
 大哥	da4 ge1	44
 大哥大	da4 ge1 da4	31
@@ -20759,6 +20820,7 @@
 大廠縣	Da4 chang3 Xian4	13
 大廳	da4 ting1	45
 大建	da4 jian4	14
+大張撻伐	da4 zhang1 ta4 fa1	0
 大張旗鼓	da4 zhang1 qi2 gu3	33
 大後天	da4 hou4 tian1	17
 大後年	da4 hou4 nian2	13
@@ -21061,6 +21123,7 @@
 大街	da4 jie1	44
 大街小巷	da4 jie1 xiao3 xiang4	32
 大衛	Da4 wei4	42
+大衛營和約	Da4 wei4 ying2 he2 yue1	0
 大衣	da4 yi1	36
 大補帖	da4 bu3 tie3	0
 大西	Da4 xi1	27
@@ -21272,6 +21335,7 @@
 天后	tian1 hou4	39
 天呀	tian1 ya5	27
 天命	Tian1 ming4	34
+天和	tian1 he2	0
 天哪	tian1 na5	0
 天問	Tian1 wen4	24
 天國	tian1 guo2	38
@@ -22787,6 +22851,7 @@
 威爾遜	wei1 er3 sun4	36
 威猛	wei1 meng3	31
 威瑪	Wei1 ma3	15
+威瑪共和國	Wei1 ma3 Gong4 he2 guo2	0
 威縣	Wei1 Xian4	25
 威翟	Wei1 Zhai2	0
 威而鋼	Wei1 er2 gang1	17
@@ -23912,6 +23977,7 @@
 安身立命	an1 shen1 li4 ming4	26
 安逸	an1 yi4	33
 安道爾	An1 dao4 er3	33
+安道爾共和國	An1 dao4 er3 Gong4 he2 guo2	0
 安達	An1 da2	35
 安達市	An1 da2 Shi4	21
 安遠	An1 yuan3	26
@@ -27104,7 +27170,6 @@
 川西	Chuan1 xi1	28
 川貝	Chuan1 bei4	21
 川資	chuan1 zi1	12
-川魯粵蘇浙閩湘徽	Chuan1 Lu3 Yue4 Su1 Zhe4 Min3 Xiang1 Hui1	0
 川黨參	Chuan1 dang3 shen1	0
 州	zhou1	50
 州界	zhou1 jie4	26
@@ -27706,6 +27771,7 @@
 布蘭森	Bu4 lan2 sen1	23
 布衣	bu4 yi1	30
 布袋	bu4 dai4	33
+布袋和尚	bu4 dai4 he2 shang4	0
 布袋彈	bu4 dai4 dan4	0
 布袋戲	bu4 dai4 xi4	16
 布谷鳥	bu4 gu3 niao3	24
@@ -29206,13 +29272,13 @@
 弓長嶺	Gong1 chang2 ling3	15
 弓長嶺區	Gong1 chang2 ling3 Qu1	12
 弔	diao4	41
-弔伐	diao4 fa2	0
 弔古	diao4 gu3	11
 弔唁	diao4 yan4	32
 弔喪	diao4 sang1	18
 弔孝	diao4 xiao4	13
 弔慰	diao4 wei4	11
 弔文	diao4 wen2	11
+弔民伐罪	diao4 min2 fa1 zui4	0
 弔祭	diao4 ji4	21
 引	yin3	46
 引人入勝	yin3 ren2 ru4 sheng4	32
@@ -31485,6 +31551,7 @@
 恫嚇	dong4 he4	29
 恬	tian2	23
 恬不知恥	tian2 bu4 zhi1 chi3	24
+恬和	tian2 he2	0
 恬淡	tian2 dan4	22
 恬然	tian2 ran2	16
 恬美	tian2 mei3	11
@@ -33141,6 +33208,7 @@
 戰火紛飛	zhan4 huo3 fen1 fei1	20
 戰無不勝	zhan4 wu2 bu4 sheng4	30
 戰爭	zhan4 zheng1	55
+戰爭與和平	Zhan4 zheng1 yu3 He2 ping2	0
 戰犯	zhan4 fan4	37
 戰略	zhan4 lu:e4	51
 戰略夥伴	zhan4 lu:e4 huo3 ban4	22
@@ -36261,6 +36329,7 @@
 揆	kui2	27
 揉	rou2	40
 揉合	rou2 he2	26
+揉和	rou2 he2	0
 揉搓	rou2 cuo1	25
 揉碎	rou2 sui4	16
 揉磨	rou2 mo5	0
@@ -37343,7 +37412,6 @@
 操心	cao1 xin1	37
 操持	cao1 chi2	26
 操控	cao1 kong4	42
-操斧伐柯	cao1 fu3 fa2 ke1	0
 操法	cao1 fa3	13
 操演	cao1 yan3	26
 操盤	cao1 pan2	29
@@ -38760,6 +38828,7 @@
 文化	wen2 hua4	57
 文化交流	wen2 hua4 jiao1 liu2	35
 文化史	wen2 hua4 shi3	31
+文化和旅遊部	Wen2 hua4 he2 Lu:3 you2 bu4	0
 文化圈	wen2 hua4 quan1	27
 文化城	wen2 hua4 cheng2	21
 文化大革命	Wen2 hua4 Da4 ge2 ming4	40
@@ -39068,6 +39137,7 @@
 斯特拉斯堡	Si1 te4 la1 si1 bao3	25
 斯特拉特福	Si1 te4 la1 te4 fu2	22
 斯瓦希里	Si1 wa3 xi1 li3	26
+斯瓦爾巴和揚馬延	Si1 wa3 er3 ba1 he2 Yang2 ma3 yan2	0
 斯瓦特	Si1 wa3 te4	23
 斯瓦特谷地	Si1 wa3 te4 gu3 di4	0
 斯皮爾伯格	Si1 pi2 er3 bo2 ge2	27
@@ -39113,6 +39183,7 @@
 新南威爾士州	Xin1 nan2 wei1 er3 shi4 Zhou1	24
 新古典主義	xin1 gu3 dian3 zhu3 yi4	25
 新台幣	Xin1 tai2 bi4	35
+新和	Xin1 he2	0
 新和縣	Xin1 he2 Xian4	17
 新唐書	Xin1 Tang2 shu1	18
 新喀里多尼亞	Xin1 Ka1 li3 duo1 ni2 ya4	26
@@ -39955,6 +40026,7 @@
 明十三陵	Ming2 shi2 san1 ling2	15
 明升暗降	ming2 sheng1 an4 jiang4	17
 明史	Ming2 shi3	31
+明和	Ming2 he2	0
 明哲保身	ming2 zhe2 bao3 shen1	24
 明喻	ming2 yu4	16
 明報	Ming2 Bao4	33
@@ -40245,6 +40317,7 @@
 春風	chun1 feng1	36
 春風一度	chun1 feng1 yi1 du4	12
 春風化雨	chun1 feng1 hua4 yu3	20
+春風和氣	chun1 feng1 he2 qi4	0
 春風得意	chun1 feng1 de2 yi4	22
 春風深醉的晚上	Chun1 feng1 Shen1 zui4 de5 Wan3 shang5	0
 春風滿面	chun1 feng1 man3 mian4	12
@@ -47147,6 +47220,7 @@
 永不	yong3 bu4	41
 永世	yong3 shi4	30
 永久	yong3 jiu3	44
+永久和平	yong3 jiu3 he2 ping2	0
 永久性	yong3 jiu3 xing4	35
 永久磁鐵	yong3 jiu3 ci2 tie3	15
 永仁	Yong3 ren2	24
@@ -50028,6 +50102,7 @@
 混合體	hun4 he2 ti3	25
 混同	hun4 tong2	28
 混名兒	hun4 ming2 r5	0
+混和	hun4 he2	0
 混子	hun4 zi5	20
 混戰	hun4 zhan4	35
 混日子	hun4 ri4 zi5	27
@@ -50726,6 +50801,7 @@
 溫厚	wen1 hou4	27
 溫吞	wen1 tun1	16
 溫和	wen1 he2	42
+溫和性	wen1 he2 xing4	0
 溫和派	wen1 he2 pai4	30
 溫哥華	Wen1 ge1 hua2	38
 溫壓	wen1 ya1	13
@@ -55920,6 +55996,7 @@
 瓤兒	rang2 r5	0
 瓦	wa3	44
 瓦利	Wa3 li4	28
+瓦利斯和富圖納	Wa3 li4 si1 he2 Fu4 tu2 na4	0
 瓦加杜古	Wa3 jia1 du4 gu3	24
 瓦努阿圖	Wa3 nu3 a1 tu2	28
 瓦勒他	Wa3 le4 ta1	0
@@ -60348,6 +60425,7 @@
 碰頭	peng4 tou2	31
 碲	di4	28
 碳	tan4	42
+碳中和	tan4 zhong1 he2	0
 碳化	tan4 hua4	29
 碳化物	tan4 hua4 wu4	26
 碳化硅	tan4 hua4 gui1	23
@@ -61462,6 +61540,7 @@
 科爾沁左翼中旗	Ke1 er3 qin4 zuo3 yi4 zhong1 qi2	22
 科爾沁左翼後旗	Ke1 er3 qin4 zuo3 yi4 hou4 qi2	21
 科特迪瓦	Ke1 te4 di2 wa3	34
+科特迪瓦共和國	Ke1 te4 di2 wa3 Gong4 he2 guo2	0
 科班	ke1 ban1	26
 科甲	ke1 jia3	13
 科目	ke1 mu4	42
@@ -65083,6 +65162,7 @@
 綠綠	lu:4 lu:4	20
 綠肥	lu:4 fei2	21
 綠色	lu:4 se4	48
+綠色和平	Lu:4 se4 he2 ping2	0
 綠色通道	lu:4 se4 tong1 dao4	28
 綠色食品	lu:4 se4 shi2 pin3	22
 綠花椰菜	lu:4 hua1 ye1 cai4	0
@@ -65331,6 +65411,7 @@
 緊巴巴	jin3 ba1 ba1	13
 緊張	jin3 zhang1	49
 緊張狀態	jin3 zhang1 zhuang4 tai4	22
+緊張緩和	jin3 zhang1 huan3 he2	0
 緊急	jin3 ji2	47
 緊急事件	jin3 ji2 shi4 jian4	28
 緊急應變	jin3 ji2 ying4 bian4	0
@@ -67336,6 +67417,7 @@
 耶利哥	Ye1 li4 ge1	21
 耶利米	Ye1 li4 mi3	25
 耶和華	Ye1 he2 hua2	36
+耶和華見證人	Ye1 he2 hua2 Jian4 zheng4 ren2	0
 耶律	Ye1 lu:4	18
 耶律大石	Ye1 lu:4 Da4 shi2	25
 耶律楚材	Ye1 lu:4 Chu3 cai2	22
@@ -67410,6 +67492,7 @@
 聖地亞哥	Sheng4 di4 ya4 ge1	38
 聖地牙哥	Sheng4 di4 ya2 ge1	31
 聖城	sheng4 cheng2	32
+聖基茨和尼維斯	Sheng4 ji1 ci2 he2 Ni2 wei2 si1	0
 聖多明各	Sheng4 duo1 ming2 ge4	25
 聖多美	Sheng4 duo1 mei3	27
 聖多美和普林西比	Sheng4 duo1 mei3 he2 Pu3 lin2 xi1 bi3	23
@@ -67425,6 +67508,7 @@
 聖心	sheng4 xin1	30
 聖戰	sheng4 zhan4	36
 聖手	sheng4 shou3	27
+聖文森和格林納丁	Sheng4 wen2 sen1 he2 Ge2 lin2 na4 ding1	0
 聖旨	sheng4 zhi3	33
 聖明	sheng4 ming2	23
 聖杯	sheng4 bei1	32
@@ -67439,6 +67523,7 @@
 聖火	sheng4 huo3	35
 聖父	Sheng4 fu4	28
 聖王	sheng4 wang2	26
+聖皮埃爾和密克隆	Sheng4 pi2 ai1 er3 he2 Mi4 ke4 long2	0
 聖盧西亞	Sheng4 lu2 xi1 ya4	29
 聖祖	sheng4 zu3	14
 聖神	Sheng4 shen2	23
@@ -70327,6 +70412,7 @@
 艾塔	ai4 ta3	19
 艾奇遜	Ai4 qi2 xun4	25
 艾奧瓦	Ai4 ao4 wa3	22
+艾條溫和灸	ai4 tiao2 wen1 he2 jiu3	0
 艾森豪威爾	Ai4 sen1 hao2 wei1 er3	33
 艾比湖	Ai4 bi3 Hu2	17
 艾滋	ai4 zi1	29
@@ -72985,6 +73071,7 @@
 蘇黎士	Su1 li2 shi4	22
 蘊	yun4	29
 蘊含	yun4 han2	36
+蘊和	yun4 he2	0
 蘊涵	yun4 han2	32
 蘊蓄	yun4 xu4	19
 蘊藉	yun4 jie4	17
@@ -74551,6 +74638,7 @@
 被動免疫	bei4 dong4 mian3 yi4	14
 被告	bei4 gao4	45
 被告人	bei4 gao4 ren2	37
+被和諧	bei4 he2 xie2	0
 被單	bei4 dan1	27
 被困	bei4 kun4	38
 被執行人	bei4 zhi2 xing2 ren2	26
@@ -75128,6 +75216,7 @@
 西吉	Xi1 ji2	26
 西吉縣	Xi1 ji2 Xian4	22
 西周	Xi1 Zhou1	36
+西和	Xi1 he2	0
 西和縣	Xi1 he2 Xian4	19
 西哈努克	Xi1 ha1 nu3 ke4	31
 西單	Xi1 dan1	33
@@ -75536,6 +75625,7 @@
 親友	qin1 you3	40
 親口	qin1 kou3	35
 親吻	qin1 wen3	41
+親和	qin1 he2	0
 親和力	qin1 he2 li4	31
 親和性	qin1 he2 xing4	22
 親善	qin1 shan4	27
@@ -75710,6 +75800,7 @@
 解剖麻雀	jie3 pou1 ma2 que4	12
 解包	jie3 bao1	13
 解吸	jie3 xi1	16
+解和	jie3 he2	0
 解嘲	jie3 chao2	17
 解嚴	jie3 yan2	18
 解囊	jie3 nang2	19
@@ -76128,6 +76219,7 @@
 許信良	Xu3 Xin4 liang2	15
 許可	xu3 ke3	46
 許可證	xu3 ke3 zheng4	40
+許和	xu3 he2	0
 許地山	Xu3 Di4 shan1	16
 許多	xu3 duo1	56
 許婚	xu3 hun1	15
@@ -76429,6 +76521,7 @@
 該隱	Gai1 yin3	21
 詳	xiang2	36
 詳備	xiang2 bei4	15
+詳和	xiang2 he2	0
 詳密	xiang2 mi4	13
 詳實	xiang2 shi2	30
 詳情	xiang2 qing2	42
@@ -77140,6 +77233,7 @@
 講到	jiang3 dao4	22
 講台	jiang3 tai2	34
 講史	jiang3 shi3	14
+講和	jiang3 he2	0
 講堂	jiang3 tang2	32
 講壇	jiang3 tan2	32
 講學	jiang3 xue2	35
@@ -82058,6 +82152,7 @@
 逼供信	bi1 gong4 xin4	0
 逼債	bi1 zhai4	18
 逼兜	bi1 dou5	0
+逼和	bi1 he2	0
 逼問	bi1 wen4	30
 逼姦	bi1 jian1	13
 逼宮	bi1 gong1	21
@@ -86433,12 +86528,12 @@
 閨範	gui1 fan4	11
 閨蜜	gui1 mi4	35
 閨閣	gui1 ge2	17
-閩	min2	40
+閩	Min3	40
 閩侯	Min3 hou4	27
 閩侯縣	Min3 hou4 Xian4	25
-閩南	min2 nan2	30
+閩南	Min3 nan2	30
 閩南話	min2 nan2 hua4	26
-閩南語	min2 nan2 yu3	27
+閩南語	Min3 nan2 yu3	27
 閩江	min2 jiang1	28
 閩清	Min3 qing1	26
 閩清縣	Min3 qing1 Xian4	21
@@ -88012,6 +88107,7 @@
 雌鹿	ci2 lu4	19
 雌黃	ci1 huang2	20
 雍	yong1	32
+雍和	yong1 he2	0
 雍和宮	Yong1 he2 Gong1	25
 雍容	yong1 rong2	24
 雍容大度	yong1 rong2 da4 du4	12
@@ -88538,6 +88634,7 @@
 雲南	Yun2 nan2	48
 雲南省	Yun2 nan2 Sheng3	41
 雲吞	yun2 tun1	20
+雲和	Yun2 he2	0
 雲和縣	Yun2 he2 Xian4	19
 雲夢	Yun2 meng4	25
 雲夢縣	Yun2 meng4 Xian4	26
@@ -88602,6 +88699,8 @@
 零亂	ling2 luan4	24
 零件	ling2 jian4	40
 零備件	ling2 bei4 jian4	12
+零和	ling2 he2	0
+零和博弈	ling2 he2 bo2 yi4	0
 零售	ling2 shou4	43
 零售商	ling2 shou4 shang1	34
 零售店	ling2 shou4 dian4	30
@@ -90563,6 +90662,8 @@
 風吹草動	feng1 chui1 cao3 dong4	26
 風吹雨打	feng1 chui1 yu3 da3	21
 風味	feng1 wei4	38
+風和日暄	feng1 he2 ri4 xuan1	0
+風和日暖	feng1 he2 ri4 nuan3	0
 風和日麗	feng1 he2 ri4 li4	23
 風圈	feng1 quan1	18
 風土	feng1 tu3	30
@@ -90962,6 +91063,8 @@
 飽受	bao3 shou4	37
 飽含	bao3 han2	31
 飽和	bao3 he2	36
+飽和脂肪	bao3 he2 zhi1 fang2	0
+飽和脂肪酸	bao3 he2 zhi1 fang2 suan1	0
 飽嗝兒	bao3 ge2 r5	0
 飽嘗	bao3 chang2	24
 飽學	bao3 xue2	16
@@ -94822,7 +94925,7 @@
 世界宗教博物館	shi4 jie4 zong1 jiao4 bo2 wu4 guan3	0
 中台世界博物館	zhong1 tai2 shi4 jie4 bo2 wu4 guan3	0
 中台禪寺	zhong1 tai2 chan2 si4	0
-中和區	zhong1 he2 qu1	19
+中和區	zhong1 han4 qu1	19
 中國信託商業銀行	Zhong1 guo2 xin4 tuo1 shang1 ye4 yin2 hang2	0
 中國回教協會	Zhong1 guo2 Hui2 jiao4 xie2 hui4	0
 中國回教青年會	Zhong1 guo2 Hui2 jiao4 Qing1 nian2 hui4	0
@@ -94853,6 +94956,7 @@
 中式拉麵	zhong4 shi4 la1 mian4	0
 中式烤串	zhong4 shi4 kao3 chuan4	0
 中式麵餅	zhong4 shi4 mian4 bing3	0
+中日和約	Zhong1 Ri4 he2 yue1	0
 中正機場捷運	zhong1 zheng4 ji1 chang2 jie2 yun4	0
 中正路	zhong1 zheng4 lu4	20
 中港溪	Zhong1 Gang3 xi1	11
@@ -94893,6 +94997,8 @@
 乳酪漢堡	ru3 luo4 han4 bao3	0
 乳酪麵	ru3 luo4 mian4	0
 乳餅	ru3 bing3	13
+二二八和平紀念碑	er4 er4 ba1 he2 ping2 ji4 nian4 bei1	0
+二林仁和宮	er4 lin2 Ren2 he2 gong1	0
 二沙灣砲台	er4 Sha1 wan1 pao4 tai2	0
 二重疏洪道	er4 chong2 shu1 hong2 dao4	0
 五甲	wu3 jia3	18
@@ -94905,6 +95011,8 @@
 人蔘	ren2 shen1	34
 什錦飯	shi2 jin3 fan4	0
 什錦麵	shi2 jin3 mian4	0
+仁和村	Ren2 he2 cun1	0
+仁和里	Ren2 he2 li3	0
 仁愛路	ren2 ai4 lu4	23
 仁愛鄉	ren2 ai4 xiang1	12
 仙洞	xian1 dong4	21
@@ -94953,6 +95061,7 @@
 六龜	liu4 jun1	12
 六龜區	liu4 jun1 qu1	12
 六龜里	liu4 jun1 li3	0
+共和村	gong4 he2 cun1	0
 共生音樂節	gong4 sheng1 yin1 yue4 jie2	0
 冬季青鳥在台北	dong1 ji4 qing1 niao3 zai4 Tai2 bei3	0
 冬山	dong1 shan1	12
@@ -94986,6 +95095,8 @@
 半線	ban4 xian4	17
 卑南溪	bei1 Nan2 xi1	10
 卓溪	zhuo2 xi1	12
+協和國際多媒體	xie2 he2 guo2 ji4 duo1 mei2 ti3	0
+協和發電廠	xie2 he2 fa1 dian4 chang3	0
 南京復興站	Nan2 jing1 fu4 xing1 zhan4	0
 南京東路	Nan2 jing1 dong1 lu4	22
 南區	nan2 qu1	34
@@ -95218,7 +95329,7 @@
 台灣獨立運動	Tai2 wan1 du2 li4 yun4 dong4	0
 台灣環境保護聯盟	Tai2 wan1 huan2 jing4 bao3 hu4 lian2 meng2	0
 台灣環境資訊協會	Tai2 wan1 huan2 jing4 zi1 xun4 xie2 hui4	0
-台灣百和工業	Tai2 wan1 bai3 he2 gong1 ye4	0
+台灣百和工業	Tai2 wan1 bai3 han4 gong1 ye4	0
 台灣百岳	Tai2 wan1 bai3 yue4	0
 台灣的旗幟	Tai2 wan1 de5 qi2 zhi4	0
 台灣的銀行列表	Tai2 wan1 de5 yin2 hang2 lie4 biao3	0
@@ -95326,10 +95437,23 @@
 后里	hou4 li3	12
 后里區	hou4 li3 qu1	12
 向上市場	xiang4 shang4 shi4 chang2	0
+和尚洲中洲埔	he2 shang4 zhou1 zhong1 zhou1 pu3	0
+和平島	he2 ping2 dao3	0
+和平島天后宮	he2 ping2 dao3 tian1 hou4 gong1	0
+和平工業專用港	he2 ping2 gong1 ye4 zhuan1 yong4 gang3	0
 和平東路	he2 ping2 dong1 lu4	13
 和平溪	he2 ping2 xi1	10
+和平產業園	he2 ping2 chan3 ye4 yuan2	0
+和平產業園區	he2 ping2 chan3 ye4 yuan2 qu1	0
+和平紀念日	he2 ping2 ji4 nian4 ri4	0
 和平路	he2 ping2 lu4	19
-和果子	he2 guo3 zi5	0
+和平車站	he2 ping2 che1 zhan4	0
+和平隧道	he2 ping2 sui4 dao4	0
+和平電力公司	he2 ping2 dian4 li4 gong1 si1	0
+和平電廠	he2 ping2 dian4 chang3	0
+和果子	han4 guo3 zi5	0
+和睦路	he2 mu4 lu4	0
+和碩聯合科技	He2 shuo4 lian2 he2 ke1 ji4	0
 咖哩粉	ka1 li3 fen3	15
 咖喱角	ga1 li2 jiao3	0
 哈囉哈囉	ha1 luo2 ha1 luo2	0
@@ -95386,6 +95510,7 @@
 地方制度法	di4 fang5 zhi4 du4 fa3	0
 地球村文教機構	di4 qiu2 cun1 wen2 jiao4 ji1 gou4	0
 埔心里	pu3 xin1 li5	0
+基隆和平橋	Ji1 long2 he2 ping2 qiao2	0
 基隆市市長	Ji1 long2 Shi4 shi4 zhang3	0
 基隆東岸廣場	Ji1 long2 dong1 an4 guang3 chang2	0
 基隆河	Ji1 long2 he2	25
@@ -95467,7 +95592,7 @@
 學甲	xue2 jia3	11
 學甲區	xue2 jia3 qu1	11
 安仁里	An1 ren2 li3	16
-安和路	an1 he2 lu4	13
+安和路	an1 han4 lu4	13
 安坑刑場	an1 keng1 xing2 chang2	0
 安定力量	an1 ding4 li4 liang5	0
 安平古堡	An1 ping2 gu3 bao3	13
@@ -95501,7 +95626,6 @@
 山衍地板	shan1 yan3 di4 ban3	0
 工商時報	gong1 shang1 Shi2 bao4	18
 左營港	Zuo3 ying2 gang3	11
-巴伐利亞白香腸	Ba1 fa2 li4 ya4 bai2 xiang1 chang2	0
 巴陵	ba1 ling2	19
 巷弄裡的那家書店	xiang4 long4 li3 de5 na4 jia1 shu1 dian4	0
 市政路	shi4 zheng4 lu4	12
@@ -95511,6 +95635,9 @@
 常德路	Chang2 de2 lu4	12
 干貝	gan1 bei4	22
 干邑白蘭地	Gan1 yi4 bai2 lan2 di4	0
+平和村	ping2 he2 cun1	0
+平和車站	ping2 he2 che1 zhan4	0
+平和里	ping2 he2 li3	0
 平鎮	ping2 zhen4	12
 平鎮區	ping2 zhen4 qu1	12
 年代新聞台	nian2 dai4 xin1 wen2 tai2	0
@@ -95639,6 +95766,7 @@
 東沙島	dong1 sha1 dao3	24
 東沙機場	dong1 sha1 ji1 chang2	0
 東沙群島	dong1 sha1 qun2 dao3	14
+東港共和堂	Dong1 gang3 gong4 he2 tang2	0
 東湖路	Dong1 hu2 lu4	15
 東臺灣	dong1 Tai2 wan1	12
 東興圳	Dong1 xing1 zun4	0
@@ -95716,6 +95844,7 @@
 比利時台北辦事處	Bi3 li4 shi2 Tai2 bei3 ban4 shi4 chu4	0
 毛公鼎	mao2 gong1 ding3	16
 民主礁	min2 zhu3 jiao1	25
+民和村	Min2 he2 cun1	0
 民國黨	Min2 guo2 dang3	12
 民報	min2 bao4	18
 民權路	min2 quan2 lu4	14
@@ -95727,6 +95856,12 @@
 水社	shui3 she4	12
 水雲	shui3 yun2	24
 水頭碼頭	shui3 tou2 ma3 tou5	0
+永和保福宮	Yong3 he2 bao3 fu2 gong1	0
+永和區	Yong3 he2 qu1	0
+永和山水壩	Yong3 he2 shan1 shui3 ba4	0
+永和永平國小站	Yong3 he2 Yong3 ping2 guo2 xiao3 zhan4	0
+永和網溪別墅	Yong3 he2 wang3 xi1 bie2 shu4	0
+永和里	Yong3 he2 li3	0
 永安市場站	Yong3 an1 shi4 chang2 zhan4	0
 永恆艾莉絲工坊	yong3 heng2 ai4 li4 si1 gong1 fang2	0
 永興宮	Yong3 xing1 gong1	0
@@ -95746,6 +95881,7 @@
 泰式火锅	Tai4 shi4 huo3 guo1	0
 泰武	tai4 wu3	10
 泰武鄉	tai4 Wu3 xiang1	10
+海南閩語	Hai3 nan2 min2 yu3	0
 海軍左營基地	hai3 jun1 Zuo3 ying2 ji1 di4	0
 淡水水上機場	dan4 shui3 shui3 shang4 ji1 chang2	0
 淡水河	dan4 shui3 he2	21
@@ -95833,6 +95969,7 @@
 生日蛋糕	sheng1 ri4 dan4 gao1	27
 生明里	sheng1 ming2 li5	0
 生煎饅頭	sheng1 jian1 man2 tou5	0
+田美永和宮	tian2 mei3 Yong3 he2 gong1	0
 田野蘑菇	tian2 ye3 mo2 gu5	0
 番婆坟	fan1 po2 fen2	0
 番茄炒蛋	fan1 qie2 chao3 dan4	0
@@ -95949,6 +96086,7 @@
 臺中清泉崗機場	tai2 zhong1 qing1 quan2 gang3 ji1 chang2	0
 臺中縣	tai2 zhong1 xian4	26
 臺北南山廣場	Tai2 bei3 Nan2 shan1 guang3 chang2	0
+臺北和平籃球館	Tai2 bei3 he2 ping2 lan2 qiu2 guan3	0
 臺北市市長	Tai2 bei3 Shi4 shi4 zhang3	0
 臺北市政府教育局	Tai2 bei3 Shi4 zheng4 fu3 jiao4 yu4 ju2	0
 臺北市立交響樂團	Tai2 bei3 Shi4 li4 jiao1 xiang3 yue4 tuan2	0
@@ -96009,6 +96147,7 @@
 花蓮港	Hua1 lian2 gang3	18
 花蓮溪	Hua1 lian2 xi1	12
 芹壁境天后宫	qin2 bi4 jing4 tian1 hou4 gong1	0
+苑裡慈和宮	yuan4 li3 ci2 he2 gong1	0
 苗栗市市長	Miao2 li4 shi4 shi4 zhang3	0
 英商嘉士洋行倉庫	ying1 shang1 jia1 shi4 yang2 hang2 cang1 ku4	0
 英國在台辦事處	Ying1 guo2 zai4 tai2 ban4 shi4 chu4	0
@@ -96192,7 +96331,7 @@
 青貯飼料	qing1 zhu4 si4 liao4	15
 非凡新聞台	fei1 fan2 xin1 wen2 tai2	0
 非凡電視台	fei1 fan2 dian4 shi4 tai2	0
-韓式炸雞和啤酒	Han2 shi4 zha2 ji1 he2 pi2 jiu3	0
+韓式炸雞和啤酒	Han2 shi4 zha2 ji1 han4 pi2 jiu3	0
 頭份市市長	tou2 fen4 shi4 shi4 zhang3	0
 頭城鎮新長興樹記	tou2 cheng2 zhen4 xin1 Chang2 xing1 shu4 ji4	0
 頭城鎮老紅長興	tou2 cheng2 zhen4 lao3 hong2 Chang2 xing1	0

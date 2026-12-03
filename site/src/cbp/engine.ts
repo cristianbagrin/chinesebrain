@@ -31,8 +31,10 @@ export const RESULTS = ['pass', 'partial', 'fail', 'none'];
 const SOURCE_WEIGHT: Record<string, number> = {
   Chris: 4, test: 3, essay: 3, free: 3, '動齡': 3,
   Todoist: 2, notes: 2, saved: 2, video: 2,
-  Brain: 1, reader: 1, sweep: 1, Lexirise: 1, TOCFL: 0,
+  Brain: 1, reader: 1, sweep: 1, TOCFL: 0,
 };
+/** Sources Chris dropped: the tag goes from every queued word the next time the queue is saved (Lexirise, Dec 4 2026). */
+const RETIRED_SOURCES = new Set(['Lexirise']);
 
 export const KW = 'known-words.txt';
 export const LN = 'learn-next.md';
@@ -341,11 +343,14 @@ export class Queue {
         for (const l of body) {
           if (!l.startsWith('- ')) continue;
           const f = l.slice(2).split(' · ');
+          const sources = f.length > 3 ? f[f.length - 1].split(',').map((s) => s.trim()).filter(Boolean) : [];
+          const kept = sources.filter((s) => !RETIRED_SOURCES.has(s));
+          if (kept.length !== sources.length) this.changed = true;
           entries.push({
             word: f[0].trim(),
             pinyin: f.length > 1 ? f[1] : '',
             gloss: f.length > 4 ? f.slice(2, -2).join(' · ') : f.length > 2 ? f[2] : '',
-            sources: f.length > 3 ? f[f.length - 1].split(',').map((s) => s.trim()).filter(Boolean) : [],
+            sources: kept,
           });
         }
         this.sections.push([name, rest, entries]);
