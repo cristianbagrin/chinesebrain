@@ -1358,6 +1358,8 @@ export default {
       h.set('Cache-Control', 'no-store');
       return new Response(res.body, { status: res.status, headers: h });
     }
+    // The Dashboard's other pages (Import & export, Settings) are the same page; its script shows the one asked for.
+    if (path === '/brain/dashboard/import' || path === '/brain/dashboard/settings') return servePage(request, env, await pageFile(env, request, `/brain/dashboard${url.search}`), { key: '/brain/dashboard' });
     // Until the main site exists, the front page is Chinese Brain's.
     if (path === '') return servePage(request, env, await pageFile(env, request, `/brain${url.search}`), { key: '/brain' });
     const res = await pageFile(env, request, url.pathname + url.search);
