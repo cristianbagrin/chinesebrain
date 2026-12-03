@@ -96,3 +96,4 @@ tells "never had" from "deleted" (brainGet returns null for both). Built after l
 - Dec 4: check meta `brain_live` (first automatic runs: why = extension / plus), tonight's test for Order it items and a listening item without a false premise.
 - Listening questions without a false premise (test prompt: after lane I lands).
 
+- 2026-12-03 · CBP-Q merged (aaf530f): health check at 5:30 (code), Focus sprints under Next up, monthly queue review (Opus, rank changes only). Behind `plus.keeper`, on for Chris; on staging. Open: add "a focus goes first" to chinese.md once he approves.
