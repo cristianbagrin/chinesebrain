@@ -54,3 +54,8 @@ them on real inputs, let a separate judge or Chris pick. Lessons with evidence g
 - 2026-12-03 · Chrome Web Store has refused every publish since 1.9.1 (`INVALID_ITEM_METADATA`: "does not meet the
   requirements… check the Developer Dashboard"); the Release step had `continue-on-error`, so runs showed green. That
   is how a Chrome user got an old version. 1.9.2's run stopped at Firefox (Mozilla's new agreement, accepted Dec 3).
+- 2026-12-04 · Round 2 merged and on staging: Dashboard (A + B rows, tabs Words · Import & export · Settings, app header,
+  streak/best/milestones incl. 熟, Settings writes the extension's prefs via `setPrefs`), first run (look C only, 5-step game,
+  live-preview choices, YouTube/Netflix only), CB-X (colors everywhere on for new installs, popup ≤580px, key names per
+  computer + test, demo stamps kept behind `brain.demo`, ~40 hover tooltips removed). Readings: 和 hàn, 閩 mǐn, 伐 fá
+  (Chris: what people say). Lexirise retired as a source. Switches on for Chris: brain.dash2, brain.onboard, brain.demo.
