@@ -217,30 +217,32 @@ export class Dictionary {
 }
 
 const LOW_VALUE = /^(old )?variant of|^see |^surname |^used in |^\(old\)|^archaic /i;
+const POINTER = /^(old )?variant of|^see /i;
 
 /**
- * The everyday reading of single characters where "the reading with the most senses"
- * (the general rule below) picks the wrong one. Readings when the character stands alone.
+ * Order entries: matching script first, common senses before proper nouns and variants. A
+ * headword's own entries keep the dictionary's order: scripts/build_data.py puts the everyday
+ * reading first (那 nà, not the archaic nuó).
  */
-const PREFERRED: Record<string, string> = {
-  著: 'zhe5', 着: 'zhe5', 了: 'le5', 得: 'de5', 地: 'de5', 重: 'zhong4', 教: 'jiao1', 空: 'kong1', 長: 'chang2', 要: 'yao4',
-};
-
-/** Order entries: matching script first, common senses before proper nouns and variants. */
 export function rankEntries(entries: Entry[], query: string): Entry[] {
   const rank = (e: Entry) => {
     let r = 0;
     if (e.trad !== query) r += 1; // query is simplified: still fine, small penalty
-    if (PREFERRED[query] === (e.tw || e.py)) r -= 1;
     if (/^[A-Z]/.test(e.py)) r += 4; // proper noun
     if (LOW_VALUE.test(e.defs[0] ?? '')) r += 8;
-    if (e.defs.every((d) => /^(old )?variant of|^see /i.test(d))) r += 8;
+    if (e.defs.every((d) => POINTER.test(d))) r += 8;
     return r;
   };
-  const single = [...query].length === 1;
+  // A simplified query can match several traditional words (干: 乾 幹 干): each is ranked by its
+  // first entry, the more common first; inside a word the order stays (its own words, added later, last).
+  const word = new Map<string, { r: number; z: number }>();
+  for (const e of entries) {
+    const w = word.get(e.trad);
+    if (!w) word.set(e.trad, { r: rank(e), z: e.zipf });
+    else w.z = Math.max(w.z, e.zipf);
+  }
   return entries
-    .map((e, i) => ({ e, i, r: rank(e) }))
-    // For a single character, the reading with the most senses is usually the everyday one (說 shuō, not shuì).
-    .sort((a, b) => a.r - b.r || b.e.zipf - a.e.zipf || (single ? b.e.defs.length - a.e.defs.length : 0) || a.i - b.i)
+    .map((e, i) => ({ e, i, w: word.get(e.trad)!, p: e.defs.every((d) => POINTER.test(d)) ? 1 : 0 }))
+    .sort((a, b) => a.w.r - b.w.r || b.w.z - a.w.z || (a.e.trad < b.e.trad ? -1 : a.e.trad > b.e.trad ? 1 : 0) || a.p - b.p || a.i - b.i)
     .map((x) => x.e);
 }

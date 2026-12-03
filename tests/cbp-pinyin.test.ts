@@ -10,7 +10,7 @@ test('Taiwan readings, 不 and 一 with their changed tones', () => {
   assert.equal(sentence(lex, '我們明天搭火車。'), 'Wǒmen míngtiān dā huǒchē.');
   assert.equal(sentence(lex, '不是，他一個人去了。'), 'Búshì, tā yíge rén qù le.');
   assert.equal(sentence(lex, '- 誰把垃圾丟在地上？'), '- Shéi bǎ lèsè diū zài dìshang?');
-  assert.equal(sentence(lex, '你知道這是什麼東西嗎？'), 'Nǐ zhīdào zhè shì shénme dōngxī ma?');
+  assert.equal(sentence(lex, '你知道這是什麼東西嗎？'), 'Nǐ zhīdào zhè shì shénme dōngxi ma?');
 });
 test('一 keeps yī in numbers and at the end of a word', () => {
   assert.match(sentence(lex, '第一次'), /^Dìyīcì$/);

@@ -1,0 +1,139 @@
+# The reading a Taiwan learner should see first, written down independently of the build (tests/taiwan.test.ts).
+# word	reading (numbered)	source
+# MOE = 教育部《重編國語辭典修訂本》 (https://dict.revised.moe.edu.tw/), its only reading of the word.
+# MOE 又音 / MOE 讀音 = MOE gives the mainland reading only as an alternative / literary reading of this one
+#   (教育部《國語一字多音審訂表》, 2012).
+# everyday = MOE lists several readings; this is the one for the word standing alone in modern text.
+#
+# Taiwan standard readings that differ from mainland ones
+星期	xing1 qi2	MOE
+期	qi2	MOE 又音 (qī)
+時期	shi2 qi2	MOE
+學期	xue2 qi2	MOE
+假期	jia4 qi2	MOE
+期待	qi2 dai4	MOE
+危險	wei2 xian3	MOE
+危	wei2	MOE
+微笑	wei2 xiao4	MOE
+微	wei2	MOE 又音 (wēi)
+垃圾	le4 se4	MOE
+血	xie3	MOE 讀音 (xuè)
+血液	xie3 ye4	MOE
+熱血	re4 xie3	MOE
+誰	shei2	MOE 讀音 (shuí)
+綜合	zong4 he2	MOE
+品質	pin3 zhi2	MOE
+暫時	zhan4 shi2	MOE
+暫	zhan4	MOE
+艘	sao1	MOE
+癌症	yan2 zheng4	MOE
+癌	yan2	MOE
+研究	yan2 jiu4	MOE
+究竟	jiu4 jing4	MOE
+頻率	pin2 lu:4	MOE
+擁抱	yong3 bao4	MOE
+企業	qi4 ye4	MOE
+檔案	dang3 an4	MOE
+檔	dang3	MOE 又音 (dàng)
+夾子	jia2 zi5	MOE
+夾	jia2	MOE 又音 (jiā)
+儲存	chu2 cun2	MOE
+堤防	ti2 fang2	MOE
+侮辱	wu3 ru4	MOE
+寂寞	ji2 mo4	MOE
+攻擊	gong1 ji2	MOE
+跌倒	die2 dao3	MOE
+曝光	pu4 guang1	MOE
+骰子	tou2 zi5	MOE
+液體	ye4 ti3	MOE
+識別	shi4 bie2	MOE
+知識	zhi1 shi4	MOE
+頭髮	tou2 fa3	MOE
+角色	jue2 se4	MOE
+包括	bao1 kuo4	MOE
+廁所	ce4 suo3	MOE
+亞洲	ya4 zhou1	MOE
+消息	xiao1 xi2	MOE
+休息	xiu1 xi2	MOE
+關係	guan1 xi4	MOE
+時候	shi2 hou4	MOE
+朋友	peng2 you3	MOE
+喜歡	xi3 huan1	MOE
+先生	xian1 sheng1	MOE
+衛生	wei4 sheng1	MOE
+認識	ren4 shi5	MOE
+告訴	gao4 su4	everyday (MOE gào sù / gào su)
+閩南	min2 nan2	MOE
+穴	xue4	MOE
+雌	ci1	MOE
+濤	tao2	MOE
+凸	tu2	MOE
+擁	yong3	MOE
+儲	chu2	MOE
+鈾	you4	MOE
+椎	zhui1	MOE
+顫	zhan4	MOE
+諷	feng4	MOE
+扛	kang2	MOE
+幢	chuang2	MOE
+分子	fen4 zi3	MOE (molecule)
+那裡	na4 li3	MOE
+# Characters and words with several readings: the everyday one first
+那	na4	everyday (nuó is archaic)
+哪	na3	everyday
+這	zhe4	everyday
+了	le5	everyday
+著	zhe5	everyday
+得	de5	everyday
+地	de5	everyday (adverb marker; dì in compounds)
+的	de5	everyday
+嗎	ma5	everyday
+吧	ba5	everyday
+呢	ne5	everyday
+啊	a5	everyday
+麼	me5	everyday
+沒	mei2	everyday
+和	he2	MOE (hàn is its 語音)
+都	dou1	everyday
+還	hai2	everyday
+要	yao4	everyday
+會	hui4	everyday
+說	shuo1	everyday
+長	chang2	everyday
+重	zhong4	everyday
+行	xing2	everyday
+看	kan4	everyday
+好	hao3	everyday
+教	jiao1	everyday
+覺	jue2	everyday
+只	zhi3	everyday
+種	zhong3	everyday
+號	hao4	everyday
+乾	gan1	everyday
+樂	le4	everyday
+雨	yu3	everyday
+陸	lu4	everyday (liù is the banker's numeral)
+什	shen2	everyday
+胖	pang4	everyday
+炮	pao4	everyday
+佛	fo2	everyday
+闆	ban3	everyday
+供	gong1	MOE
+嚇	xia4	everyday
+衝	chong1	everyday
+便宜	pian2 yi5	everyday (cheap)
+什麼	shen2 me5	MOE
+重點	zhong4 dian3	MOE
+好處	hao3 chu4	MOE
+結實	jie1 shi5	MOE (sturdy)
+不了	bu4 liao3	everyday
+小子	xiao3 zi5	everyday
+過去	guo4 qu4	everyday
+所長	suo3 zhang3	everyday
+東西	dong1 xi5	MOE (thing)
+地方	di4 fang5	MOE (place)
+漂亮	piao4 liang5	MOE
+衣服	yi1 fu5	MOE
+舒服	shu1 fu5	MOE
+麻煩	ma2 fan5	MOE
+意思	yi4 si5	MOE
