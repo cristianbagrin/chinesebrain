@@ -420,12 +420,14 @@ export const loadQueue = (files: Files) => new Queue(files.get(LN) ?? '');
 // ---------- sprints ----------
 export const sprintNames = (files: Files) => [...files.keys()].filter((n) => /^[^/]*-sprint\.md$/.test(n)).sort(cmp);
 export function sprintFile(files: Files, today: string) {
+  // a focus he started himself on the board (keeper.ts, `[focus]` on line 1) goes ahead of the planned sprints while
+  // it runs; among the rest, the one ending first wins
   const live: [string, string][] = [];
   for (const p of sprintNames(files)) {
     const first = lines(files.get(p)!)[0] + '\n';
     const m = first.match(/\[until (\d{4}-\d{2}-\d{2})\]/);
     const f = first.match(/\[from (\d{4}-\d{2}-\d{2})\]/);
-    if (m && cmp(today, m[1]) <= 0 && (!f || cmp(f[1], today) <= 0)) live.push([m[1], p]);
+    if (m && cmp(today, m[1]) <= 0 && (!f || cmp(f[1], today) <= 0)) live.push([(first.includes('[focus]') ? '0' : '1') + m[1], p]);
   }
   live.sort((a, b) => cmp(a[0], b[0]) || cmp(a[1], b[1]));
   return live.length ? live[0][1] : null;

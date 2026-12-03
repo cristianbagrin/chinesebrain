@@ -20,6 +20,7 @@ import * as PY from './pinyin.ts';
 import { loadFiles, listDocs, getDoc, change, today as taipeiToday } from './plus.ts';
 import { putDoc, media, type Env } from './nightly.ts';
 import { modelFor } from './settings.ts';
+import { queueReview } from './keeper.ts';
 
 export const OPUS = 'anthropic:claude-opus-5-5';
 
@@ -341,17 +342,23 @@ ${week}`;
 /** What should agree and doesn't: shown on Progress (board/data `alerts`) and in `nightly`. */
 async function checks(env: Env, files: E.Files, today: string) {
   const out: string[] = [];
-  const items = E.table(E.readLog(files));
-  const noForm = items.filter((x) => !x.form).map((x) => x.name);
-  if (noForm.length) out.push(`No right form yet for ${noForm.join(', ')}: their retests have nothing to check against.`);
   const md = files.get(E.MEMORY) ?? '';
   const mk = /last run ([\d-]+)\.\*\*/.exec(md)?.[1];
   if (!mk || E.cmp(mk, E.plus(today, -8)) < 0) out.push(`The weekly essay pass last ran ${mk ?? 'never'}.`);
   const n = JSON.parse((await meta(env, 'nightly')) ?? '{}');
   if (!n.day || E.cmp(n.day, E.plus(today, -1)) < 0) out.push(`The 10 pm job last ran ${n.day ?? 'never'}.`);
+  return [...stateChecks(files, today), ...out];
+}
+/** The checks that read only the files (no job times): retests without a right form, last month's monthly test, lanes
+ *  running low. The monthly pass and the nightly health check (keeper.ts) both use them. */
+export function stateChecks(files: E.Files, today: string) {
+  const out: string[] = [];
+  const noForm = E.table(E.readLog(files)).filter((x) => !x.form).map((x) => x.name);
+  if (noForm.length) out.push(`No right form yet for ${noForm.join(', ')}: their retests have nothing to check against.`);
   const last = E.plus(today.slice(0, 7) + '-01', -1).slice(0, 7);
   if (!(files.get('monthly-test.md') ?? '').includes(`\n- ${last}`)) out.push(`No monthly test in ${last} (monthly-test.md, Runs).`);
-  for (const lane of ['Life', 'Taiwan']) if (E.loadQueue(files).lane(lane).length < 12) out.push(`The ${lane} lane is down to ${E.loadQueue(files).lane(lane).length} words.`);
+  const q = E.loadQueue(files);
+  for (const lane of ['Life', 'Taiwan']) if (q.lane(lane).length < 12) out.push(`The ${lane} lane is down to ${q.lane(lane).length} words.`);
   return out;
 }
 
@@ -474,6 +481,13 @@ ${rows.filter((r) => r.date.slice(0, 7) === m && (E.TEST_KINDS.includes(r.kind) 
   if (String(out.proposal ?? '').trim()) alerts.push('Proposal: ' + String(out.proposal).trim());
   await putDoc(env, 'board', 'data', { alerts: alerts.length ? { day: today, list: alerts } : null }, 'update');
   said.push(...alerts.map((a) => '! ' + a));
+  // the queue's monthly review (keeper.ts, behind plus.keeper): Opus judges code's short list; it never holds up the month
+  try {
+    const r = await queueReview(env);
+    if (Array.isArray(r)) said.push(...r.map((x) => 'queue review: ' + x));
+  } catch (e) {
+    said.push(`! queue review: ${(e as Error).message}`);
+  }
   await setMeta(env, 'job.monthly.month', m);
   return report(env, 'monthly', said);
 }

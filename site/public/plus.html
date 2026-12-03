@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="/plus/board/css/fun.css?v=3">
 <link rel="stylesheet" href="/plus/board/css/kit.css?v=8">
 <link rel="stylesheet" href="/plus/board/css/cards.css">
+<link rel="stylesheet" href="/plus/board/css/keeper.css">
 </head>
 <body>
 <header class="appbar" id="bar">
@@ -44,6 +45,8 @@
   <!-- Today: each block is a direct child of .today so today.css places them (grid areas) -->
   <section class="view" id="view-today" role="tabpanel" aria-labelledby="tab-today">
     <div class="today">
+      <!-- the keeper: one quiet line when something needs a look (keeper.js) -->
+      <section class="keeper" aria-label="Needs a look" id="keeper" hidden></section>
       <!-- Habit: the streak ring and today's steps (habit.js) -->
       <section class="habit-steps" aria-label="Today" id="habit-steps"></section>
       <section class="habit-today" aria-label="Habit" id="habit-today"></section>
@@ -51,6 +54,7 @@
       <section class="quiz" aria-label="Test" id="quiz" hidden></section>
       <section class="write" aria-label="Today's essay" id="write"></section>
       <section class="next" aria-label="Next up" id="next"></section>
+      <div class="nu-focus" id="nu-focus" hidden></div>
       <div class="companion" id="companion" aria-hidden="true"></div>
     </div>
   </section>
@@ -61,6 +65,6 @@
 </main>
 <div class="settings" id="settings" hidden></div>
 <script src="/plus/runtime.js?v=2"></script>
-<script src="/plus.js?v=26" data-board="js/core.js js/store.js js/test.js?v=4 js/nextup.js js/cards.js?v=2 js/write.js js/essays.js js/improve.js js/habit.js js/progress.js?v=2 js/grove.js js/fun.js?v=3 js/boot.js"></script>
+<script src="/plus.js?v=26" data-board="js/core.js js/store.js js/test.js?v=4 js/nextup.js js/cards.js?v=2 js/write.js js/essays.js js/improve.js js/habit.js js/progress.js?v=2 js/grove.js js/fun.js?v=3 js/keeper.js js/boot.js"></script>
 </body>
 </html>

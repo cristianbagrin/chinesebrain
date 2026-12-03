@@ -1,0 +1,36 @@
+/* The keeper (board/js/keeper.js): the health line on Today, the focus control under Next up, their sheets. Owner: CBP-Q.
+   Quiet by design: shown only when there is something; tokens only (DESIGN.md). */
+
+/* ---------- the health line: one line of ink-2, a small gold dot; the whole line is the button ---------- */
+.kp-line{display:inline-flex;align-items:center;gap:var(--s2);height:calc(36px * var(--k));padding:0 var(--s3) 0 0;border:0;border-radius:999px;background:none;font:inherit;font-size:var(--fs-s);font-weight:500;line-height:1;color:var(--ink-2);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .15s}
+.kp-line::after{content:"";width:6px;height:6px;margin-left:2px;border-right:1.6px solid var(--ink-3);border-bottom:1.6px solid var(--ink-3);transform:rotate(-45deg)}
+@media (hover:hover){.kp-line:hover{color:var(--ink)}}
+.kp-line:active{transform:scale(.98)}
+.kp-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:inset 0 0 0 1px var(--gold-edge)}
+
+/* ---------- focus: under the five words ---------- */
+.nu-focus{display:flex;align-items:center;min-height:calc(36px * var(--k))}
+.kp-start{margin-left:calc(var(--s3) * -1);height:calc(36px * var(--k));padding-top:0;padding-bottom:0;color:var(--ink-3)}
+.kp-start svg{width:calc(17px * var(--k));height:calc(17px * var(--k));fill:none;stroke:currentColor;stroke-width:1.7}
+.kp-on{display:flex;align-items:center;gap:var(--s2);min-width:0}
+.kp-fn{display:inline-flex;align-items:baseline;gap:var(--s2);min-width:0;font-size:var(--fs-s);line-height:var(--lh-snug);color:var(--ink-2)}
+.kp-fn b{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kp-until{color:var(--ink-3);white-space:nowrap}
+.kp-on .btn-q{height:calc(36px * var(--k));padding-top:0;padding-bottom:0;color:var(--ink-3)}
+
+/* ---------- the sheets (dialog.st.st-try, cards.css) ---------- */
+.kp-in{box-sizing:border-box;width:100%;height:calc(48px * var(--k));padding:0 var(--s3);border:1px solid var(--hair);border-radius:var(--r);background:var(--surface);font:inherit;font-size:var(--fs-m);line-height:1;color:var(--ink);outline:none}
+.kp-in:placeholder-shown{font-size:var(--fs-m)}
+.kp-in::placeholder{color:var(--ink-4)}
+.kp-in:focus-visible{border-color:var(--ink-3)}
+.kp-len{justify-self:start}
+.kp-hold{margin:0;font-size:var(--fs-s);line-height:var(--lh-snug);color:var(--ink-3)}
+.kp-msg{font-size:var(--fs-s);line-height:var(--lh-snug);color:var(--ink-2)}
+.btn:disabled{opacity:.6;cursor:default}
+.kp-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--s4)}
+.kp-l{margin:0;font-size:var(--fs-m);line-height:var(--lh-snug);color:var(--ink)}
+.kp-more{list-style:none;margin:var(--s2) 0 0;padding:0;display:grid;gap:var(--s1);font-size:var(--fs-s);line-height:var(--lh-snug);color:var(--ink-3);overflow-wrap:anywhere}
+.kp-more li{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap;min-height:calc(36px * var(--k))}
+.kp-w{font-size:var(--fs-l);color:var(--ink)}
+.kp-acts{display:inline-flex;margin-left:auto}
+.kp-going{opacity:.5}

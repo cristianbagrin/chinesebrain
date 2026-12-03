@@ -40,7 +40,15 @@ export class Quota extends Error {}
 
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta';
 
-type D1Like = { prepare(q: string): { bind(...v: unknown[]): { run(): Promise<unknown> } } };
+/** $ per million tokens (in, out) by model; a cache read costs 5% of an input token. Unknown models count as Opus. */
+export const PRICE: Record<string, [number, number]> = { 'claude-opus-5-5': [4, 20], 'claude-sonnet-5-5': [2, 10], 'claude-haiku-5-5': [0.1, 0.5] };
+export type SpendRow = { model: string; job: string; calls: number; input: number; output: number; cache_read: number };
+export const usd = (r: SpendRow) => {
+  const [i, o] = PRICE[r.model] ?? PRICE['claude-opus-5-5'];
+  return (i * r.input + o * r.output + i * 0.05 * r.cache_read) / 1e6;
+};
+
+type D1Like ={ prepare(q: string): { bind(...v: unknown[]): { run(): Promise<unknown> } } };
 /** What each Claude call cost, by month, model and job (D1 table spend), so the budget is measured, not guessed. */
 async function spend(env: Env, model: string, job: string, u: Record<string, number> | undefined) {
   if (!env.CBP || !u) return;
