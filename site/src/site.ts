@@ -11,7 +11,7 @@ import { numberedToZhuyin, PRON_LABEL, PRONS } from '../../src/shared/zhuyin.ts'
 import { PHRASES, WORDS } from './demo-words.ts';
 import { fromExtension, numbered, onPron, readingOf, setSitePron, sitePron, zhuyinHead } from './pron.ts';
 import { testHost } from './dash2/gate.ts';
-import { onboardLook } from './onboard/gate.ts';
+import { wantsOnboard } from './onboard/gate.ts';
 
 const root = document.documentElement;
 const ext = () => !!root.dataset.cbExt;
@@ -51,8 +51,8 @@ if (location.hash === '#welcome') {
   for (const el of $$('[data-welcome]')) el.textContent = el.dataset.welcome!;
   if (location.pathname.replace(/\/$/, '') === '/brain/guide') {
     root.classList.add('deciding');
-    void onboardLook().then((look) => {
-      if (look) location.replace(`/brain/start${testHost() ? `?onboard=${look}` : ''}`);
+    void wantsOnboard().then((yes) => {
+      if (yes) location.replace(`/brain/start${testHost() ? '?onboard=1' : ''}`);
       else root.classList.remove('deciding');
     });
   }

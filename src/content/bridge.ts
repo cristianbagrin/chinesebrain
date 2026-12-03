@@ -1,3 +1,4 @@
+import { PAGE_PREFS, pagePrefs } from '../shared/page-prefs.ts';
 import { state } from './state.ts';
 
 /**
@@ -21,13 +22,17 @@ export function startBridge() {
     const reply = (result: unknown, error?: string) => window.postMessage({ cb: 'res', id: d.id, result, error }, location.origin);
     try {
       const m = d.msg;
-      // `can`: the settings the page may change (the first run's 注音 / pinyin choice).
-      if (m?.type === 'prefs') reply({ sounds: state.settings.sounds, pron: state.settings.pron, version: browser.runtime.getManifest().version, can: ['pron'] });
-      // One setting only, and only to one of its two values: never anything else in Settings.
-      else if (m?.type === 'setPron') {
-        const pron = (m as { pron?: unknown }).pron;
-        if (pron !== 'zhuyin' && pron !== 'pinyin') return reply(undefined, 'Not something the page can ask for.');
-        reply(await browser.runtime.sendMessage({ type: 'saveSettings', settings: { pron } }));
+      // `can`: the settings the first run (/brain/start) may change, with their values now.
+      if (m?.type === 'prefs') {
+        const s = state.settings;
+        const now = Object.fromEntries(Object.keys(PAGE_PREFS).map((k) => [k, s[k as keyof typeof PAGE_PREFS]]));
+        reply({ sounds: s.sounds, pron: s.pron, version: browser.runtime.getManifest().version, can: Object.keys(PAGE_PREFS), now });
+      }
+      // Only the settings in PAGE_PREFS, each only to one of its listed values: never anything else in Settings.
+      else if (m?.type === 'setPrefs') {
+        const want = pagePrefs((m as { settings?: unknown }).settings);
+        if (!want) return reply(undefined, 'Not something the page can ask for.');
+        reply(await browser.runtime.sendMessage({ type: 'saveSettings', settings: want }));
       }
       // When "Download new" last ran: the export picks up from there.
       else if (m?.type === 'mark') {
