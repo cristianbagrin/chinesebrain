@@ -10,7 +10,7 @@
 import * as E from './engine.ts';
 import * as ai from './ai.ts';
 import { modelFor } from './settings.ts';
-import { exportText, backPlan, freshPlan, taiForms, newForm, type Item } from './brain.ts';
+import { exportText, backPlan, freshPlan, taiForms, newForm, pickRecord, code, type Item } from './brain.ts';
 import { plan as marksPlan, essayToday, norm } from './essays.ts';
 import { loadFiles, listDocs, getDoc, hex, today as taipeiToday } from './plus.ts';
 import { keepMedia, lexicon } from './cards.ts';
@@ -92,13 +92,14 @@ ${tasks.map((t) => `${t.id}: ${String(t.content)}${t.description ? ` — ${Strin
  *  so the extension and the Dashboard show the same. Per word the newer change wins: a change he made in the extension
  *  the same day or later stays (the merge already brought it here). Only words whose status changed since the last
  *  write-back are looked at. */
-export async function writeBack(env: Env, brain: Brain, files: E.Files, day: string, now: number, said: string[], dry = false) {
+export async function writeBack(env: Env, brain: Brain, files: E.Files, day: string, now: number, said: string[], dry = false, full = false) {
   if (!brain.get || !brain.put) return;
-  const from = (await meta(env, 'brain_back_day')) ?? E.plus(day, -2);
+  // full: every K and L, whatever its date (push/brain-back?full=1, a one-time reconcile); newer change still wins per word
+  const from = full ? '0000-00-00' : ((await meta(env, 'brain_back_day')) ?? E.plus(day, -2));
   const st = E.kwStatus(E.loadKw(files));
   // also every L inside its 14-day hold: if the extension marked it K, Plus's L goes back too (backPlan's `hold`)
   const holdFrom = E.plus(day, -14), hold = new Set([...st].filter(([, [s, d]]) => s === 'L' && E.cmp(d, holdFrom) >= 0).map(([w]) => w));
-  const want = [...st].filter(([w, [s, d]]) => (s === 'K' || s === 'L') && (E.cmp(d, from) >= 0 || hold.has(w))).slice(0, 400);
+  const want = [...st].filter(([w, [s, d]]) => (s === 'K' || s === 'L') && (E.cmp(d, from) >= 0 || hold.has(w))).slice(0, full ? 5000 : 400);
   if (!want.length) return void (await setMeta(env, 'brain_back_day', day).run());
   // every 台/臺 form of each word: the extension keeps the dictionary's headword (臺北), Plus writes 台
   const forms = [...new Set(want.flatMap(([w]) => taiForms(w)))];
@@ -112,13 +113,29 @@ export async function writeBack(env: Env, brain: Brain, files: E.Files, day: str
     const e = q.find(w)[1] as { pinyin?: string; gloss?: string } | undefined;
     return { w: newForm(w, (f) => !!lex?.has(f)), s: status, ...(e?.pinyin ? { p: e.pinyin } : {}), ...(e?.gloss ? { g: e.gloss } : {}), added: now, updated: now, hist: [{ t: now, s: status }], looks: 0, ctx: [] };
   });
-  if (dry) return void said.push(...out.map((x) => `${x.w} → ${x.s}${recs[x.w] ? ` (was ${recs[x.w]!.s}, set ${new Date(recs[x.w]!.updated).toISOString().slice(0, 10)})` : ' (new)'}`));
-  if (out.length) {
-    const r = (await brain.put(out)) as { fail?: { message: string } };
+  if (full) {
+    // the other way round: the extension changed it later than Plus did; the nightly merge brings those in, listed here to check
+    const later = want.filter(([w]) => !plan.some((x) => x.w === w)).map(([w, [s]]) => [w, s, pickRecord(w, recs)] as const).filter(([, s, r]) => r && code(r.s) !== s);
+    said.push(`full: ${want.length} K/L checked, ${out.length} to write, ${later.length} newer in the extension (${later.slice(0, 15).map(([w, s, r]) => `${w} ${s}→${code(r!.s)}`).join(', ')})`);
+  }
+  if (dry) return void said.push(...out.slice(0, 300).map((x) => `${x.w} → ${x.s}${recs[x.w] ? ` (was ${recs[x.w]!.s}, set ${new Date(recs[x.w]!.updated).toISOString().slice(0, 10)})` : ' (new)'}`));
+  for (let i = 0; i < out.length; i += 400) {
+    const r = (await brain.put(out.slice(i, i + 400))) as { fail?: { message: string } };
     if (r?.fail) throw new Error(r.fail.message);
+  }
+  if (out.length) {
     said.push(`Chinese Brain ← CBP: ${out.length} word(s) (${out.slice(0, 12).map((x) => `${x.w} ${x.s === 'known' ? 'K' : 'L'}`).join(', ')}${out.length > 12 ? ' …' : ''})`);
   }
   await setMeta(env, 'brain_back_day', day).run();
+}
+
+/** Words he deleted in the extension, out of learn-next.md (freshBack's drops). */
+export async function dropQueued(env: Env, files: E.Files, drop: string[], day: string) {
+  const said: string[] = [], was = new Map(files), q = E.loadQueue(files);
+  for (const w of drop) q.remove(w);
+  q.save(files, day);
+  await saveFiles(env, was, files, said);
+  return said;
 }
 
 /** 新 both ways (his call, 2026-12-02): the words waiting in CBP's queue go to the extension as `fresh` when his account
@@ -531,12 +548,7 @@ export async function nightly(env: Env, brain: Brain | null, o: { day?: string; 
   if (brain && !refused.includes(E.KW)) await writeBack(env, brain, files, day, now, said).catch((e) => said.push(`! Chinese Brain not written back: ${(e as Error).message}`));
   if (brain && merged && !refused.includes(E.LN)) {
     const drop = await freshBack(env, brain, files, now, said).catch((e) => (said.push(`! 新 not sent to Chinese Brain: ${(e as Error).message}`), [] as string[]));
-    if (drop.length) {
-      const was = new Map(files), q = E.loadQueue(files);
-      for (const w of drop) q.remove(w);
-      q.save(files, day);
-      await saveFiles(env, was, files, said);
-    }
+    if (drop.length) said.push(...(await dropQueued(env, files, drop, day)));
   }
   said.push(`${changed} file(s) written`);
   await snapshot(env, day).catch((e) => said.push(`! snapshot: ${(e as Error).message}`));

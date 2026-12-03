@@ -759,8 +759,11 @@ async function plusMachine(request, env, url) {
       const said = [], dry = url.searchParams.get('dry') === '1', from = url.searchParams.get('from');
       if (from) await env.CBP.prepare("INSERT INTO meta (k, v) VALUES ('brain_back_day', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v").bind(from).run();
       const b = await ownerBrain(env), fs = new Map(await plus.loadFiles(env));
-      await nightly.writeBack(env, b, fs, plus.today(), Date.now(), said, dry);
-      if (dry) await nightly.freshBack(env, b, fs, Date.now(), said, true);
+      const full = url.searchParams.get('full') === '1';
+      await nightly.writeBack(env, b, fs, plus.today(), Date.now(), said, dry, full);
+      // 新 too (the nightly's step, run now): words he deleted in the extension leave the queue
+      const drop = await nightly.freshBack(env, b, fs, Date.now(), said, dry);
+      if (drop.length) said.push(...(await nightly.dropQueued(env, fs, drop, plus.today())));
       return json(said);
     }
     // the connector's tools behind the push key (staging's connector has its own key): one JSON-RPC message

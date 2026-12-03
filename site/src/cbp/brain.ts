@@ -9,7 +9,7 @@ type Word = { w: string; s: Status; p?: string; g?: string; updated: number; his
 type Saved = { zh: string; en: string; at: number; from?: string };
 export type Item = { k: string; v: unknown };
 const CODE: Record<Status, string> = { fresh: 'F', learning: 'L', known: 'K' };
-const code = (s: Status | null | undefined) => (s ? CODE[s] : '-');
+export const code = (s: Status | null | undefined) => (s ? CODE[s] : '-');
 
 /** A time as a day and a clock in Taipei, where he lives (the extension stamped it on his laptop there). */
 const taipei = (t: number) => new Date(t + 8 * 3600_000).toISOString().slice(0, 16).replace('T', ' ');
