@@ -2,9 +2,11 @@
    FUN.celebrate(kind,opts): test, crossoff (a tiny burst at opts.x,opts.y). (Essay, week and new-card moments went
    2026-11-01: there is no finishing step any more, and Claude adds the cards, so he'd never see them.)
    Canvas and its own physics, no library; one fixed overlay that never takes a click and goes away when done.
-   The forest (#companion on Today, FUN.forest(el) or #pr-forest on Progress): one tree a month, Forest-app style. Every
-   essay day that month grows it and adds a cluster of its leaves or blossoms; things crossed off and new cards that
-   month hang flowers or fruit on it; today's cluster waits as a bud until he writes. Each month is its
+   The forest (#companion on Today, FUN.forest(el) or #pr-forest on Progress): one tree a month, Forest-app style. It
+   grows only from days with something done, by the habit's own rules (grove.js, Dec 3): a done day adds a cluster of
+   its leaves or blossoms, a day with only reviews or cards a sprig, a missed or rest day nothing; its size is what the
+   month earned over all its days. Things crossed off and new cards that month hang flowers or fruit on it; today's
+   cluster waits as a bud until the day is done. Each month is its
    own species, in season (plum in January ... maple in November), so a year is twelve different trees. On Today this
    month's tree stands in front and this year's earlier months recede behind it; Progress shows the year, Jan to Dec,
    each tree over its month in the heatmap (a sapling for a month with nothing). The forest starts again each January.
@@ -266,17 +268,32 @@ function poseTree(T,nodes,t,wind){
 }
 function qpt(n,u){const iu=1-u;return [iu*iu*n.sx+2*iu*u*n.cx+u*u*n.ex,iu*iu*n.sy+2*iu*u*n.cy+u*u*n.ey,Math.atan2(2*iu*(n.cy-n.sy)+2*u*(n.ey-n.cy),2*iu*(n.cx-n.sx)+2*u*(n.ex-n.cx))];}
 
+/* --- what each day earned: grove.js on the habit's own days (habit.js: HB_state), so a tree grows only from days the
+   heatmap above shows something on, and an essay counts the way the habit counts it (Chinese in it, once he leaves the
+   box). Worked out once per change, not per month. --- */
+let GD=null;
+function gdays(){
+  if(GD)return GD;
+  try{const {m,w}=HB_state();GD={m,s:w.days};}
+  catch(e){
+    // no habit.js: the essays alone, Chinese characters only
+    const m={},han=t=>(String(t||'').match(/[㐀-鿿豈-﫿]/g)||[]).length;
+    (ES.essays||[]).forEach(x=>{const n=x&&x.date?han(x.text):0;if(n)m[x.date]={rv:0,cleared:true,chars:n,sent:1,cards:0,test:false};});
+    GD={m,s:{}};
+  }
+  return GD;
+}
 /* --- a month: its days, what hangs on it, today --- */
 function monthInfo(y,m){
-  const tk=essayToday(),mk=y+'-'+String(m+1).padStart(2,'0'),cur=tk.slice(0,7)===mk,set=new Set();let txt=false;
-  (ES.essays||[]).forEach(e=>{if(!e||!e.date||!String(e.text||'').trim()||e.date.slice(0,7)!==mk)return;if(e.date===tk)txt=true;else set.add(e.date);});
-  const done=cur&&txt;
-  if(done)set.add(tk);
+  const tk=essayToday(),D=gdays(),G=GROVE.month(y,m,D.m,D.s,tk),mk=G.mk,cur=tk.slice(0,7)===mk;
+  const lvOf={},dates=[];
+  G.lv.forEach((v,i)=>{if(v){const k=mk+'-'+String(i+1).padStart(2,'0');lvOf[k]=v;dates.push(k);}});
+  const tl=cur?G.lv[+tk.slice(8)-1]||0:0;
   let crossed=0,cards=0;
   Object.values(ES.items||{}).forEach(i=>{if(i&&i.done&&i.doneAt&&!i.removed&&MK(new Date(i.doneAt))===mk)crossed++;});
   for(const [k,v] of Object.entries((STATE&&STATE.words)||{}))if(k.slice(0,7)===mk)cards+=+v||0;
-  return {y,m,mk,cur,si:m,N:new Date(y,m+1,0).getDate(),dates:[...set].sort(),n:set.size,today:cur?(done?'done':txt?'started':'none'):null,
-    acc:Math.min(28,crossed+Math.floor(cards/10)),crossed,cards};
+  return {y,m,mk,cur,si:m,N:G.N,dates,lvOf,lv:G.lv,n:G.active,fill:G.fill,done:G.done,some:G.some,deep:G.deep,sig:G.lv.join(''),
+    today:cur?(tl>=2?'done':tl?'started':'none'):null,acc:Math.min(28,crossed+Math.floor(cards/10)),crossed,cards};
 }
 // this year, January to December (the forest starts again each January); months still to come are .future.
 // win (Progress): in January and February the twelve months ending now, so the new year doesn't start nearly empty
@@ -291,7 +308,8 @@ const months=()=>yearMonths().filter(m=>!m.future&&(m.cur||m.n));
 /* --- a tree laid out in a box: {cx: middle, by: ground, h: height, w: width} --- */
 function treeLayout(mi,box){
   const si=mi.si,sp=SPECIES[si],nodes=skel(si),B=nodes.box;
-  const u=clamp(mi.n/(mi.N*.8),0,1),g=Math.pow(u,.72);
+  // what the month earned, over all its days (grove.js): never capped, so 20 good days of 31 stand smaller than 27 of 30
+  const g=clamp(mi.fill,0,1);
   const T={mi,sp,nodes,g,vis:new Float32Array(nodes.length),size:.32+.68*g,still:rm()};
   const dmax=.95+7.4*g;
   for(const n of nodes){const v=clamp(dmax-n.b,0,1);T.vis[n.id]=v<.04?0:v;}
@@ -317,8 +335,10 @@ function treeLayout(mi,box){
   const tk=essayToday(),last=mi.dates[mi.dates.length-1];
   mi.dates.forEach(k=>{
     const d=+k.slice(8),q=rng(d*7919+si*104729+mi.y),isToday=mi.cur&&k===tk,fresh=k===last,pc=sp.crown[0][2];
-    // a day spreads over three twigs (today's sits at the top), a few pieces on each: the crown fills evenly
-    for(let g2=0;g2<3;g2++){
+    // a done day spreads over three twigs (today's sits at the top), a few pieces on each: the crown fills evenly.
+    // A day with only something done (reviews, cards) puts out one twig's worth.
+    const tw3=(mi.lvOf&&mi.lvOf[k]||2)>=2?3:1;
+    for(let g2=0;g2<tw3;g2++){
       const n=isToday&&!g2?top:wpick(twigs,tw,q()),u=isToday&&!g2?.86:n===nodes[0]?.9:.35+.62*q(),side=q()<.5?-1:1;
       T.puffs.push({n,u:clamp(u,.1,.95),r:1.2+.6*q(),col:shade(pc[(q()*pc.length)|0],.3),dx:(q()-.5)*.6,dy:(q()-.5)*.6});
       const per=Math.max(2,Math.round(sp.per*.75));
@@ -464,7 +484,7 @@ function sapling(c,x,by,h,sp,sway){
 // a past tree, drawn once and kept: still, and hazed toward the ground colour with distance
 const IMG=new Map();
 function treeImage(mi,h,haze,dpr,maxW){
-  const key=[mi.mk,mi.n,mi.acc,mi.today,Math.round(h),Math.round(maxW||0),haze,dpr].join(':');
+  const key=[mi.mk,mi.sig,mi.acc,mi.today,Math.round(h),Math.round(maxW||0),haze,dpr].join(':');
   if(IMG.has(key))return IMG.get(key);
   const sp=skel(mi.si),B=sp.box,S=Math.min(h/(-B.y0),maxW?maxW/(B.x1-B.x0+.2):1e9),w=Math.ceil((B.x1-B.x0+.6)*S)+8,H=Math.ceil(h+10);
   const cv=document.createElement('canvas');cv.width=Math.ceil(w*dpr);cv.height=Math.ceil(H*dpr);
@@ -578,17 +598,26 @@ function cpMount(){
   addEventListener('pointermove',cpMove,{passive:true});
   cpData();cpSize();
 }
-function cpData(){const sig=months().map(m=>m.mk+m.n+m.acc+m.today).join('|');if(sig!==CP.sig){CP.sig=sig;cpLayout();}}
-/* ---------- the forest on Progress: the year, Jan to Dec, each tree over its month in the heatmap above (#pr-habit);
-   a sapling for a month that has passed with nothing written, a faint spot for months to come.
-   FUN.forest(el) fills any container (or #pr-forest) ---------- */
+function cpData(){const sig=months().map(m=>m.mk+m.sig+m.acc+m.today).join('|');if(sig!==CP.sig){CP.sig=sig;cpLayout();}}
+/* ---------- the forest on Progress: the year, Jan to Dec, each month's growth over its month in the heatmap above
+   (#pr-habit); on a phone two rows of six, big enough to read. A month with nothing done grows nothing; months to come
+   are a faint spot. FUN.forest(el) fills any container (or #pr-forest).
+   Behind the plus.trees switch (lane J, Dec 3) a picker under it tries other ways to show a month, each drawn from the
+   same days (grove.js): Trees (the forest), Leaves (a crown of one leaf per day), Flowers (one petal per day around the
+   month), Bamboo (one segment per day, stacked) and Plum (a blossom per day on a branch through the year). In every one
+   a done day is full, a day with only something done is small and pale, a test day carries a mark, nothing is nothing,
+   and today waits as a gold bud. ---------- */
 const PF=new Set();
+const LOOKS=[['now','Trees'],['tree','Leaves'],['flower','Flowers'],['bamboo','Bamboo'],['branch','Plum']];
+const trial=()=>{try{return (JSON.parse(lsGet('cbp-flags')||'[]')||[]).includes('plus.trees');}catch(e){return false;}};
+const lookOf=()=>{if(!trial())return 'now';let v='';try{v=lsGet('forest-look')||'';}catch(e){}return LOOKS.some(l=>l[0]===v)?v:'tree';};
 function forest(el){
   if(!el)return;
   let M=el._fo;
   if(!M||!el.contains(M.cv)){
-    el.innerHTML='<div class="fo"><canvas class="fo-cv" aria-hidden="true"></canvas><div class="fo-row"></div></div>';
-    M=el._fo={el,fo:el.querySelector('.fo'),cv:el.querySelector('.fo-cv'),row:el.querySelector('.fo-row'),t:0,slots:[],w:0,h:0,ox:0,oy:0,dpr:1,sig:'',lx:null,ly:0,lt:0};
+    const pick=trial()?`<div class="fo-pick st-o" role="radiogroup" aria-label="How a month shows">${LOOKS.map(([v,t])=>`<button type="button" role="radio" data-v="${v}" aria-checked="false">${t}</button>`).join('')}</div>`:'';
+    el.innerHTML=`<div class="fo"><canvas class="fo-cv" aria-hidden="true"></canvas><div class="fo-row"></div></div>${pick}`;
+    M=el._fo={el,fo:el.querySelector('.fo'),cv:el.querySelector('.fo-cv'),row:el.querySelector('.fo-row'),pick:el.querySelector('.fo-pick'),t:0,slots:[],w:0,h:0,ox:0,oy:0,dpr:1,sig:'',lx:null,ly:0,lt:0,look:lookOf()};
     M.c=M.cv.getContext('2d');
     try{new ResizeObserver(()=>pfRender(M)).observe(el);}catch(e){}
     // a click or tap on a month (its name or the column above it), or Enter on it, shows its note; a click elsewhere or Escape hides it
@@ -598,16 +627,18 @@ function forest(el){
     M.row.addEventListener('keydown',e=>{const m=e.target.closest&&e.target.closest('.fo-m[tabindex]');
       if(!m||e.isComposing||e.keyCode===229||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();m.click();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape')off(null);});
+    if(M.pick)M.pick.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;
+      M.look=b.dataset.v;try{lsSet('forest-look',M.look);}catch(x){}M.sig='';pfRender(M);});
   }
   PF.add(M);pfRender(M);
 }
-// where each month sits: the middle of its weeks in the heatmap, when one is on the page; else twelve even columns
+// where each month sits on one row: the middle of its weeks in the heatmap, when one is on the page; else twelve even columns
 function pfXs(M,w){
   const g=document.querySelector('#pr-habit .hm-g'),inn=g&&g.closest('.hm-in');
   const even=()=>Array.from({length:12},(_,m)=>[(m+.5)*w/12,w/12]);
   if(!g||!inn)return even();
   const cols=+inn.dataset.cols,y=+inn.dataset.y;if(!cols||!y)return even();
-  const rg=g.getBoundingClientRect(),rr=M.row.getBoundingClientRect(),gap=parseFloat(getComputedStyle(g).columnGap)||0;
+  const rg=g.getBoundingClientRect(),rr=M.fo.getBoundingClientRect(),gap=parseFloat(getComputedStyle(g).columnGap)||0;
   if(!rg.width)return even();
   const c=(rg.width-(cols-1)*gap)/cols,pitch=c+gap,first=monday(new Date(y,0,1));
   // the heatmap says which columns each month holds (kit/span.ts); a month with none yet keeps an even share
@@ -619,51 +650,213 @@ function pfXs(M,w){
     return [rg.left-rr.left+(a+b+1)/2*pitch-gap/2,(b-a+1)*pitch];
   });
 }
+// the month's note: plain text under its name, opened by a click, a tap or Enter on the name or the column above it
+function pfNote(mi,look){
+  if(mi.future)return '';
+  const sp=SPECIES[mi.si],pl=(n,w)=>`${n} day${n>1?'s':''} ${w}`,L=[];
+  if(look==='now'||look==='tree')L.push(`<span class="zh">${sp.zh} ${sp.n.toLowerCase()}</span>`);
+  if(mi.done)L.push(`<span>${pl(mi.done,'done')}</span>`);
+  if(mi.some)L.push(`<span>${pl(mi.some,'partly')}</span>`);
+  if(!mi.n)L.push(`<span>${mi.cur?'Not yet':'Nothing'}</span>`);
+  if(mi.crossed&&look==='now')L.push(`<span>${mi.crossed} crossed off</span>`);
+  return `<span class="fo-note">${L.join('')}</span>`;
+}
 function pfRender(M){
   if(!M.el.isConnected){PF.delete(M);return;}
-  const w=M.row.clientWidth,h=parseFloat(getComputedStyle(M.fo).paddingTop)||0;if(!w||!h)return;
-  const ms=yearMonths(true),k=kk(),xs=pfXs(M,w);
-  const sig=ms.map(m=>m.mk+m.n+m.acc+(m.future?'f':'')).join('|')+w+'x'+h+xs.map(x=>Math.round(x[0])).join(',');
-  const [ox,oy]=spill(M.fo,w/12*.6+20*k,h*.35);
+  const w=M.fo.clientWidth;if(!w)return;
+  const k=kk(),two=w<560,H=Math.round((two?150:190)*k),gapR=Math.round(18*k);
+  if(M.pick)M.pick.querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.v===M.look)));
+  const ms=yearMonths(true),xs=two?null:pfXs(M,w);
+  const sig=M.look+ms.map(m=>m.mk+m.sig+m.acc+(m.future?'f':'')).join('|')+w+'x'+H+(xs?xs.map(x=>Math.round(x[0])).join(','):'');
+  if(sig!==M.sig){
+    M.sig=sig;
+    M.fo.classList.toggle('two',two);M.fo.style.setProperty('--fo-h',H+'px');
+    M.slots=ms.map((mi,i)=>{const r=two?Math.floor(i/6):0,cx=two?(i%6+.5)*w/6:xs[i][0],sw=two?w/6:xs[i][1];return {mi,r,cx,sw,T:null,g:0,w:0};});
+    M.row.innerHTML=ms.map((mi,i)=>{const s=M.slots[i],n=two?6:12,c0=i%n;
+      // a row's first and last names open their note inward (.el, .er)
+      return `<span class="fo-m${c0===0?' el':c0===n-1?' er':''}${mi.cur?' now':''}${mi.future?' later':''}"${mi.future?'':' tabindex="0" role="button"'} style="left:${(s.cx-s.sw/2).toFixed(1)}px;width:${s.sw.toFixed(1)}px">${MO[mi.m]}${pfNote(mi,M.look)}</span>`;}).join('');
+    // the labels' height, then each row: its band (H) and its names under it
+    const lab=M.row.firstElementChild,LH=lab?lab.offsetHeight:Math.round(24*k),rows=two?2:1;
+    M.slots.forEach(s=>{s.top=s.r*(H+LH+gapR);s.by=s.top+H-6;s.th=H*.9;});
+    M.row.querySelectorAll('.fo-m').forEach((el,i)=>{el.style.top=(M.slots[i].top+H)+'px';});
+    M.fo.style.height=(rows*(H+LH)+(rows-1)*gapR)+'px';
+    M.H=H;M.hh=rows*(H+LH)+(rows-1)*gapR;
+  }
+  const h=M.hh,[ox,oy]=spill(M.fo,w/12*.6+20*k,H*.35);
   M.dpr=Math.min(2,devicePixelRatio||1);
   if(M.w!==w||M.h!==h||M.ox!==ox||M.oy!==oy){M.w=w;M.h=h;M.ox=ox;M.oy=oy;
     Object.assign(M.cv.style,{left:-ox+'px',top:-oy+'px',width:w+2*ox+'px',height:h+oy+'px'});
     M.cv.width=Math.round((w+2*ox)*M.dpr);M.cv.height=Math.round((h+oy)*M.dpr);}
-  if(sig!==M.sig){
-    M.sig=sig;
-    M.slots=ms.map((mi,i)=>({mi,cx:xs[i][0],sw:xs[i][1],T:null,g:0,w:0}));
-    M.row.innerHTML=ms.map((mi,i)=>{const sp=SPECIES[mi.si],s=M.slots[i];
-      // the month's note is plain text under its name, opened by a click, a tap or Enter on the name or the column above it
-      const note=mi.future?'':`<span class="fo-note"><span>${sp.zh} ${sp.n.toLowerCase()}</span><span>${mi.n?`${mi.n} day${mi.n>1?'s':''} written`:'Not planted yet'}</span>${mi.crossed?`<span>${mi.crossed} crossed off</span>`:''}</span>`;
-      return `<span class="fo-m${mi.cur?' now':''}${mi.future?' later':''}"${mi.future?'':' tabindex="0" role="button"'} style="left:${(s.cx-s.sw/2).toFixed(1)}px;width:${s.sw.toFixed(1)}px">${MO[mi.m]}${note}</span>`;}).join('');
-  }
   pfDraw(M,0);
 }
-const pfGeo=M=>({th:M.h*.9,by:M.h-6});
-const pfTree=(M,s)=>{const {th,by}=pfGeo(M);return s.T||(s.T=treeLayout(s.mi,{cx:s.cx,by,h:th,w:s.sw*.72}));};
+const pfTree=(M,s)=>s.T||(s.T=treeLayout(s.mi,{cx:s.cx,by:s.by,h:s.th,w:s.sw*.72}));
 function pfDraw(M,dt){
   const c=M.c;if(!c||!M.w)return;
   c.setTransform(M.dpr,0,0,M.dpr,0,0);c.clearRect(0,0,M.w+2*M.ox,M.h+M.oy);c.translate(M.ox,M.oy);
-  const {th,by}=pfGeo(M),k=kk(),still=rm();
+  const k=kk(),still=rm();
+  if(M.look==='branch')plumMain(c,M);
   M.slots.forEach(s=>{
     stirTo(s,dt,1.5);
+    if(s.mi.future){c.fillStyle=rgba(inkC(),.06);c.beginPath();c.ellipse(s.cx,s.by,5,1.4,0,0,TAU);c.fill();return;}
+    if(M.look!=='now'){LOOK[M.look](c,s,s.mi,M);return;}
     const live=s.g>.015&&!still,wind=live?s.g*Math.sin(M.t*5.2)*1.8:0;
-    if(s.mi.future){c.fillStyle='rgba(21,23,28,.06)';c.beginPath();c.ellipse(s.cx,by,5,1.4,0,0,TAU);c.fill();return;}
-    if(!s.mi.n&&!s.mi.cur){sapling(c,s.cx,by,22*k,SPECIES[s.mi.si],wind*.12);return;}
+    if(!s.mi.n&&!s.mi.cur){sapling(c,s.cx,s.by,22*k,SPECIES[s.mi.si],wind*.12);return;}
     if(live){drawTree(c,pfTree(M,s),M.t,wind,null);return;}
-    const img=treeImage(s.mi,th,0,M.dpr,s.sw*.72);c.drawImage(img.cv,s.cx-img.w/2,by-img.base,img.w,img.H);
+    const img=treeImage(s.mi,s.th,0,M.dpr,s.sw*.72);c.drawImage(img.cv,s.cx-img.w/2,s.by-img.base,img.w,img.H);
   });
 }
-// the pointer on a tree or a sapling (not the air around it): that one sways, the leaves swish
+
+/* --- the other looks (plus.trees). Colours: each month its own, in season; a day with only something done is that
+   colour paled toward the ground; a test day's mark is the colour deepened; today is gold. --- */
+const SIG=['#D9668A','#EC86A3','#E58AA6','#8DB86A','#8E7CC8','#E8603C','#3C8A5F','#F2A93B','#E2B627','#E08A2E','#C8402E','#B0306A'];
+const hex=s=>/^#[0-9a-f]{6}$/i.test(s)?s:null;
+const bgC=()=>hex(css('--bg'))||'#FAFAFC';
+const inkC=()=>hex(css('--ink'))||'#15171C';
+const mix=(a,b,u)=>{const A=rgb(a),B=rgb(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*u).toString(16).padStart(2,'0')).join('');};
+const paleOf=c=>mix(c,bgC(),.58);
+const deepOf=c=>mix(c,inkC(),.38);
+const darkGround=()=>{const [r,g,b]=rgb(bgC());return r+g+b<300;};
+function groundAt(c,x,y,rx){c.fillStyle=rgba(inkC(),.07);c.beginPath();c.ellipse(x,y+1,rx,Math.max(1.2,rx*.16),0,0,TAU);c.fill();}
+function goldBud(c,x,y,r){const C=pal();c.fillStyle=rgba(C.gold,.22);c.beginPath();c.arc(x,y,r*1.9,0,TAU);c.fill();c.fillStyle=C.gold;c.beginPath();c.arc(x,y,r,0,TAU);c.fill();}
+// a month with nothing done: a bare stub, no leaves
+function stub(c,x,by,h){c.strokeStyle=mix(SPECIES[0].bark[1],bgC(),.15);c.lineWidth=1.6;c.lineCap='round';c.beginPath();c.moveTo(x,by);c.lineTo(x,by-h);c.moveTo(x,by-h*.55);c.lineTo(x+h*.3,by-h*.85);c.stroke();}
+const todayIdx=mi=>mi.cur&&mi.today!=='done'?+essayToday().slice(8)-1:-1;
+
+const LOOK={
+  // Leaves: a crown of one leaf per day with something done, set in the order of the days from the middle out; a leaf
+  // is the same size in every month, so the crown is as big as what the month earned
+  tree(c,s,mi){
+    const col=SIG[mi.m],by=s.by,cx=s.cx,maxR=Math.min(s.sw*.47,s.th*.33),lr=maxR*.175,ti=todayIdx(mi);
+    groundAt(c,cx,by,Math.max(6,s.sw*.22));
+    const ds=[];mi.lv.forEach((v,i)=>{if(v)ds.push([i,v]);});
+    if(!ds.length&&ti<0){stub(c,cx,by,s.th*.09);return;}
+    // the crown is as big as the month earned (a day with only something done counts a third), its small pale
+    // leaves tucked in among the others
+    const n=ds.length+(ti>=0?1:0),R=lr*(Math.sqrt(mi.fill*mi.N+(ti>=0?1:0))*1.02+.35),trunk=s.th*.1+R*.9,cy=by-trunk-R*.55;
+    const bark=SPECIES[mi.si].bark[darkGround()?1:0];
+    c.fillStyle=bark;taper(c,[cx,by,cx+R*.04,by-trunk*.5,cx,cy+R*.15],Math.max(1.6,R*.16),Math.max(1,R*.06),.4);
+    for(const [dx,dy] of [[-.5,-.25],[.48,-.35],[.05,-.6]])taper(c,[cx,cy+R*.3,cx+dx*R*.4,cy+dy*R*.4+R*.1,cx+dx*R,cy+dy*R],Math.max(1,R*.08),.6,0,true);
+    const at=j=>{const r=R*.9*Math.sqrt((j+.5)/n),a=j*2.39996+mi.m;return [cx+Math.cos(a)*r,cy+Math.sin(a)*r*.86,a];};
+    for(let j=ds.length-1;j>=0;j--){
+      const [i,v]=ds[j],[x,y,a]=at(j),q=rng(i*31+mi.m*977+mi.y)();
+      c.save();c.translate(x,y);c.rotate(a+(q-.5)*.8);
+      if(v===1)piece(c,{k:'leaf',col:paleOf(col)},lr*1.15);
+      else piece(c,{k:'leaf',col:q<.5?col:mix(col,'#FFFFFF',.12)},lr*2.3);
+      c.restore();
+      if(v===3){c.fillStyle=deepOf(col);c.beginPath();c.arc(x,y,Math.max(1.3,lr*.42),0,TAU);c.fill();}
+    }
+    if(ti>=0){const [x,y]=at(ds.length);goldBud(c,x,y,Math.max(1.6,lr*.45));}
+  },
+  // Flowers: one petal slot a day around the month, starting at the top and going round like a clock. A done day is a
+  // full petal, a day with only something done a short pale one, nothing a gap; the stem stands as tall as the month earned
+  flower(c,s,mi){
+    const col=SIG[mi.m],by=s.by,cx=s.cx,N=mi.N,r=Math.min(s.sw*.44,s.th*.29),C=pal(),ti=todayIdx(mi);
+    groundAt(c,cx,by,Math.max(6,s.sw*.18));
+    const stemH=mi.n||ti>=0?s.th*.16+(s.th-r*2.05-s.th*.16)*mi.fill:s.th*.08,hy=by-stemH-(mi.n||ti>=0?r:0);
+    const green=darkGround()?C.greenS:C.green;
+    c.strokeStyle=green;c.lineWidth=Math.max(1.3,r*.09);c.lineCap='round';
+    c.beginPath();c.moveTo(cx,by);c.quadraticCurveTo(cx+r*.12,(by+hy)/2,cx,hy);c.stroke();
+    if(mi.fill>.12)for(const [u,d] of [[.3,-1],[.55,1]]){c.save();c.translate(cx+r*.03,by-stemH*u);c.rotate(d<0?Math.PI+.6:-.6);piece(c,{k:'leaf',col:green},r*(.35+.4*mi.fill));c.restore();}
+    if(!mi.n&&ti<0){c.fillStyle=green;c.beginPath();c.ellipse(cx,hy-2,2,3.2,0,0,TAU);c.fill();return;}
+    const r0=r*.27,wd=Math.min(r*.2,TAU*r*.62/N*.55);
+    for(let i=0;i<N;i++){
+      const v=mi.lv[i];if(!v)continue;
+      const a=-Math.PI/2+(i+.5)/N*TAU,len=v>=2?r-r0:(r-r0)*.55;
+      c.save();c.translate(cx,hy);c.rotate(a);
+      c.fillStyle=v>=2?col:paleOf(col);c.beginPath();c.ellipse(r0+len/2,0,len/2,wd,0,0,TAU);c.fill();
+      if(v===3){c.fillStyle=deepOf(col);c.beginPath();c.arc(r0+len-wd*.9,0,wd*.85,0,TAU);c.fill();}
+      c.restore();
+    }
+    c.fillStyle=deepOf(col);c.beginPath();c.arc(cx,hy,r0*.92,0,TAU);c.fill();
+    c.fillStyle=rgba('#FFFFFF',.18);c.beginPath();c.arc(cx-r0*.25,hy-r0*.25,r0*.4,0,TAU);c.fill();
+    if(ti>=0){const a=-Math.PI/2+(ti+.5)/N*TAU;goldBud(c,cx+Math.cos(a)*(r0+(r-r0)*.35),hy+Math.sin(a)*(r0+(r-r0)*.35),Math.max(1.6,wd*.9));}
+  },
+  // Bamboo: one segment a day with something done, stacked in the order of the days: a done day a full segment with
+  // its node, a day with only something done a short, thin, pale one; a missed day adds no height, only a notch in
+  // the ground colour, so the gaps show; a test day puts out a leaf at its node. Height is the month. The stalk leans a little.
+  bamboo(c,s,mi){
+    const C=pal(),dk=darkGround(),by=s.by,cx=s.cx,unit=s.th*.95/31,bw=clamp(s.sw*.14,4,8.5),ti=todayIdx(mi);
+    const g=dk?'#6FB287':C.green,gp=paleOf(g),node=deepOf(g),leaf=dk?'#8CC9A2':C.greenD,scar=bgC();
+    const lean=((mi.m%2)?1:-1)*s.sw*.14,X=y=>cx+lean*Math.pow((by-y)/s.th,2);
+    groundAt(c,cx,by,Math.max(6,s.sw*.2));
+    let y=by,side=1,started=false;const leaves=[],scars=[];
+    mi.lv.forEach(v=>{
+      if(v==null)return;
+      if(!v){if(started)scars.push(y);return;}
+      started=true;
+      const h=v>=2?unit:unit*.45,w=v>=2?bw:bw*.55,x=X(y-h/2);
+      c.fillStyle=v>=2?g:gp;c.beginPath();
+      const gp2=v>=2?1:0;c.roundRect?c.roundRect(x-w/2,y-h+.5*gp2,w,h-gp2,Math.min(w*.35,h*.3)*gp2):c.rect(x-w/2,y-h+.5*gp2,w,h-gp2);c.fill();
+      if(v>=2){c.fillStyle=rgba('#FFFFFF',.2);c.fillRect(x-w*.3,y-h+1.2,w*.18,Math.max(0,h-2.4));
+        c.fillStyle=node;c.fillRect(x-w*.6,y-h-.3,w*1.2,Math.max(1.1,unit*.2));}
+      if(v===3){leaves.push([y-h,side]);side=-side;}
+      y-=h;
+    });
+    // a missed day after the first: a scar ring where it would have grown (the last ones, at the top, are just the top)
+    c.fillStyle=scar;for(const sy of scars)if(sy>y+.5){const x=X(sy);c.fillRect(x-bw*.7,sy-1,bw*1.4,2);}
+    for(const [ly,d] of leaves){c.save();c.translate(X(ly)+d*bw*.4,ly);c.rotate(d>0?-.55:Math.PI+.55);piece(c,{k:'leaf',col:leaf},bw*2.6);c.restore();}
+    const tx=X(y);
+    if(y<by){const tc=mi.done?leaf:gp;for(const d of [-1,1]){c.save();c.translate(tx,y);c.rotate(-Math.PI/2+d*.42);piece(c,{k:'leaf',col:tc},bw*2);c.restore();}}
+    else if(ti<0){c.fillStyle=gp;c.beginPath();c.moveTo(cx-bw*.45,by);c.lineTo(cx,by-unit*1.4);c.lineTo(cx+bw*.45,by);c.closePath();c.fill();}
+    if(ti>=0)goldBud(c,tx,y-(y<by?bw*.9:unit*.8),Math.max(3,bw*.4));
+  },
+  // Plum: a blossom a day on the month's twig, rising from one branch through the year (plumMain); a done day an open
+  // blossom, a day with only something done a closed bud, a test day a gold heart. The twig is as long as the month
+  // earned (a bud counts half), and forks, narrowly until ten days are done.
+  branch(c,s,mi,M){
+    const col=SIG[0],base=s.by-s.th*.06,cx=s.cx,br=clamp(s.sw*.06,2.1,3.8),ti=todayIdx(mi),C=pal();
+    const ds=[];mi.lv.forEach((v,i)=>{if(v)ds.push([i,v]);});
+    const n=ds.length+(ti>=0?1:0);if(!n)return;
+    const L=Math.max(br*4,(s.th*.92)*(mi.done+mi.some*.5+(ti>=0?1:0))/31),d=(mi.m%2)?1:-1,wood=mix(inkC(),bgC(),.3);
+    // the twig, and once it is long enough two side twigs off it, the way a plum branch forks
+    const Q=(x0,y0,x1,y1,bend)=>({sx:x0,sy:y0,cx:(x0+x1)/2+bend,cy:(y0+y1)/2,ex:x1,ey:y1});
+    const main=Q(cx,base,cx+d*s.sw*.18,base-L,-d*s.sw*.12),tw=[[main,1,Math.max(1.6,br*.7)]];
+    // a month of buds only forks narrowly; the side twigs open wide once ten days are done
+    if(L>s.th*.2){const sp=.3+.7*Math.min(1,mi.done/10);
+      const [ax,ay]=qpt(main,.38),[bx,by2]=qpt(main,.64);
+      tw.push([Q(ax,ay,ax-d*(s.sw*.3+L*.08)*sp,ay-L*.32,d*s.sw*.04*sp),.45,br*.45]);
+      tw.push([Q(bx,by2,bx+d*(s.sw*.26+L*.06)*sp,by2-L*.22,-d*s.sw*.03*sp),.3,br*.38]);
+    }
+    c.fillStyle=wood;
+    for(const [t,,w0] of tw)taper(c,[t.sx,t.sy,t.cx,t.cy,t.ex,t.ey],w0,.6,t===main?.3:0,t!==main);
+    // a place for each day along the twigs (by their length), lowest first, so the days climb in order
+    const tot=tw.reduce((a,t)=>a+t[1],0),spots=[];
+    tw.forEach(([t,share],ti2)=>{const k=Math.max(1,Math.round(n*share/tot));for(let j=0;j<k;j++){const u=ti2?.22+.78*(j+.5)/k:.1+.9*(j+.5)/k,[x,y,a]=qpt(t,u),sd=j%2?1:-1;spots.push([x-Math.sin(a)*br*.9*sd,y+Math.cos(a)*br*.9*sd]);}});
+    spots.sort((p,q)=>q[1]-p[1]);
+    while(spots.length<n)spots.push(spots[spots.length-1]);
+    ds.forEach(([i,v],j)=>{
+      const [bx,by2]=spots[Math.round(j*(spots.length-1)/Math.max(1,n-1))],q=rng(i*53+mi.m*7+mi.y)();
+      if(v===1){c.fillStyle=mix(col,bgC(),.35);c.beginPath();c.ellipse(bx,by2,br*.5,br*.68,0,0,TAU);c.fill();return;}
+      c.save();c.translate(bx,by2);c.rotate(q*TAU);
+      for(let p=0;p<5;p++){const pa=p*TAU/5;c.fillStyle=p%2?col:mix(col,'#FFFFFF',.3);c.beginPath();c.arc(Math.cos(pa)*br*.62,Math.sin(pa)*br*.62,br*.55,0,TAU);c.fill();}
+      c.fillStyle=v===3?C.goldE:deepOf(col);c.beginPath();c.arc(0,0,br*(v===3?.42:.3),0,TAU);c.fill();
+      c.restore();
+    });
+    if(ti>=0)goldBud(c,main.ex,main.ey-br*.9,Math.max(3,br*.8));
+  }
+};
+// Plum: the branch the twigs rise from, through the months so far (one per row on a phone)
+function plumMain(c,M){
+  const rows=new Map();
+  M.slots.forEach(s=>{if(s.mi.future)return;const r=rows.get(s.r)||[];r.push(s);rows.set(s.r,r);});
+  c.fillStyle=mix(inkC(),bgC(),.3);
+  // on two rows the branch runs off the first row's right edge and comes back in at the second row's left: one branch
+  const n=rows.size;
+  rows.forEach((ss,r)=>{
+    const a=ss[0],b=ss[ss.length-1],y=a.by-a.th*.06,x0=r>0?-M.ox:a.cx-a.sw*.45,x1=r<n-1?M.w+M.ox:b.cx+b.sw*.15;
+    taper(c,[x0,y+2,(x0+x1)/2,y-a.th*.05,x1,y],Math.max(2.4,a.th*.035),1.2,0);
+  });
+}
+// the pointer on a tree or a sapling (not the air around it): that one sways, the leaves swish (the trees only)
 function pfMove(e){
   if(VIEW!=='progress'||e.pointerType==='touch'||document.documentElement.classList.contains('cd-on'))return;
   PF.forEach(M=>{
-    if(!M.w)return;
-    const r=M.cv.getBoundingClientRect(),x=e.clientX-r.left-M.ox,y=e.clientY-r.top-M.oy,[v,sp]=handSpeed(M,e),{by}=pfGeo(M),k=kk();
+    if(!M.w||M.look!=='now')return;
+    const r=M.cv.getBoundingClientRect(),x=e.clientX-r.left-M.ox,y=e.clientY-r.top-M.oy,[v,sp]=handSpeed(M,e),k=kk();
     let hit=null;
     if(x>-M.ox&&x<M.w+M.ox&&y>-M.oy&&y<M.h)for(const s of M.slots){
       if(s.mi.future)continue;
-      if(!s.mi.n&&!s.mi.cur){if(Math.abs(x-s.cx)<12*k&&y>by-26*k&&y<by+3){hit={s,vol:.18};break;}continue;}
+      if(!s.mi.n&&!s.mi.cur){if(Math.abs(x-s.cx)<12*k&&y>s.by-26*k&&y<s.by+3){hit={s,vol:.18};break;}continue;}
       const T=pfTree(M,s);if(treeHit(T,x,y)){hit={s,vol:T.size};break;}
     }
     if(!hit){brush(0);return;}
@@ -696,8 +889,10 @@ function tick(now){
 }
 
 /* ---------- wiring ---------- */
-const refresh=()=>{cpData();cpDraw(0);pfAll();kick();};
+const refresh=()=>{GD=null;cpData();cpDraw(0);pfAll();kick();};
 BUS.on('essays',refresh);BUS.on('items',refresh);BUS.on('data',refresh);
+// the habit's days changed (reviews arrived, the server's log, the essay counted): the growth follows
+BUS.on('habit',refresh);BUS.on('reviews:changed',refresh);
 BUS.on('view',v=>{if(v==='progress')pfAll();if(v==='today')setTimeout(()=>{cpSize();kick();},30);else kick();});
 BUS.on('lab',id=>{if(id==='board-k')cpSize();});
 document.addEventListener('visibilitychange',kick);
