@@ -26,9 +26,9 @@
     mod
   ));
 
-  // node_modules/webextension-polyfill/dist/browser-polyfill.min.js
+  // ../../../node_modules/webextension-polyfill/dist/browser-polyfill.min.js
   var require_browser_polyfill_min = __commonJS({
-    "node_modules/webextension-polyfill/dist/browser-polyfill.min.js"(exports, module) {
+    "../../../node_modules/webextension-polyfill/dist/browser-polyfill.min.js"(exports, module) {
       init_browser_shim();
       (function(a, b) {
         if (typeof define == "function" && define.amd) define("webextension-polyfill", ["module"], b);
@@ -490,7 +490,7 @@
     cardSize: "normal",
     cardColors: !0,
     sounds: !0,
-    pageColors: !1,
+    pageColors: !0,
     siteColors: {},
     speechRate: 0.9,
     voice: "google",

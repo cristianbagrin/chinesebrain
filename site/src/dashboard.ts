@@ -222,7 +222,7 @@ function renderWeeks() {
       const bar = h('i', null);
       bar.style.height = `${Math.max(12, (v / top) * 100)}%`;
       const back = 11 - i;
-      return h('span', { class: v ? '' : 'none', title: `${v} ${v === 1 ? 'stamp' : 'stamps'} ${back ? `${back} ${back === 1 ? 'week' : 'weeks'} ago` : 'this week'}` }, bar);
+      return h('span', { class: v ? '' : 'none', 'aria-label': `${v} ${v === 1 ? 'stamp' : 'stamps'} ${back ? `${back} ${back === 1 ? 'week' : 'weeks'} ago` : 'this week'}` }, bar);
     }),
   );
   $('weeks').parentElement!.hidden = !words.length;
@@ -286,7 +286,7 @@ function headword(w: WordRecord): HTMLElement {
     'div',
     { class: 'hw', lang: 'zh-Hant' },
     syl ? null : h('div', { class: 'pyline' }, zy ? readingOf(w.p ?? '', chars.length) : w.p ?? ''),
-    h('div', { class: `chars${syl ? '' : ' nopy'}${zy ? ' zyc' : ''}`, title: syl ? w.p ?? '' : '' }, ...chars.map((ch, i) => h('span', { class: 'ch', 'data-py': syl?.[i] ?? '' }, h('b', null, ch)))),
+    h('div', { class: `chars${syl ? '' : ' nopy'}${zy ? ' zyc' : ''}` }, ...chars.map((ch, i) => h('span', { class: 'ch', 'data-py': syl?.[i] ?? '' }, h('b', null, ch)))),
   );
 }
 
@@ -314,13 +314,13 @@ function row(w: WordRecord) {
     const c = met.c;
     const line = c.src !== 'web' && c.t != null;
     const href = !line ? c.url : c.src === 'nf' ? `${c.url}${c.url.includes('?') ? '&' : '?'}t=${Math.floor(c.t!)}` : `${c.url}&t=${c.t}s`;
-    from = h('a', { class: 'src', href, target: '_blank', rel: 'noopener', title: c.title || c.url }, line ? `▶ ${clock(c.t!)}` : sourceName(c.url));
+    from = h('a', { class: 'src', href, target: '_blank', rel: 'noopener' }, line ? `▶ ${clock(c.t!)}` : sourceName(c.url));
   }
   const stamps = h(
     'div',
     { class: 'stamps', role: 'group', 'aria-label': 'Status' },
     ...STAMPS.map(([s, zh, label]) => {
-      const b = h('button', { class: s, title: label, 'aria-pressed': String(w.s === s), lang: 'zh-Hant' }, zh);
+      const b = h('button', { class: s, 'aria-label': label, 'aria-pressed': String(w.s === s), lang: 'zh-Hant' }, zh);
       b.addEventListener('click', () => setStatus(w, s));
       return b;
     }),
@@ -330,7 +330,7 @@ function row(w: WordRecord) {
     corner = h('button', { class: 'undo' }, 'Undo');
     corner.addEventListener('click', () => restore(w));
   } else {
-    corner = h('button', { class: 'x', title: 'Remove from the list', 'aria-label': `Remove ${w.w} from the list` }, '×');
+    corner = h('button', { class: 'x', 'aria-label': `Remove ${w.w} from the list` }, '×');
     corner.addEventListener('click', () => remove(w));
   }
   return h(

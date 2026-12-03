@@ -1,6 +1,8 @@
 import { cardMode, colorsOn, setSiteMode, type HoverMode, type Settings, type Status } from '../shared/types.ts';
 import type { AccountInfo } from '../background/sync.ts';
-import { $, ALT, DASHBOARD, feedbackLink, h, shortcutLabel } from './common.ts';
+import { $, DASHBOARD, feedbackLink, h, shortcutLabel } from './common.ts';
+import { fillKeys } from '../shared/keys.ts';
+import { splitHost } from '../shared/host.ts';
 import { helpPopovers } from './help.ts';
 import { playStamp } from '../shared/sounds.ts';
 
@@ -23,7 +25,7 @@ async function init() {
       const n = vals.filter((v) => v === k).length;
       return h(
         'a',
-        { class: k, href: `${DASHBOARD}#${k}`, target: '_blank', title: `Open your ${label.toLowerCase()} words`, 'aria-label': `${n} ${label.toLowerCase()} words` },
+        { class: k, href: `${DASHBOARD}#${k}`, target: '_blank', 'aria-label': `${n} ${label.toLowerCase()} words` },
         h('span', { class: 'seal', lang: 'zh-Hant' }, zh),
         h('b', null, n.toLocaleString('en-US')),
       );
@@ -33,12 +35,7 @@ async function init() {
   $<HTMLAnchorElement>('feedback').href = feedbackLink();
   helpPopovers();
   $<HTMLAnchorElement>('words').href = DASHBOARD;
-  $('altMode').textContent = ALT;
-  $('altMode').title = `Only while holding ${ALT}`;
-  for (const el of document.querySelectorAll<HTMLElement>('.altName')) {
-    el.textContent = ALT;
-    el.title = `Only while holding ${ALT} on this website`;
-  }
+  fillKeys();
   void browser.runtime.sendMessage({ type: 'account' }).then((a: AccountInfo) => {
     if (a.signedIn) $('acctLink').textContent = a.error ? 'Sync problem' : '✓ Synced';
   });
@@ -49,7 +46,7 @@ async function init() {
     const n: number = await browser.runtime.sendMessage({ type: 'newCount' });
     $('newN').textContent = n ? n.toLocaleString('en-US') : '';
     dl.disabled = !n;
-    dl.title = n ? `Download the ${n} word${n === 1 ? '' : 's'} you changed since the last download (TSV)` : 'Nothing new since your last download';
+    dl.setAttribute('aria-label', n ? `Download the ${n} new word${n === 1 ? '' : 's'} (TSV)` : 'No new words to download');
   };
   void newCount();
   dl.addEventListener('click', async () => {
@@ -114,10 +111,16 @@ async function init() {
   }
   if (!host) return;
   $('siteLine').hidden = false;
-  for (const el of document.querySelectorAll('.hostname')) el.textContent = host.replace(/^www\./, '');
+  // One line however long the name: cut before the website's own name (…example.com), which always shows.
+  const [head, tail] = splitHost(host);
+  for (const el of document.querySelectorAll('.hostname')) {
+    el.replaceChildren(h('span', { class: 'hh' }, head), h('span', { class: 'ht' }, tail));
+    el.setAttribute('aria-label', head + tail);
+  }
 
   // Colors on this site: its own exception to the switch above (also the shortcut).
   $('colorLine').hidden = false;
+  fitHosts();
   const colors = $<HTMLInputElement>('colorsOn');
   syncColors = () => (colors.checked = colorsOn(s, host));
   syncColors();
@@ -133,11 +136,13 @@ async function init() {
     .then((cmds) => {
       const key = cmds.find((c) => c.name === 'toggle-colors')?.shortcut;
       if (key) $('colorKey').textContent = shortcutLabel(key);
+      fitHosts();
     })
     .catch(() => {});
   // How the card opens on this website: an exception to the choice above, in one click.
   const siteButtons = [...$('siteMode').querySelectorAll<HTMLButtonElement>('button')];
   syncSite = () => {
+    requestAnimationFrame(fitHosts);
     const now = cardMode(s, host);
     for (const b of siteButtons) b.setAttribute('aria-pressed', String(b.dataset.v === now));
     // "Never" everywhere leaves nothing to make an exception to.
@@ -154,3 +159,31 @@ async function init() {
   }
 }
 init();
+
+/**
+ * A long website name cut to the room it has, right before the website's own name ("a-very-long-sub…example.com"):
+ * CSS's own ellipsis leaves a gap after the dots.
+ */
+function fitHosts() {
+  for (const hh of document.querySelectorAll<HTMLElement>('.hostname .hh')) {
+    const full = (hh.dataset.full ??= hh.textContent ?? '');
+    hh.textContent = full;
+    const room = hh.getBoundingClientRect().width;
+    // The text's own width, to the fraction of a pixel (scrollWidth rounds, and a rounded fit still shows CSS's dots).
+    const fits = () => {
+      const r = document.createRange();
+      r.selectNodeContents(hh);
+      return r.getBoundingClientRect().width <= room;
+    };
+    if (!room || fits()) continue;
+    let lo = 0;
+    let hi = full.length;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      hh.textContent = `${full.slice(0, mid)}…`;
+      if (fits()) lo = mid;
+      else hi = mid - 1;
+    }
+    hh.textContent = `${full.slice(0, lo)}…`;
+  }
+}

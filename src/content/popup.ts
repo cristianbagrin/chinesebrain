@@ -4,7 +4,7 @@ import { pron, zhuyinWord } from '../shared/zhuyin.ts';
 import type { Context, Entry, LookupMatch, Status, Token } from '../shared/types.ts';
 import { saveSound, speak, stampSound } from './audio.ts';
 import { signal } from './bridge.ts';
-import { actionFor, keyLabel, keyOf, type KeyAction } from '../shared/keys.ts';
+import { actionFor, keyLabel, keyOf, keyText, type KeyAction } from '../shared/keys.ts';
 import { inOwnBox } from './keys.ts';
 import { lookupText } from './lookup.ts';
 import css from './popup.css';
@@ -67,11 +67,11 @@ function prettyDef(d: string): string {
 
 /** How common a word is, in words: Zipf score (x10) thresholds, roughly the top 1k / 4k / 9k / 23k words. */
 const FREQ = [
-  { min: 52, bars: 5, label: 'essential', tip: "One of the words you'll meet every day. Learn it now." },
-  { min: 45, bars: 4, label: 'very common', tip: 'Comes up all the time in speech and writing. Worth learning soon.' },
-  { min: 40, bars: 3, label: 'common', tip: "You'll meet it regularly in shows, news and conversation." },
-  { min: 33, bars: 2, label: 'less common', tip: 'Shows up now and then. Learn it if it keeps coming back.' },
-  { min: 1, bars: 1, label: 'rare', tip: 'Rarely used. Fine to skip for now.' },
+  { min: 52, bars: 5, label: 'essential' },
+  { min: 45, bars: 4, label: 'very common' },
+  { min: 40, bars: 3, label: 'common' },
+  { min: 33, bars: 2, label: 'less common' },
+  { min: 1, bars: 1, label: 'rare' },
 ];
 export function frequency(zipf: number) {
   return FREQ.find((f) => zipf >= f.min);
@@ -715,7 +715,7 @@ export class Popup {
   /** Save an example sentence to learn it: it goes into the export for Claude. */
   private saveButton(word: string, zh: string, en: string): H {
     const on = !!this.info?.saved?.includes(zh);
-    const b = h('button', { class: `save${on ? ' on' : ''}`, title: on ? 'Saved for your export (click to unsave)' : 'Save this sentence to learn it', 'aria-label': 'Save this sentence' });
+    const b = h('button', { class: `save${on ? ' on' : ''}`, 'aria-label': 'Save this sentence' });
     const NS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 16 16');
@@ -756,7 +756,7 @@ export class Popup {
 
   /** A small pencil that opens a sentence (Chinese and English) for editing before it is saved. */
   private editButton(word: string, zh: string, en: string, from?: string): H {
-    const b = h('button', { class: 'edit', title: 'Edit, then save', 'aria-label': 'Edit this sentence' });
+    const b = h('button', { class: 'edit', 'aria-label': 'Edit this sentence' });
     const NS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 16 16');
@@ -803,7 +803,7 @@ export class Popup {
       this.endEdit();
       this.render();
     });
-    return h('li', { class: 'editing' }, box, enBox, h('div', { class: 'editbar' }, save, cancel, this.copyButton(() => box.value), h('span', { class: 'edithint' }, 'Enter saves · Esc cancels')));
+    return h('li', { class: 'editing' }, box, enBox, h('div', { class: 'editbar' }, save, cancel, this.copyButton(() => box.value), h('span', { class: 'edithint' }, `${keyText('enter')} saves · Esc cancels`)));
   }
 
   private commitEdit() {
@@ -850,7 +850,7 @@ export class Popup {
 
   /** A small × that deletes a sentence from this word's card for good. */
   private deleteButton(word: string, msg: { type: 'hideExample'; zh: string } | { type: 'forgetContext'; text: string }): H {
-    const b = h('button', { class: 'del', title: 'Delete this sentence', 'aria-label': 'Delete this sentence' }, '×');
+    const b = h('button', { class: 'del', 'aria-label': 'Delete this sentence' }, '×');
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       e.preventDefault();
@@ -878,7 +878,7 @@ export class Popup {
 
   /** A small button that copies a sentence. */
   private copyButton(text: string | (() => string), what = 'sentence'): H {
-    const b = h('button', { class: 'copy', title: `Copy the ${what}`, 'aria-label': `Copy the ${what}` });
+    const b = h('button', { class: 'copy', 'aria-label': `Copy the ${what}` });
     const NS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 16 16');
@@ -891,10 +891,10 @@ export class Popup {
       e.preventDefault();
       if (!(await copyText(typeof text === 'string' ? text : text()))) return;
       b.classList.add('done');
-      b.title = 'Copied';
+      b.setAttribute('aria-label', 'Copied');
       setTimeout(() => {
         b.classList.remove('done');
-        b.title = `Copy the ${what}`;
+        b.setAttribute('aria-label', `Copy the ${what}`);
       }, 1200);
     });
     return b;
@@ -902,7 +902,7 @@ export class Popup {
 
   /** A small speaker button that reads a sentence aloud. */
   private sayButton(text: string): H {
-    const b = h('button', { class: 'say', title: 'Play the sentence', 'aria-label': 'Play the sentence' });
+    const b = h('button', { class: 'say', 'aria-label': 'Play the sentence' });
     const NS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 16 16');
@@ -1017,8 +1017,8 @@ export class Popup {
     const top = h('div', { class: 'top' });
     if (this.trail.length > 1) {
       const nav = h('div', { class: 'nav' });
-      const backBtn = h('button', { title: 'Back (←)' }, '←');
-      const fwdBtn = h('button', { title: 'Forward (→)' }, '→');
+      const backBtn = h('button', { 'aria-label': 'Back' }, '←');
+      const fwdBtn = h('button', { 'aria-label': 'Forward' }, '→');
       if (this.pos <= 0) backBtn.setAttribute('disabled', '');
       if (this.pos >= this.trail.length - 1) fwdBtn.setAttribute('disabled', '');
       backBtn.addEventListener('click', () => this.back());
@@ -1036,7 +1036,7 @@ export class Popup {
         freq
           ? h(
               'span',
-              { class: `freq f${freq.bars}`, title: freq.tip },
+              { class: `freq f${freq.bars}` },
               h('span', { class: 'bars' }, ...[1, 2, 3, 4, 5].map((i) => h('i', { class: i <= freq.bars ? 'on' : '' }))),
               freq.label,
             )
@@ -1121,7 +1121,7 @@ export class Popup {
     const stamps = STAMPS.map((st) => {
       const b = h(
         'button',
-        { class: `stamp ${st.s}${status === st.s ? ' on' : ''}${stamped === st.s ? ' pop' : ''}`, title: st.label },
+        { class: `stamp ${st.s}${status === st.s ? ' on' : ''}${stamped === st.s ? ' pop' : ''}`, 'aria-label': st.label },
         st.zh,
         h('small', null, keyLabel(keyOf(state.settings, st.s))),
       );

@@ -39,7 +39,7 @@
   </section>
 
   <div id="app" hidden>
-    <div class="meta"><span id="source"></span><span class="pace" title="Stamps per week, last 12 weeks"><span class="weeks" id="weeks"></span></span></div>
+    <div class="meta"><span id="source"></span><span class="pace" aria-label="Stamps per week, last 12 weeks"><span class="weeks" id="weeks"></span></span></div>
     <div class="bar">
       <div class="filter" id="filter" role="group" aria-label="Show"></div>
       <input type="search" id="q" placeholder="Search words" aria-label="Search words, pinyin or meanings">
@@ -61,7 +61,7 @@
         <h3>Export</h3>
         <p id="lastExport"></p>
         <div class="actions">
-          <button id="exportNew" title="Words whose status you changed, plus saved sentences (TSV)">Download new</button>
+          <button id="exportNew">Download new</button>
           <button id="copyNew">Copy</button>
           <button class="link" id="exportAll">Everything</button>
           <span class="ok" id="copyOk"></span>
@@ -77,7 +77,7 @@
         <p>From Anki, a spreadsheet or a photo of a list: copy the prompt, give it to any AI with your list, paste the answer here.</p>
         <div class="actions">
           <button id="importPrompt">Copy AI prompt</button>
-          <button class="link" id="exampleGet" title="The format we read, as a file">Download example</button>
+          <button class="link" id="exampleGet">Download example</button>
         </div>
         <textarea id="knownText" rows="4" placeholder="臺北,K&#10;捷運,L&#10;夜市,F" aria-label="Your word list"></textarea>
         <div class="actions">

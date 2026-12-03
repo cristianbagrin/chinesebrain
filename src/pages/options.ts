@@ -1,7 +1,7 @@
 import { speak } from '../content/audio.ts';
 import { state } from '../content/state.ts';
 import { DEFAULT_SETTINGS, type Settings } from '../shared/types.ts';
-import { KEY_ACTIONS, keyLabel, keyName, keyOf, type KeyAction } from '../shared/keys.ts';
+import { fillKeys, KEY_ACTIONS, keyLabel, keyName, keyOf, type KeyAction } from '../shared/keys.ts';
 import type { AccountInfo } from '../background/sync.ts';
 import type { Status, WordRecord } from '../shared/types.ts';
 import { $, ago, ALT, DASHBOARD, download, feedbackLink, shortcutLabel, today } from './common.ts';
@@ -101,7 +101,7 @@ function showSites() {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = on ? 'on' : 'off';
-      b.title = 'Forget this website’s own setting';
+      b.setAttribute('aria-label', `${host.replace(/^www\./, '')}: colors ${on ? 'on' : 'off'}. Forget this website’s own setting`);
       const flag = document.createElement('b');
       flag.textContent = on ? 'on' : 'off';
       const x = document.createElement('i');
@@ -135,7 +135,6 @@ function segmented(sel: HTMLSelectElement) {
     b.setAttribute('role', 'radio');
     b.dataset.v = o.value;
     b.textContent = o.dataset.short ?? o.textContent;
-    if (o.title) b.title = o.title;
     if (o.lang) b.lang = o.lang;
     b.addEventListener('click', () => pick(o.value));
     return b;
@@ -296,7 +295,6 @@ function renderAccount(a: AccountInfo, note = '') {
   $('signedIn').hidden = !a.signedIn;
   if (a.signedIn) {
     $('acctEmail').textContent = a.email;
-    $('acctEmail').title = a.email;
     $('acctInitial').textContent = a.email.trim().charAt(0);
     const el = $('acctSync');
     el.textContent = a.error ?? (a.at ? `Synced ${ago(a.at)}` : 'Syncing…');
@@ -366,7 +364,7 @@ function showKeys() {
           b.type = 'button';
           b.textContent = key ? keyLabel(key) : '—';
           b.className = key ? '' : 'none';
-          b.title = 'Click, then press the new key (Backspace: no key)';
+          b.setAttribute('aria-label', `${KEY_ACTIONS[a].label}: ${key ? keyLabel(key) : 'no key'}. Change`);
           b.addEventListener('click', () => record(a, b));
           const row = document.createElement('div');
           if (i >= rows) row.classList.add('col2');
@@ -416,8 +414,8 @@ async function saveKeys(keys: Settings['keys']) {
 
 $('resetKeys').addEventListener('click', () => void saveKeys({}));
 
-// Key names as this computer calls them.
-for (const el of document.querySelectorAll('.altKey')) el.textContent = ALT;
+// Key names as this computer calls them (src/shared/keys.ts).
+fillKeys();
 helpPopovers();
 $('altOption').textContent = `while holding ${ALT}`;
 $('altOption').dataset.short = `Hold ${ALT}`;

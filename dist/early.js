@@ -1,5 +1,15 @@
 "use strict";
 (() => {
+  // src/shared/keys.ts
+  var NAMES = {
+    alt: ["Alt", "\u2325 Option"],
+    mod: ["Ctrl", "\u2318 Command"],
+    shift: ["Shift", "\u21E7 Shift"],
+    enter: ["Enter", "Return"],
+    ctrl: ["Ctrl", "\u2303 Control"]
+  };
+  var KEY_IDS = new Set(Object.keys(NAMES));
+
   // src/shared/types.ts
   var DEFAULT_SETTINGS = {
     hoverMode: "hover",
@@ -18,7 +28,7 @@
     cardSize: "normal",
     cardColors: !0,
     sounds: !0,
-    pageColors: !1,
+    pageColors: !0,
     siteColors: {},
     speechRate: 0.9,
     voice: "google",

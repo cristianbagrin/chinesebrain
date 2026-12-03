@@ -327,7 +327,7 @@
     cardSize: "normal",
     cardColors: !0,
     sounds: !0,
-    pageColors: !1,
+    pageColors: !0,
     siteColors: {},
     speechRate: 0.9,
     voice: "google",

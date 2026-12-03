@@ -12,6 +12,42 @@
     return s.siteColors[host] ?? s.pageColors;
   }
 
+  // src/shared/keys.ts
+  var NAMES = {
+    alt: ["Alt", "\u2325 Option"],
+    mod: ["Ctrl", "\u2318 Command"],
+    shift: ["Shift", "\u21E7 Shift"],
+    enter: ["Enter", "Return"],
+    ctrl: ["Ctrl", "\u2303 Control"]
+  }, SYMBOLS = { alt: "\u2325", mod: "\u2318", shift: "\u21E7", ctrl: "\u2303" };
+  function isMac(nav = globalThis.navigator) {
+    let p = nav?.userAgentData?.platform || nav?.platform || "";
+    return /^mac|iphone|ipad|ipod/i.test(p);
+  }
+  function keyText(k, mac = isMac()) {
+    return NAMES[k][mac ? 1 : 0];
+  }
+  function combo(mods, key = "", mac = isMac()) {
+    return mac ? mods.map((m) => SYMBOLS[m] ?? NAMES[m][1]).join("") + key.toUpperCase() : [...mods.map((m) => NAMES[m][0]), ...key ? [key.toUpperCase()] : []].join("+");
+  }
+  function shortcutText(raw, mac = isMac()) {
+    if (!raw) return "not set";
+    let mods = [], key = "", words = raw.includes("+") ? raw.split("+") : [...raw];
+    for (let w of words.map((x) => x.trim()).filter(Boolean)) {
+      let m = /^(alt|option|⌥)$/i.test(w) ? "alt" : /^(shift|⇧)$/i.test(w) ? "shift" : /^(macctrl|⌃|control)$/i.test(w) ? "ctrl" : /^(ctrl|command|cmd|meta|⌘)$/i.test(w) ? mac ? "mod" : "ctrl" : void 0;
+      m ? mods.push(m) : key += w;
+    }
+    return combo(mods, key, mac);
+  }
+  var KEY_IDS = new Set(Object.keys(NAMES));
+  function fillKeys(root = document, mac = isMac()) {
+    for (let el of root.querySelectorAll("[data-key]")) {
+      if (el.querySelector("[data-key-mac]")) continue;
+      let k = el.dataset.key;
+      KEY_IDS.has(k) && (el.textContent = keyText(k, mac));
+    }
+  }
+
   // src/pages/common.ts
   function h(tag, attrs, ...kids) {
     let el = document.createElement(tag);
@@ -20,7 +56,7 @@
     return el;
   }
   var $ = (id) => document.getElementById(id);
-  var SUPPORT = "chris@cristianbagrin.com", DASHBOARD = "https://chinese.cristianbagrin.com/brain/dashboard", MAC = /Mac|iPhone|iPad/.test(navigator.platform), ALT = MAC ? "\u2325 Option" : "Alt", shortcutLabel = (key) => key ? MAC ? key.replace("Alt", "\u2325 Option").replace("Ctrl", "\u2303 Control").replace("Command", "\u2318") : key : "not set";
+  var SUPPORT = "chris@cristianbagrin.com", DASHBOARD = "https://chinese.cristianbagrin.com/brain/dashboard", ALT = keyText("alt"), shortcutLabel = (key) => shortcutText(key);
   function feedbackLink() {
     let body = `
 
@@ -29,6 +65,50 @@
 --
 Chinese Brain ${browser.runtime.getManifest().version} \xB7 ${navigator.userAgent}`;
     return `mailto:${SUPPORT}?subject=${encodeURIComponent("Chinese Brain feedback")}&body=${encodeURIComponent(body)}`;
+  }
+
+  // src/shared/host.ts
+  function adapt(delta, points, first) {
+    let d = first ? Math.floor(delta / 700) : delta >> 1;
+    d += Math.floor(d / points);
+    let k = 0;
+    for (; d > 35 * 26 >> 1; )
+      d = Math.floor(d / 35), k += 36;
+    return k + Math.floor(36 * d / (d + 38));
+  }
+  function decodeLabel(input) {
+    let out = [], dash = input.lastIndexOf("-");
+    for (let j = 0; j < Math.max(dash, 0); j++) out.push(input.charCodeAt(j));
+    let i = 0, n = 128, bias = 72;
+    for (let at = dash > 0 ? dash + 1 : 0; at < input.length; ) {
+      let old = i;
+      for (let w = 1, k = 36; ; k += 36) {
+        if (at >= input.length) throw new Error("bad punycode");
+        let c = input.charCodeAt(at++), digit = c >= 48 && c <= 57 ? c - 22 : c >= 65 && c <= 90 ? c - 65 : c >= 97 && c <= 122 ? c - 97 : 36;
+        if (digit >= 36) throw new Error("bad punycode");
+        i += digit * w;
+        let t = k <= bias ? 1 : k >= bias + 26 ? 26 : k - bias;
+        if (digit < t) break;
+        w *= 36 - t;
+      }
+      let len = out.length + 1;
+      bias = adapt(i - old, len, old === 0), n += Math.floor(i / len), i %= len, out.splice(i++, 0, n);
+    }
+    return String.fromCodePoint(...out);
+  }
+  function readableHost(host) {
+    return host.replace(/^www\./, "").split(".").map((label) => {
+      if (!/^xn--/i.test(label)) return label;
+      try {
+        return decodeLabel(label.slice(4).toLowerCase());
+      } catch {
+        return label;
+      }
+    }).join(".");
+  }
+  function splitHost(host) {
+    let labels = readableHost(host).split("."), second = labels.length > 2 && /^[a-z]{2}$/.test(labels.at(-1)) && /^(co|com|net|org|edu|gov|ac|or|ne|go|idv|gob|mil)$/.test(labels.at(-2)), keep = labels.length <= 2 ? labels.length : second ? 3 : 2, tail = labels.slice(-keep).join("."), head = labels.slice(0, -keep).join(".");
+    return [head ? `${head}.` : "", tail];
   }
 
   // src/pages/help.css
@@ -168,20 +248,17 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
         let n = vals.filter((v) => v === k).length;
         return h(
           "a",
-          { class: k, href: `${DASHBOARD}#${k}`, target: "_blank", title: `Open your ${label.toLowerCase()} words`, "aria-label": `${n} ${label.toLowerCase()} words` },
+          { class: k, href: `${DASHBOARD}#${k}`, target: "_blank", "aria-label": `${n} ${label.toLowerCase()} words` },
           h("span", { class: "seal", lang: "zh-Hant" }, zh),
           h("b", null, n.toLocaleString("en-US"))
         );
       })
-    ), $("feedback").href = feedbackLink(), helpPopovers(), $("words").href = DASHBOARD, $("altMode").textContent = ALT, $("altMode").title = `Only while holding ${ALT}`;
-    for (let el of document.querySelectorAll(".altName"))
-      el.textContent = ALT, el.title = `Only while holding ${ALT} on this website`;
-    browser.runtime.sendMessage({ type: "account" }).then((a) => {
+    ), $("feedback").href = feedbackLink(), helpPopovers(), $("words").href = DASHBOARD, fillKeys(), browser.runtime.sendMessage({ type: "account" }).then((a) => {
       a.signedIn && ($("acctLink").textContent = a.error ? "Sync problem" : "\u2713 Synced");
     });
     let dl = $("dlNew"), newCount = async () => {
       let n = await browser.runtime.sendMessage({ type: "newCount" });
-      $("newN").textContent = n ? n.toLocaleString("en-US") : "", dl.disabled = !n, dl.title = n ? `Download the ${n} word${n === 1 ? "" : "s"} you changed since the last download (TSV)` : "Nothing new since your last download";
+      $("newN").textContent = n ? n.toLocaleString("en-US") : "", dl.disabled = !n, dl.setAttribute("aria-label", n ? `Download the ${n} new word${n === 1 ? "" : "s"} (TSV)` : "No new words to download");
     };
     newCount(), dl.addEventListener("click", async () => {
       if (dl.disabled = !0, !await browser.runtime.sendMessage({ type: "downloadNew" })) return void newCount();
@@ -222,19 +299,22 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
     }
     if (!host) return;
     $("siteLine").hidden = !1;
-    for (let el of document.querySelectorAll(".hostname")) el.textContent = host.replace(/^www\./, "");
-    $("colorLine").hidden = !1;
+    let [head, tail] = splitHost(host);
+    for (let el of document.querySelectorAll(".hostname"))
+      el.replaceChildren(h("span", { class: "hh" }, head), h("span", { class: "ht" }, tail)), el.setAttribute("aria-label", head + tail);
+    $("colorLine").hidden = !1, fitHosts();
     let colors = $("colorsOn");
     syncColors = () => colors.checked = colorsOn(s, host), syncColors(), colors.addEventListener("change", () => {
       let siteColors = { ...s.siteColors, [host]: colors.checked };
       s.siteColors = siteColors, save({ siteColors }), setTimeout(showStats, 1500);
     }), browser.commands.getAll().then((cmds) => {
       let key = cmds.find((c) => c.name === "toggle-colors")?.shortcut;
-      key && ($("colorKey").textContent = shortcutLabel(key));
+      key && ($("colorKey").textContent = shortcutLabel(key)), fitHosts();
     }).catch(() => {
     });
     let siteButtons = [...$("siteMode").querySelectorAll("button")];
     syncSite = () => {
+      requestAnimationFrame(fitHosts);
       let now = cardMode(s, host);
       for (let b of siteButtons) b.setAttribute("aria-pressed", String(b.dataset.v === now));
       $("siteLine").hidden = s.hoverMode === "off";
@@ -246,4 +326,21 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
       });
   }
   init();
+  function fitHosts() {
+    for (let hh of document.querySelectorAll(".hostname .hh")) {
+      let full = hh.dataset.full ??= hh.textContent ?? "";
+      hh.textContent = full;
+      let room = hh.getBoundingClientRect().width, fits = () => {
+        let r = document.createRange();
+        return r.selectNodeContents(hh), r.getBoundingClientRect().width <= room;
+      };
+      if (!room || fits()) continue;
+      let lo = 0, hi = full.length;
+      for (; lo < hi; ) {
+        let mid = lo + hi + 1 >> 1;
+        hh.textContent = `${full.slice(0, mid)}\u2026`, fits() ? lo = mid : hi = mid - 1;
+      }
+      hh.textContent = `${full.slice(0, lo)}\u2026`;
+    }
+  }
 })();

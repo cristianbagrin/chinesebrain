@@ -76,7 +76,7 @@ cpSync('src/shared/zhuyin.css', 'site/public/zhuyin.css');
 const site = { ...common, entryPoints: { dashboard: 'site/src/dashboard.ts', dash2: 'site/src/dash2/main.ts', onboard: 'site/src/onboard/main.ts' }, outdir: 'site/public/brain', target: 'es2020', define: define(false) };
 
 // edit.js is the page editor, loaded only at /edit (site/worker.js).
-const pages = { ...site, entryPoints: { site: 'site/src/site.ts', edit: 'site/src/edit.ts' }, outdir: 'site/public' };
+const pages = { ...site, entryPoints: { site: 'site/src/site.ts', edit: 'site/src/edit.ts', early: 'site/src/early.ts' }, outdir: 'site/public' };
 
 writeFileSync('site/public/brain/demo.json', demoData(readFileSync('site/public/brain.html', 'utf8')));
 

@@ -26,9 +26,9 @@
     mod
   ));
 
-  // node_modules/webextension-polyfill/dist/browser-polyfill.min.js
+  // ../../../node_modules/webextension-polyfill/dist/browser-polyfill.min.js
   var require_browser_polyfill_min = __commonJS({
-    "node_modules/webextension-polyfill/dist/browser-polyfill.min.js"(exports, module) {
+    "../../../node_modules/webextension-polyfill/dist/browser-polyfill.min.js"(exports, module) {
       init_browser_shim();
       (function(a, b) {
         if (typeof define == "function" && define.amd) define("webextension-polyfill", ["module"], b);
@@ -177,7 +177,7 @@
     cardSize: "normal",
     cardColors: !0,
     sounds: !0,
-    pageColors: !1,
+    pageColors: !0,
     siteColors: {},
     speechRate: 0.9,
     voice: "google",
@@ -629,6 +629,21 @@
     for (let a of Object.keys(KEY_ACTIONS))
       if (KEY_ACTIONS[a].group === group && keyOf(s, a) === k) return a;
   }
+  var NAMES = {
+    alt: ["Alt", "\u2325 Option"],
+    mod: ["Ctrl", "\u2318 Command"],
+    shift: ["Shift", "\u21E7 Shift"],
+    enter: ["Enter", "Return"],
+    ctrl: ["Ctrl", "\u2303 Control"]
+  };
+  function isMac(nav = globalThis.navigator) {
+    let p = nav?.userAgentData?.platform || nav?.platform || "";
+    return /^mac|iphone|ipad|ipod/i.test(p);
+  }
+  function keyText(k, mac = isMac()) {
+    return NAMES[k][mac ? 1 : 0];
+  }
+  var KEY_IDS = new Set(Object.keys(NAMES));
 
   // src/content/keys.ts
   function isTyping(e) {
@@ -882,14 +897,14 @@
       this.lastKey = key;
       let c = this.subs.counts, total = c.known + c.learning + c.fresh + c.new, pct = (n) => total ? Math.round(n / total * 100) : 0, seg = (k, label) => {
         let b = el("i", `seg ${k}`);
-        return b.style.flexGrow = String(c[k]), b.title = `${label}: ${pct(c[k])}%`, b;
+        return b.style.flexGrow = String(c[k]), b.setAttribute("aria-label", `${label}: ${pct(c[k])}%`), b;
       }, chip = (label, action, on, act, tip = "") => {
         let key2 = action && keyOf(s, action), b = el("button", `chip${on ? " on" : ""}`, label, key2 ? el("kbd", "", keyLabel(key2)) : null);
-        return tip && (b.title = tip), b.addEventListener("click", () => {
+        return tip && b.setAttribute("aria-label", key2 ? `${tip} (${keyLabel(key2)})` : tip), b.addEventListener("click", () => {
           act(), setTimeout(() => this.render(), 50);
         }), b;
       }, save = (settings) => import_browser_polyfill_min.default.runtime.sendMessage({ type: "saveSettings", settings }), gear = el("button", "gear", "\u2699");
-      gear.title = "Settings", gear.addEventListener("click", () => void import_browser_polyfill_min.default.runtime.sendMessage({ type: "openOptions" })), this.panel.replaceChildren(
+      gear.setAttribute("aria-label", "Settings"), gear.addEventListener("click", () => void import_browser_polyfill_min.default.runtime.sendMessage({ type: "openOptions" })), this.panel.replaceChildren(
         gear,
         total ? el(
           "div",
@@ -928,7 +943,7 @@
       if (g.state === "working")
         return box2.append(el("div", "note", this.progressText())), box2;
       let b = el("button", "chip on", state.settings.geminiKey ? "Make subtitles with Gemini" : "Add a Gemini key to make them");
-      return state.settings.geminiKey ? (b.title = "Sends this video's link to Google Gemini", b.addEventListener("click", () => void this.subs.transcribeWithGemini())) : b.addEventListener("click", () => void import_browser_polyfill_min.default.runtime.sendMessage({ type: "openOptions", hash: "gemini" })), box2.append(el("div", "gem", b)), g.state === "error" && box2.append(el("div", "note err", g.error ?? "Something went wrong.")), box2;
+      return state.settings.geminiKey ? b.addEventListener("click", () => void this.subs.transcribeWithGemini()) : b.addEventListener("click", () => void import_browser_polyfill_min.default.runtime.sendMessage({ type: "openOptions", hash: "gemini" })), box2.append(el("div", "gem", b)), state.settings.geminiKey && box2.append(el("div", "note", "Sends this video's link to Google Gemini.")), g.state === "error" && box2.append(el("div", "note err", g.error ?? "Something went wrong.")), box2;
     }
     /** Gemini's progress, from the timestamps it has written so far (so the percentage is real). */
     progressText() {
@@ -949,7 +964,7 @@
       if (g.state !== "error") {
         if (!this.subs.trackName.startsWith("Gemini")) return null;
         let redo = el("button", "chip", "Redo subtitles");
-        return redo.title = "Throw these away and make new ones (another model, say)", redo.addEventListener("click", () => void this.subs.redoGemini()), el("div", "gem", redo);
+        return redo.addEventListener("click", () => void this.subs.redoGemini()), el("div", "gem", redo);
       }
       let b = el("button", "chip", "Retry missing parts");
       return b.addEventListener("click", () => void this.subs.transcribeWithGemini()), el("div", "", el("div", "note err", g.error ?? "Something went wrong."), el("div", "gem", b));
@@ -1080,7 +1095,7 @@
       let style = document.createElement("style");
       style.textContent = transcript_default, this.tabs = el2("div", "tabs"), this.body = el2("div", "body");
       let close = el2("button", "close", "\xD7");
-      close.title = "Close", close.addEventListener("click", () => this.toggle(!1)), this.box = el2("div", "box", el2("div", "top", this.tabs, close), this.body), this.root.append(style, this.box);
+      close.setAttribute("aria-label", "Close"), close.addEventListener("click", () => this.toggle(!1)), this.box = el2("div", "box", el2("div", "top", this.tabs, close), this.body), this.root.append(style, this.box);
       for (let t of ["click", "mousedown", "mouseup", "dblclick", "pointerdown", "pointerup", "wheel"])
         this.host.addEventListener(t, (e) => e.stopPropagation());
       this.body.addEventListener("wheel", () => this.userScrollAt = Date.now(), { passive: !0 }), this.body.addEventListener("mouseover", (e) => {
@@ -1181,7 +1196,7 @@
           ["known", "\u719F"]
         ]) {
           let b = el2("button", `stamp ${s}${r.status === s ? " on" : ""}`, zh);
-          b.title = s, b.addEventListener("click", (e) => {
+          b.setAttribute("aria-label", s), b.addEventListener("click", (e) => {
             e.stopPropagation(), import_browser_polyfill_min.default.runtime.sendMessage({ type: "setStatus", word: r.w, status: r.status === s ? null : s });
           }), stamps.append(b);
         }
@@ -1194,7 +1209,7 @@
           el2("span", "lc", `\xD7${r.count}`),
           stamps
         );
-        return row.title = `First heard at ${clock(cues[r.first]?.start ?? 0)}: click to jump there`, row.dataset.seek = String(r.first), row;
+        return row.setAttribute("aria-label", `${r.w}, first heard at ${clock(cues[r.first]?.start ?? 0)}`), row.dataset.seek = String(r.first), row;
       });
       this.body.replaceChildren(head, ...items);
     }
@@ -2542,7 +2557,7 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
 
   // src/content/pagecolor.ts
   init_browser_shim();
-  var NAMES = { fresh: "cb-fresh", learning: "cb-learning", known: "cb-known" }, CSS_TEXT = `
+  var NAMES2 = { fresh: "cb-fresh", learning: "cb-learning", known: "cb-known" }, CSS_TEXT = `
 ::highlight(cb-fresh){background-color:rgba(239,47,66,.24)}
 ::highlight(cb-learning){background-color:rgba(255,200,31,.42)}
 ::highlight(cb-known){background-color:rgba(31,174,79,.16)}`, SKIP = "script,style,noscript,textarea,input,select,code,pre,chinese-brain-popup,[data-cb-own]", MAX_CHARS = 3e5, PageColors = class {
@@ -2579,7 +2594,7 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
     }
     stop() {
       this.observer?.disconnect(), this.observer = void 0, clearTimeout(this.timer), this.timer = void 0, this.pending.clear();
-      for (let name of Object.values(NAMES)) CSS.highlights?.delete(name);
+      for (let name of Object.values(NAMES2)) CSS.highlights?.delete(name);
       this.segs.clear(), this.chars = 0;
     }
     async scan(roots) {
@@ -2618,7 +2633,7 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
             st && ((w2.range?.startContainer !== node || w2.range.endContainer !== node || w2.range.collapsed) && (w2.range = document.createRange(), w2.range.setStart(node, w2.s), w2.range.setEnd(node, w2.e)), sets[st].push(w2.range));
           }
       }
-      for (let st of Object.keys(sets)) CSS.highlights.set(NAMES[st], new Highlight(...sets[st]));
+      for (let st of Object.keys(sets)) CSS.highlights.set(NAMES2[st], new Highlight(...sets[st]));
     }
     /** Share of the words on this page per status, for the toolbar popup. */
     stats() {
@@ -3029,11 +3044,11 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
     return d.replace(/([^\s\[|,;(]+)(?:\|([^\s\[,;]+))?\[([a-zA-Z0-9: ]+)\]/g, (_, t, _s, p) => `${t} ${readAs(p)}`);
   }
   var FREQ = [
-    { min: 52, bars: 5, label: "essential", tip: "One of the words you'll meet every day. Learn it now." },
-    { min: 45, bars: 4, label: "very common", tip: "Comes up all the time in speech and writing. Worth learning soon." },
-    { min: 40, bars: 3, label: "common", tip: "You'll meet it regularly in shows, news and conversation." },
-    { min: 33, bars: 2, label: "less common", tip: "Shows up now and then. Learn it if it keeps coming back." },
-    { min: 1, bars: 1, label: "rare", tip: "Rarely used. Fine to skip for now." }
+    { min: 52, bars: 5, label: "essential" },
+    { min: 45, bars: 4, label: "very common" },
+    { min: 40, bars: 3, label: "common" },
+    { min: 33, bars: 2, label: "less common" },
+    { min: 1, bars: 1, label: "rare" }
   ];
   function frequency(zipf) {
     return FREQ.find((f) => zipf >= f.min);
@@ -3425,7 +3440,7 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
     }
     /** Save an example sentence to learn it: it goes into the export for Claude. */
     saveButton(word, zh, en) {
-      let on = !!this.info?.saved?.includes(zh), b = h("button", { class: `save${on ? " on" : ""}`, title: on ? "Saved for your export (click to unsave)" : "Save this sentence to learn it", "aria-label": "Save this sentence" }), NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+      let on = !!this.info?.saved?.includes(zh), b = h("button", { class: `save${on ? " on" : ""}`, "aria-label": "Save this sentence" }), NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
       svg.setAttribute("viewBox", "0 0 16 16");
       let path = document.createElementNS(NS, "path");
       return path.setAttribute("d", "M4 2.5h8v11l-4-3-4 3z"), svg.append(path), b.append(svg), b.addEventListener("click", (e) => {
@@ -3450,7 +3465,7 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
     }
     /** A small pencil that opens a sentence (Chinese and English) for editing before it is saved. */
     editButton(word, zh, en, from) {
-      let b = h("button", { class: "edit", title: "Edit, then save", "aria-label": "Edit this sentence" }), NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+      let b = h("button", { class: "edit", "aria-label": "Edit this sentence" }), NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
       svg.setAttribute("viewBox", "0 0 16 16");
       let path = document.createElementNS(NS, "path");
       return path.setAttribute("d", "M3 13l.8-3.2 7-7 2.4 2.4-7 7zM9.6 4l2.4 2.4"), svg.append(path), b.append(svg), b.addEventListener("click", (e) => {
@@ -3473,7 +3488,7 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
       let cancel = h("button", { class: "editcancel" }, "Cancel");
       return cancel.addEventListener("click", (e) => {
         e.stopPropagation(), this.endEdit(), this.render();
-      }), h("li", { class: "editing" }, box2, enBox, h("div", { class: "editbar" }, save, cancel, this.copyButton(() => box2.value), h("span", { class: "edithint" }, "Enter saves \xB7 Esc cancels")));
+      }), h("li", { class: "editing" }, box2, enBox, h("div", { class: "editbar" }, save, cancel, this.copyButton(() => box2.value), h("span", { class: "edithint" }, `${keyText("enter")} saves \xB7 Esc cancels`)));
     }
     commitEdit() {
       let ed = this.editing;
@@ -3509,7 +3524,7 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
     }
     /** A small × that deletes a sentence from this word's card for good. */
     deleteButton(word, msg) {
-      let b = h("button", { class: "del", title: "Delete this sentence", "aria-label": "Delete this sentence" }, "\xD7");
+      let b = h("button", { class: "del", "aria-label": "Delete this sentence" }, "\xD7");
       return b.addEventListener("click", (e) => {
         e.stopPropagation(), e.preventDefault(), this.info && this.current?.word === word && (this.info = {
           ...this.info,
@@ -3526,18 +3541,18 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
     }
     /** A small button that copies a sentence. */
     copyButton(text, what = "sentence") {
-      let b = h("button", { class: "copy", title: `Copy the ${what}`, "aria-label": `Copy the ${what}` }), NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+      let b = h("button", { class: "copy", "aria-label": `Copy the ${what}` }), NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
       svg.setAttribute("viewBox", "0 0 16 16");
       let path = document.createElementNS(NS, "path");
       return path.setAttribute("d", "M5.5 5.5h7.5v8h-7.5zM3 10.5V2.5h7.5"), svg.append(path), b.append(svg), b.addEventListener("click", async (e) => {
-        e.stopPropagation(), e.preventDefault(), await copyText(typeof text == "string" ? text : text()) && (b.classList.add("done"), b.title = "Copied", setTimeout(() => {
-          b.classList.remove("done"), b.title = `Copy the ${what}`;
+        e.stopPropagation(), e.preventDefault(), await copyText(typeof text == "string" ? text : text()) && (b.classList.add("done"), b.setAttribute("aria-label", "Copied"), setTimeout(() => {
+          b.classList.remove("done"), b.setAttribute("aria-label", `Copy the ${what}`);
         }, 1200));
       }), b;
     }
     /** A small speaker button that reads a sentence aloud. */
     sayButton(text) {
-      let b = h("button", { class: "say", title: "Play the sentence", "aria-label": "Play the sentence" }), NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+      let b = h("button", { class: "say", "aria-label": "Play the sentence" }), NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
       svg.setAttribute("viewBox", "0 0 16 16");
       let path = document.createElementNS(NS, "path");
       return path.setAttribute("d", "M2 6h3l4-3v10l-4-3H2zM11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.5a6 6 0 0 1 0 9"), svg.append(path), b.append(svg), b.addEventListener("click", (e) => {
@@ -3605,7 +3620,7 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
       m.phrase && !e0.defs[0]?.startsWith("(") && readings[0]?.querySelector(".defs")?.append(h("span", { class: "mt" }, "machine translation"));
       let top = h("div", { class: "top" });
       if (this.trail.length > 1) {
-        let nav = h("div", { class: "nav" }), backBtn = h("button", { title: "Back (\u2190)" }, "\u2190"), fwdBtn = h("button", { title: "Forward (\u2192)" }, "\u2192");
+        let nav = h("div", { class: "nav" }), backBtn = h("button", { "aria-label": "Back" }, "\u2190"), fwdBtn = h("button", { "aria-label": "Forward" }, "\u2192");
         this.pos <= 0 && backBtn.setAttribute("disabled", ""), this.pos >= this.trail.length - 1 && fwdBtn.setAttribute("disabled", ""), backBtn.addEventListener("click", () => this.back()), fwdBtn.addEventListener("click", () => this.forward()), nav.append(backBtn, fwdBtn), top.append(nav);
       }
       top.append(
@@ -3617,7 +3632,7 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
           pyEl,
           freq ? h(
             "span",
-            { class: `freq f${freq.bars}`, title: freq.tip },
+            { class: `freq f${freq.bars}` },
             h("span", { class: "bars" }, ...[1, 2, 3, 4, 5].map((i) => h("i", { class: i <= freq.bars ? "on" : "" }))),
             freq.label
           ) : null
@@ -3674,7 +3689,7 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
       let stamps = STAMPS.map((st) => {
         let b = h(
           "button",
-          { class: `stamp ${st.s}${status === st.s ? " on" : ""}${stamped === st.s ? " pop" : ""}`, title: st.label },
+          { class: `stamp ${st.s}${status === st.s ? " on" : ""}${stamped === st.s ? " pop" : ""}`, "aria-label": st.label },
           st.zh,
           h("small", null, keyLabel(keyOf(state.settings, st.s)))
         );

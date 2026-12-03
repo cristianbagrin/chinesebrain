@@ -349,15 +349,88 @@
     return isLook(tried) ? tried : "a";
   }
 
+  // src/shared/keys.ts
+  var NAMES = {
+    alt: ["Alt", "\u2325 Option"],
+    mod: ["Ctrl", "\u2318 Command"],
+    shift: ["Shift", "\u21E7 Shift"],
+    enter: ["Enter", "Return"],
+    ctrl: ["Ctrl", "\u2303 Control"]
+  };
+  function isMac(nav = globalThis.navigator) {
+    let p = nav?.userAgentData?.platform || nav?.platform || "";
+    return /^mac|iphone|ipad|ipod/i.test(p);
+  }
+  function keyText(k, mac = isMac()) {
+    return NAMES[k][mac ? 1 : 0];
+  }
+  var KEY_IDS = new Set(Object.keys(NAMES));
+  function fillKeys(root3 = document, mac = isMac()) {
+    for (let el of root3.querySelectorAll("[data-key]")) {
+      if (el.querySelector("[data-key-mac]")) continue;
+      let k = el.dataset.key;
+      KEY_IDS.has(k) && (el.textContent = keyText(k, mac));
+    }
+  }
+
+  // site/src/keys.ts
+  function markComputer(root3 = document.documentElement) {
+    root3.dataset.os = isMac() ? "mac" : "pc";
+  }
+
+  // site/src/demo-keep.ts
+  var KEY2 = "cb-demo-stamps", ON = "cb-demo-keep", VERSION = 1, STATUSES = /* @__PURE__ */ new Set(["fresh", "learning", "known"]);
+  function get2(k) {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  }
+  function put2(k, v) {
+    try {
+      v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v);
+    } catch {
+    }
+  }
+  function keptStamps() {
+    if (!testHost() && get2(ON) !== "1") return [];
+    try {
+      let d = JSON.parse(get2(KEY2) ?? "null");
+      return d?.v !== VERSION || !Array.isArray(d.s) ? [] : d.s.filter((x) => Array.isArray(x) && typeof x[0] == "string" && STATUSES.has(x[1]));
+    } catch {
+      return [];
+    }
+  }
+  var asked;
+  function keepOn() {
+    return asked ?? (asked = (async () => {
+      if (testHost()) return !0;
+      try {
+        let token = get2("cb-token") ?? "", ctl = new AbortController(), stop = setTimeout(() => ctl.abort(), 2500), res = await fetch("/api/brain/flags", { headers: token ? { Authorization: `Bearer ${token}` } : {}, signal: ctl.signal });
+        if (clearTimeout(stop), !res.ok) return get2(ON) === "1";
+        let on = !!(await res.json()).flags?.includes("brain.demo");
+        return put2(ON, on ? "1" : null), on || put2(KEY2, null), on;
+      } catch {
+        return get2(ON) === "1";
+      }
+    })()), asked;
+  }
+  var hasKept = () => get2(KEY2) != null || get2(ON) != null;
+  function keepStamps(stamps2) {
+    keepOn().then((on) => on && put2(KEY2, JSON.stringify({ v: VERSION, s: [...stamps2] })));
+  }
+
   // site/src/site.ts
-  var root2 = document.documentElement, ext = () => !!root2.dataset.cbExt, mac = /Mac|iPhone|iPad/.test(navigator.platform), $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+  var root2 = document.documentElement, ext = () => !!root2.dataset.cbExt, $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
   function h(tag, cls, ...kids) {
     let el = document.createElement(tag);
     cls && (el.className = cls);
     for (let k of kids) k && el.append(k);
     return el;
   }
-  if (mac) for (let el of $$("kbd.alt")) el.textContent = "\u2325 Option";
+  markComputer();
+  fillKeys();
   for (let b of $$("button.video[data-video]"))
     b.addEventListener(
       "click",
@@ -392,7 +465,17 @@
     ["fresh", "\u65B0", "1"],
     ["learning", "\u5B78", "2"],
     ["known", "\u719F", "3"]
-  ], stamps = /* @__PURE__ */ new Map(), LONGEST = Math.max(...Object.keys(WORDS).map((w) => w.length));
+  ], stamps = /* @__PURE__ */ new Map();
+  for (let [w, s] of keptStamps()) stamps.set(w, s);
+  hasKept() && keepOn();
+  stamps.size && new MutationObserver((_, obs) => {
+    if (ext()) {
+      obs.disconnect(), stamps.clear();
+      for (let el of $$("[data-demo] .w")) el.classList.remove("st-fresh", "st-learning", "st-known");
+      mine();
+    }
+  }).observe(root2, { attributes: !0, attributeFilter: ["data-cb-ext"] });
+  var LONGEST = Math.max(...Object.keys(WORDS).map((w) => w.length));
   function segment(el) {
     let walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), texts = [];
     for (; walk.nextNode(); ) texts.push(walk.currentNode);
@@ -501,7 +584,7 @@
       stamps.delete(word), next && stamps.set(word, next), playStamp(next);
       for (let el of $$(`.w[data-w="${word}"]`))
         el.classList.remove("st-fresh", "st-learning", "st-known"), next && el.classList.add(`st-${next}`);
-      render(), card.querySelector(`.seal.${next}`)?.classList.add("press"), mine(), next && did("stamp", word);
+      render(), card.querySelector(`.seal.${next}`)?.classList.add("press"), mine(), keepStamps(stamps), next && did("stamp", word);
     }
   }
   var later = $$("[data-more]"), demos = $$("[data-demo]");
@@ -597,8 +680,8 @@
   }
   for (let sim of $$(".ytsim")) sim.closest("[data-more]") || player(sim);
   if (later.length) {
-    let asked = !1, io = new IntersectionObserver((seen) => seen.some((e) => e.isIntersecting) && load(), { rootMargin: "600px 0px" }), load = () => {
-      asked || (asked = !0, io.disconnect(), fetch("/brain/demo.json").then((r) => r.json()).then((data) => {
+    let asked2 = !1, io = new IntersectionObserver((seen) => seen.some((e) => e.isIntersecting) && load(), { rootMargin: "600px 0px" }), load = () => {
+      asked2 || (asked2 = !0, io.disconnect(), fetch("/brain/demo.json").then((r) => r.json()).then((data) => {
         var _a, _b;
         for (let [w, v] of Object.entries(data.words)) (_a = WORDS)[w] ?? (_a[w] = v);
         for (let [k, v] of Object.entries(data.phrases)) (_b = PHRASES)[k] ?? (_b[k] = v);
@@ -607,7 +690,8 @@
           for (let d of $$("[data-demo]", sec)) d.closest(".ytsim") || segment(d);
           for (let sim of $$(".ytsim", sec)) player(sim);
         }
-      }).catch(() => asked = !1));
+        stamps.size && mine();
+      }).catch(() => asked2 = !1));
     };
     for (let sec of later)
       io.observe(sec), sec.addEventListener("pointerenter", load, { once: !0 });
@@ -625,6 +709,7 @@
       ), box.classList.toggle("some", stamps.size > 0);
     }
   }
+  stamps.size && mine();
   var ua = navigator.userAgent, phone = /Mobi|Android|iPhone|iPad/.test(ua) || navigator.maxTouchPoints > 1 && /Macintosh/.test(ua), browser = phone ? "" : /Firefox\//.test(ua) ? "firefox" : /Chrome\/|Chromium\/|Edg\//.test(ua) ? "chrome" : "";
   if (browser)
     for (let box of $$("[data-stores]")) {
@@ -682,7 +767,7 @@
     let face = h("span", "initial", email[0].toUpperCase());
     face.setAttribute("aria-hidden", "true");
     let summary = h("summary", null, face);
-    summary.title = email, summary.setAttribute("aria-label", `Signed in as ${email}`);
+    summary.setAttribute("aria-label", `Signed in as ${email}`);
     let words = link("Dashboard", accountHost ? "https://chinese.cristianbagrin.com/brain/dashboard" : "/brain/dashboard");
     menu = h("details", "me", summary, h("div", "menu", h("p", "who", email), words, link("Account", "/account"), out)), corner.after(menu);
   }

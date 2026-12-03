@@ -11,7 +11,8 @@ test('page colors: a site exception wins over the switch', () => {
   const s = normalizeSettings({ pageColors: true, siteColors: { 'notion.so': false } });
   assert.equal(colorsOn(s, 'notion.so'), false);
   assert.equal(colorsOn(s, 'example.com'), true);
-  assert.equal(colorsOn(normalizeSettings({}), 'example.com'), false);
+  assert.equal(colorsOn(normalizeSettings({ pageColors: false }), 'example.com'), false);
+  assert.equal(colorsOn(normalizeSettings({}), 'example.com'), true);
   assert.equal(colorsOn(normalizeSettings({ siteColors: { 'example.com': true } }), 'example.com'), true);
 });
 
@@ -57,4 +58,10 @@ test('clicking a new word: the old on/off switch becomes a pile', () => {
   assert.equal(normalizeSettings({ clickStamp: 'known' }).clickStamp, 'known');
   assert.equal(normalizeSettings({ clickStamp: 'nonsense' }).clickStamp, 'fresh');
   assert.ok(!('autoFreshOnClick' in normalizeSettings({ autoFreshOnClick: false })));
+});
+
+test('colors on every website: on for a new install, a stored choice kept', () => {
+  assert.equal(normalizeSettings(undefined).pageColors, true);
+  assert.equal(normalizeSettings({ pron: 'pinyin' }).pageColors, true);
+  assert.equal(normalizeSettings({ pageColors: false }).pageColors, false);
 });

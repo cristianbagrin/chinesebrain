@@ -12,10 +12,11 @@ import { PHRASES, WORDS } from './demo-words.ts';
 import { fromExtension, numbered, onPron, readingOf, setSitePron, sitePron, zhuyinHead } from './pron.ts';
 import { testHost } from './dash2/gate.ts';
 import { onboardLook } from './onboard/gate.ts';
+import { fillKeys, markComputer } from './keys.ts';
+import { hasKept, keepOn, keepStamps, keptStamps } from './demo-keep.ts';
 
 const root = document.documentElement;
 const ext = () => !!root.dataset.cbExt;
-const mac = /Mac|iPhone|iPad/.test(navigator.platform);
 const $$ = <T extends Element = HTMLElement>(sel: string, el: ParentNode = document) => [...el.querySelectorAll<T>(sel)];
 function h(tag: string, cls?: string | null, ...kids: (Node | string | null | false | undefined)[]): HTMLElement {
   const el = document.createElement(tag);
@@ -24,8 +25,9 @@ function h(tag: string, cls?: string | null, ...kids: (Node | string | null | fa
   return el;
 }
 
-// Key names as this computer calls them: Alt is Option on a Mac.
-if (mac) for (const el of $$('kbd.alt')) el.textContent = '⌥ Option';
+// Key names as this computer calls them (site/src/keys.ts): pages without early.js get theirs here.
+markComputer();
+fillKeys();
 
 // The video loads from YouTube only when pressed (privacy-enhanced mode, no cookies before that).
 for (const b of $$<HTMLButtonElement>('button.video[data-video]')) {
@@ -89,6 +91,19 @@ const STAMPS: [Status, string, string][] = [
   ['known', '熟', '3'],
 ];
 const stamps = new Map<string, Status>();
+// Stamps from an earlier visit stay colored (site/src/demo-keep.ts). The extension, once it says it's here (it
+// answers after this script runs), colors your real words instead, so the kept ones step aside.
+for (const [w, s] of keptStamps()) stamps.set(w, s);
+if (hasKept()) void keepOn();
+if (stamps.size) {
+  new MutationObserver((_, obs) => {
+    if (!ext()) return;
+    obs.disconnect();
+    stamps.clear();
+    for (const el of $$('[data-demo] .w')) el.classList.remove('st-fresh', 'st-learning', 'st-known');
+    mine();
+  }).observe(root, { attributes: true, attributeFilter: ['data-cb-ext'] });
+}
 let LONGEST = Math.max(...Object.keys(WORDS).map((w) => w.length));
 
 /** Wrap the demo's known words in spans, longest first, like the extension finds them. */
@@ -257,6 +272,7 @@ function stamp(s: Status | null) {
   render();
   card.querySelector(`.seal.${next}`)?.classList.add('press');
   mine();
+  keepStamps(stamps);
   if (next) did('stamp', word);
 }
 
@@ -439,6 +455,7 @@ if (later.length) {
           for (const d of $$('[data-demo]', sec)) if (!d.closest('.ytsim')) segment(d);
           for (const sim of $$('.ytsim', sec)) player(sim);
         }
+        if (stamps.size) mine(); // kept stamps' readings and meanings, now known
       })
       .catch(() => (asked = false));
   };
@@ -469,6 +486,8 @@ function mine() {
     box.classList.toggle('some', stamps.size > 0);
   }
 }
+
+if (stamps.size) mine();
 
 // ---------- The store for this browser ----------
 // Firefox (and Zen, LibreWolf…) or Chrome (and Edge, Brave, Arc, Opera, Vivaldi): its store first.
@@ -557,7 +576,6 @@ async function drawCorner() {
   const face = h('span', 'initial', email[0].toUpperCase());
   face.setAttribute('aria-hidden', 'true');
   const summary = h('summary', null, face);
-  summary.title = email;
   summary.setAttribute('aria-label', `Signed in as ${email}`);
   const words = link('Dashboard', accountHost ? 'https://chinese.cristianbagrin.com/brain/dashboard' : '/brain/dashboard');
   menu = h('details', 'me', summary, h('div', 'menu', h('p', 'who', email), words, link('Account', '/account'), out));

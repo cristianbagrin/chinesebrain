@@ -20,21 +20,28 @@
   .band .seal { width: 24px; height: 24px; border: 0; background: var(--paper); font-size: 14px; }
   .band b { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .wrap { padding: 6px 12px 10px; border-radius: 9px; background: var(--paper); }
-  .group { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--rule); }
+  .group { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--rule); }
   .group:first-child { margin-top: 0; border-top: 0; }
   .group h3 { margin: 0 0 2px; font-size: 12.5px; font-weight: 650; color: var(--ink2); }
-  /* Compact rows: everything fits in the popup without scrolling (Firefox caps it near 600px). */
-  .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 30px; padding: 2px 0; border: 0; }
+  /* Compact rows: the menu never scrolls, even with the page stats and a long website name (Chrome and Firefox cap it at 600px). */
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 28px; padding: 1px 0; border: 0; }
   .row > span { flex: 1; }
   .row .sub { display: block; font-size: 12px; color: var(--ink2); }
   .row[hidden], .stack[hidden] { display: none; }
   /* A website's own choice: its name on one line (domains get long), the choice full width below. */
-  .stack { display: grid; gap: 4px; padding: 4px 0 6px; }
-  .hostname { overflow-wrap: anywhere; }
+  .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 2px 0 4px; }
+  /* A website's name on one line: the start gives way (…), the website's own name (example.com) stays. */
+  .site { display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; }
+  .site > span:first-child { flex: none; }
+  .hostname { display: flex; min-width: 0; overflow: hidden; }
+  .hostname .hh { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .hostname .ht { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .site .key { flex: none; margin-left: 2px; font-size: 12px; color: var(--ink2); }
+  .site .help { flex: none; }
   .seg.wide { display: flex; }
   .seg.wide button { flex: 1; }
   /* Centered on the name beside it (between its x-height and cap height), not on its baseline. */
-  .stack .help { width: 18px; height: 18px; font-size: 11.5px; margin-left: 4px; vertical-align: middle; top: -1px; }
+  .stack .help { width: 18px; height: 18px; font-size: 11.5px; margin-left: 2px; }
   .help-pop { max-width: 260px; font-size: 13px; padding: 10px 12px; }
 
   /* Switches */
@@ -53,7 +60,7 @@
   .seg button:hover { border-color: transparent; color: var(--ink); }
 
   .stats { font-size: 12px; color: var(--ink2); margin: -2px 0 2px; }
-  .links { display: flex; gap: 8px; margin-top: 10px; }
+  .links { display: flex; gap: 8px; margin-top: 8px; }
   .links a { flex: 1; text-align: center; text-decoration: none; padding: 6px 0; border-radius: 8px; background: var(--ground); color: var(--ink); font-size: 13px; }
   .links a:hover, .links button:hover:enabled { background: var(--rule); }
   .links button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 0; border: 0; border-radius: 8px; background: var(--ground); color: var(--ink); font-size: 13px; }
@@ -63,7 +70,7 @@
   .links a:active, .links button:active:enabled { transform: scale(0.97); }
   .links button b { font-size: 11px; font-weight: 700; line-height: 16px; min-width: 16px; padding: 0 5px; border-radius: 8px; background: var(--red); color: #fff; }
   .links button b:empty { display: none; }
-  .foot { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; }
+  .foot { display: flex; justify-content: space-between; margin-top: 7px; font-size: 12px; }
   .foot a { color: var(--ink2); text-decoration: none; }
   .foot a:hover { color: var(--red-deep); text-decoration: underline; }
 </style>
@@ -75,20 +82,20 @@
   <div class="group">
     <h3>Lookup</h3>
     <div class="row"><span>Show card</span>
-      <div class="seg" data-setting="hoverMode"><button data-v="hover" title="Opens when you rest the pointer on a word">auto-hover</button><button data-v="alt" id="altMode">Alt</button><button data-v="off">off</button></div>
+      <div class="seg" data-setting="hoverMode"><button data-v="hover">auto-hover</button><button data-v="alt" data-key="alt">Alt</button><button data-v="off">off</button></div>
     </div>
-    <div class="stack" id="siteLine" hidden><span>On <b class="hostname"></b><button type="button" class="help" popovertarget="helpSite" aria-label="About this website's own setting">?</button></span>
+    <div class="stack" id="siteLine" hidden><span class="site"><span>On</span><b class="hostname"></b><button type="button" class="help" popovertarget="helpSite" aria-label="About this website's own setting">?</button></span>
       <div class="help-pop" id="helpSite" popover><p>How the card opens on this website only. The choice above stays for every other website.</p><p>Settings lists these websites.</p></div>
-      <div class="seg wide" id="siteMode"><button data-v="hover">auto-hover</button><button data-v="alt" class="altName">Alt</button><button data-v="off">off</button></div>
+      <div class="seg wide" id="siteMode"><button data-v="hover">auto-hover</button><button data-v="alt" data-key="alt">Alt</button><button data-v="off">off</button></div>
     </div>
     <div class="row"><span>Pronunciation</span>
-      <div class="seg" data-setting="pron"><button data-v="zhuyin" title="ㄓㄨˋ ㄧㄣ">zhuyin</button><button data-v="pinyin">pinyin</button></div>
+      <div class="seg" data-setting="pron"><button data-v="zhuyin">zhuyin</button><button data-v="pinyin">pinyin</button></div>
     </div>
     <div class="row"><span>Card size</span>
       <div class="seg" data-setting="cardSize"><button data-v="normal">normal</button><button data-v="large">large</button></div>
     </div>
     <div class="row"><span>Colors on every website</span><label class="sw"><input type="checkbox" data-setting="pageColors"><i></i></label></div>
-    <div class="row" id="colorLine" hidden><span>Colors on <b class="hostname"></b><span class="sub" id="colorKey"></span></span><label class="sw"><input type="checkbox" id="colorsOn"><i></i></label></div>
+    <div class="row" id="colorLine" hidden><span class="site"><span>Colors on</span><b class="hostname"></b><span class="key" id="colorKey"></span></span><label class="sw"><input type="checkbox" id="colorsOn"><i></i></label></div>
     <div class="stats" id="pageStats"></div>
     <div class="row"><span>Stamp sounds</span><label class="sw"><input type="checkbox" data-setting="sounds"><i></i></label></div>
   </div>
