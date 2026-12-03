@@ -29,3 +29,22 @@ by fresh subagents ("would he keep this instead of making his own", 1–10, plus
 - **Workers AI's free 10,000 neurons a day go fast**: klein 9B is ~1,364 a picture, so 8 pictures use the day, and
   everything else on the account (the nightly test's scene photos) fails until 00:00 UTC. Don't experiment with it on
   the production account in the evening.
+
+## Card pictures, round 2: his Gemini skill (lead, 2026-12-03)
+
+His updated Gemini skill (Dec 3): three looks (brush ink + mineral watercolor, his go-to; chunky oil pastel; soft
+gouache + colored pencil), slate-indigo/ochre/sage/terracotta palette, two angles per word (comic, then warm or
+metaphorical), absurd touches welcome (ghost-soul, deadpan vs melodrama, extreme scale), synonym ruled out.
+
+- **v3 copied its own examples.** Listing "dot eyes, slumped shoulders, a sweat drop" and "a rain cloud overhead" put
+  them in almost every scene (rain cloud in 4 of 16, a floral-blouse grandma in 6 of 8 second pictures). Examples in a
+  prompt become the default: name the stock tricks as a last resort and the stock characters as off-limits, and keep
+  example lines from the gold words out of the prompt (all four 果然 pictures said 我就知道).
+- **Blind head-to-head (fresh judge, gold + two hidden sets per word, same 8 words, MAI 2.7):** v3.2 6.6 vs v2 5.9;
+  v3.2 won 5 (失望 浪費 只好 心意 密碼), v2 won 2 (果然 遲到), 1 tie. v3.2 more often finds the one small idea his
+  pictures have (a code dissolving out of a thought bubble, footprints to a far house, a smirking clock); v2 stays
+  closer to his look but loses the exact word (crying turns 失望/心意 into sadness, 密碼 shows no code).
+- **Where v3.2 lost:** the oil-pastel look drifts from his (heavy, European storybook), and a new stock character
+  appeared (a delivery rider in a rain jacket, 5 of 16). Shipped as v3.3: pastel only for a cozy food or family scene,
+  the rider added to the off-limits list, example lines from words outside the set.
+- **Pollinations allows one picture at a time per key**: two batches in parallel got 429 on 14 of 16.

@@ -221,37 +221,49 @@ const PICTURE_RULES = `How his flashcard pictures work (his rules):
 
 /** v: the scene prompt's version (SCENES_V) when the plus.pics switch wrote it; none for the old prompt. */
 type Plan = { word: string; query: string; prompts: string[]; drawn?: string[]; tried?: number; v?: number };
-const SCENES_V = 2;
+const SCENES_V = 3;
 
-// The way his Gemini pictures actually look (studied 2026-12-03 on 16 he made): one everyday moment acted out by one or
-// two people, the meaning in their faces and bodies; loose brush-pen ink and light watercolor in muted clothes colors;
-// pure white around small full-body figures. Claude writes only the scene; the look is fixed here, the same every time,
-// so every card's picture belongs to one set. Picked by two blind judges over three prompt versions and five drawers
-// (docs/lessons.md, Dec 3): this prompt on MAI 2.7.
-export const STYLE = 'Style: a hand-drawn illustration in loose, confident black brush-pen ink outlines with soft, light watercolor washes inside them, like a modern Taiwanese picture book or webcomic sketch: flat and matte, no 3D, no glossy shading, no crayon texture. Muted, natural colors: navy, sage green, mustard ochre, denim blue, khaki and warm skin tones; the one thing that carries the meaning in a slightly stronger tone of the same palette. Taiwanese people with simple, friendly faces and clear, readable expressions, drawn full-body, the main figure about half as tall as the picture. Pure white (#FFFFFF) background, no scenery, no frame, no border, no panels: the figures stand in the middle with wide empty white space all around (at least 60% of the picture empty), a faint shadow under their feet at most.';
+// The way his Gemini pictures look (studied 2026-12-03 on 16 he made, and his Gemini skill of the same day): one
+// everyday Taiwan moment acted out by one or two people; often one small visual idea that makes the word click (a rain
+// cloud over one head, a ghost drifting out of a mouth, the wall clock); restrained matte color on pure white. Claude
+// writes only the scene and picks one of three looks; the looks are fixed here, so every card's pictures belong to one
+// set. v2 (one look) was picked by two blind judges over three prompt versions and five drawers (docs/lessons.md); v3
+// adds his three-look roster and lets the one small idea back in.
+const FRAME = 'Pure solid white (#FFFFFF) background, an isolated spot illustration: no scenery, no frame, no border, no panels, one unified scene, the figures in the middle with wide empty white space all around (at least 60% of the picture empty), a faint shadow under their feet at most. Complete, grounded figures with simple hands (at most two items per person). Zero digital gloss, no 3D, no airbrushed gradients, no vector outlines, never a black-and-white picture with one bright accent color.';
+export const STYLES = {
+  // his go-to
+  ink: `Style: modern Taiwanese brush-ink and mineral watercolor (現代寫意水墨): crisp, lively black calligraphy-brush outlines with tapered strokes and a little dry-brush feathering, filled with transparent watercolor washes that fade softly into the white paper. Restrained matte palette: slate indigo, warm ochre, pale sage, dusty terracotta, oatmeal cream, charcoal brown. Modern casual Taiwanese clothes, simple friendly faces with clear expressions. ${FRAME}`,
+  pastel: `Style: a Taiwanese picture book in chunky oil pastel and matte gouache (台灣繪本油粉彩厚塗): rich buttery pastel texture with soft crumbly edges and thick matte brushwork, no neat outlines. Warm muted earthy palette: dusty olive, deep slate indigo, warm terracotta, cream. Tactile, handmade, warm. ${FRAME}`,
+  gouache: `Style: airy book-essay soft gouache (溫柔水粉插畫): gentle powdery matte gouache shapes with soft feathered edges and light warm colored-pencil outlines, no black lines. Calm warm palette: oatmeal cream, dusty terracotta, muted matcha green, soft navy. Tender and quiet. ${FRAME}`,
+} as const;
+type Look = keyof typeof STYLES;
+/** v2's one look, kept for the plans written with it. */
+export const STYLE = STYLES.ink;
 
 function scenePrompt(word: string, meaning: string, sentence: string) {
   return `Chris is making a flashcard for the Taiwanese Chinese word ${word}${meaning ? ` (${meaning})` : ''}${sentence ? `, in the sentence ${sentence}` : ''}. He wants two pictures for it, made the way his favorite flashcard pictures work, and English search words for photos.
 
 How his favorite pictures work:
-- Each is one moment from everyday life in Taiwan where this exact word is what you'd say. The first is usually the sentence's own situation, acted out; the second a different everyday moment where the word fits just as naturally (not the first one redrawn).
-- Real people doing a real thing. No symbols or metaphors: no scales, glowing arrows, locks, hearts, ribbons, floating icons, thought diagrams.
-- The meaning is carried by faces and bodies, acted big like a gag comic: the one the word is about overreacts (tears streaming, jaw dropped, down on one knee, slumped to the floor, sweat flying), the other stays deadpan or calm for contrast. One clear feeling per person, readable from across a room. Funny beats polite: exaggerate the acting, never the setting.
-- Show the cause and the reaction together (the person and what they react to), and make the scene rule out the nearest confusion (失望 is let down by a result, not angry or grieving; 拒絕 turns down an offer, not ignores someone).
-- One or two people (a third only if the word needs a crowd), at most three props, and nothing else: no room, no background, at most the one piece of furniture the action needs.
-- Words only when a short spoken line makes the meaning click (果然: the friend says a deadpan 我就知道。; 心意: 謝謝喔！). Then one reaction of at most 6 Traditional Chinese characters, everyday words only: never the target word, never the card's own sentence. Otherwise none (most pictures need none).
+- Each is one moment from everyday life in Taiwan where this exact word is what you'd say, and the moment rules out the nearest synonym or confusion (失望 is let down by a result, not angry or grieving; 合作 is two partners each adding their own strength to one task, not one helping the other; 值得 shows both the cost and the reward).
+- Two different angles: the first is usually the sentence's own situation, often the funny take; the second a different everyday moment, warm or gently metaphorical, where the word is just as obviously the thing to say (never the first one redrawn, never a nearby idea: 浪費 is something thrown away or squandered, not food shared). Different people in each, and not the stock ones (a grandma in a floral blouse, an office worker with a lanyard, a student holding a test, a delivery rider in a rain jacket): people of the word's own world, their age, job and look varied.
+- Real people doing a real thing, with at most one small visual idea when it makes this word click faster, invented for this word and drawn into the scene (for example a ghost-soul drifting out of a deflated mouth for 失望, the wall clock for 遲到, a thought bubble with the padlock's code for 密碼, extreme scale). A stock trick (a rain cloud overhead, a sweat drop) only when nothing sharper fits. Never diagrams, arrows, scales, ribbons or labels.
+- The acting fits the word's strength: a mild word quiet and deadpan, a strong one over the top, and deadpan beside melodrama is funny. Show the cause and the reaction together.
+- One or two people (a third only if the word needs a crowd), at most three props, and nothing else: no room or street, at most the one piece of furniture or stall the action needs.
+- Words only when a short spoken line makes the meaning click (心意: 謝謝喔！; 誇張: 我要死了！; 提供: 需要都可以用！), written fresh for this scene, never one of these. Then at most 8 Traditional Chinese characters of natural Taiwanese speech, everyday words only: never the target word or any of its characters, never the card's own sentence. Otherwise none (most pictures need none).
 
-scene: 40 to 80 words of plain English an image model can draw: who (age, look, clothes), what they do, their faces, the props, where they stand. Nothing about drawing style or colors (that is fixed).
+scene: 40 to 80 words of plain English an image model can draw: who (age, look, clothes), what they do, their faces, the props, the one visual idea if any, where they stand. Nothing about drawing style or colors.
+look: the drawing style that fits this picture's mood: "ink" (brush ink and watercolor: his go-to, almost any word, witty moments and actions), "pastel" (chunky oil pastel picture book: only for a cozy food or family scene at home) or "gouache" (soft gouache and colored pencil: tender, quiet, reflective moments). Use "ink" unless another fits clearly better; both pictures in "ink" is often right.
 say: the spoken line, or "".
 query: English search words for Wikimedia Commons photos that show the word at a glance, with a word that rules out the wrong sense ("apple fruit", not "apple"); add Taiwan when Taiwan's version looks different.
 
-Reply with only this JSON: {"query": string, "scenes": [{"scene": string, "say": string}, {"scene": string, "say": string}]}`;
+Reply with only this JSON: {"query": string, "scenes": [{"scene": string, "look": string, "say": string}, {"scene": string, "look": string, "say": string}]}`;
 }
-/** A scene and its line, put together with the fixed look into what the image model reads. */
+/** A scene and its line, put together with its fixed look into what the image model reads. */
 const NO_TEXT = 'No text, letters or numbers anywhere.';
-export function drawPrompt(scene: string, say: string) {
+export function drawPrompt(scene: string, say: string, look: string = 'ink') {
   const line = say.trim().replace(/["「」]/g, '').slice(0, 12);
-  return `${scene.trim()} ${line ? `One of them says "${line}", written once as a small handwritten line of Traditional Chinese beside them (no speech bubble outline); no other text anywhere.` : NO_TEXT}\n\n${STYLE}`;
+  const style = STYLES[(look in STYLES ? look : 'ink') as Look];
+  return `${scene.trim()} ${line ? `One of them says "${line}", written once as a small handwritten line of Traditional Chinese beside them (no speech bubble outline); no other text anywhere.` : NO_TEXT}\n\n${style}`;
 }
 /** Only some drawers write Chinese (MAI's and Gemini's do; FLUX.2 klein makes characters up): the others get no line. */
 const WRITES_CHINESE = /mai-image|gemini|nano-banana/;
@@ -264,7 +276,7 @@ async function planScenes(env: Env, model: string, word: string, meaning: string
   const prompts = (Array.isArray(j.scenes) ? j.scenes : [])
     .filter((s: { scene?: unknown }) => typeof s?.scene === 'string' && s.scene.trim())
     .slice(0, 2)
-    .map((s: { scene: string; say?: unknown }) => drawPrompt(s.scene, typeof s.say === 'string' ? s.say : ''));
+    .map((s: { scene: string; say?: unknown; look?: unknown }) => drawPrompt(s.scene, typeof s.say === 'string' ? s.say : '', String(s.look ?? 'ink')));
   return { query: String(j.query || ''), prompts };
 }
 
@@ -302,6 +314,8 @@ export async function draw(env: Env, model: string, prompt: string): Promise<{ b
 
 /** POST push/pictures-try (staging, for the picture experiments): one word's plan by the old prompt or the scene
  *  prompt, drawn by each drawer named, kept in this copy's R2. Returns the prompts and where each picture went. */
+
+
 export async function tryPictures(env: Env, b: { word?: unknown; meaning?: unknown; sentence?: unknown; model?: unknown; how?: unknown; drawers?: unknown; prompts?: unknown; pick?: unknown }) {
   const word = String(b.word ?? '').trim(), meaning = String(b.meaning ?? ''), sentence = String(b.sentence ?? '');
   if (!word) throw new Bad('No word.');

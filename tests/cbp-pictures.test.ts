@@ -53,7 +53,7 @@ test('with plus.pics on, a word gets two scenes in the fixed look, both drawn by
   assert.equal(r.query, 'atm taiwan');
   assert.deepEqual(f.drawn.map((d) => d.model), [DRAWERS[0], DRAWERS[0]]);
   assert.ok(f.drawn.every((d) => d.prompt.endsWith(STYLE)));
-  assert.equal(f.plan().v, 2);
+  assert.equal(f.plan().v, 3);
 });
 
 test('an old plan is written again with the switch on, its drawings kept; off, nothing changes', async () => {
@@ -65,4 +65,11 @@ test('an old plan is written again with the switch on, its drawings kept; off, n
   const off = fakeEnv(old);
   await drawings(off.env as never, { word: '密碼' });
   assert.deepEqual(off.plan().prompts, old.prompts);
+});
+
+test('a scene drawn in the look Claude picked; an unknown look falls back to brush ink', async () => {
+  const { STYLES } = await import('../site/src/cbp/cards.ts');
+  assert.ok(drawPrompt('A grandma serves soup.', '', 'pastel').endsWith(STYLES.pastel));
+  assert.ok(drawPrompt('A boy writes a letter.', '', 'gouache').endsWith(STYLES.gouache));
+  assert.ok(drawPrompt('A man waits.', '', 'anime').endsWith(STYLES.ink));
 });
