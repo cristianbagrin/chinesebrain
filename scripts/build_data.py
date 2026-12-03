@@ -257,6 +257,17 @@ def is_tw_sense(d):
     return bool(TW_TAG.search(d))
 
 
+TW_WORDS = os.path.join(ROOT, "site", "src", "cbp", "taiwan-words.ts")
+
+
+def write_taiwan_words(words):
+    """The definitions no longer say "(Tw)", so Plus's lane rule (engine.ts brainEntry) reads this list instead."""
+    with open(TW_WORDS, "w", encoding="utf-8") as f:
+        f.write("// Written by scripts/build_data.py: words with a sense CC-CEDICT labels as Taiwan's (the shipped\n")
+        f.write("// dictionary drops those labels). Plus puts these in its Taiwan lane. Don't edit by hand.\n")
+        f.write("export const TAIWAN_WORDS = new Set(" + json.dumps(" ".join(sorted(words)), ensure_ascii=False) + ".split(' '));\n")
+
+
 # ---------------------------------------------------------------------------- overrides
 
 def load_overrides():
@@ -426,6 +437,7 @@ def main():
 
     # Definitions: no pronunciation notes, no Taiwan labels; Taiwan senses first where reviewed.
     front = {w for w, _, _ in ov["front"]}
+    tw_words = set()  # words with a sense CC-CEDICT marks as Taiwan's: Plus files them in its Taiwan lane
     for e in entries:
         # "(in data tables) row; (Tw) column": the Taiwan item is a sense of its own.
         e[4] = [x for d in e[4] for x in re.split(r";\s*(?=\((?:HK, )?Tw[,)])", d)]
@@ -442,6 +454,7 @@ def main():
             stats["pr_note_entries"] += 1
         if any(is_tw_sense(d) for d in before):
             stats["tw_label_entries"] += 1
+            tw_words.add(e[0])
 
     # Hand-checked fixes.
     def pick(word, rd):
@@ -554,6 +567,7 @@ def main():
         buf.write("\t".join(str(x) for x in [e[0], e[1], e[2], e[3], defs, e[5], e[6]]) + "\n")
     with gzip.open(OUT, "wb", compresslevel=9) as f:
         f.write(buf.getvalue().encode("utf-8"))
+    write_taiwan_words(tw_words)
     tw_n = sum(1 for e in out if e[3])
     print(f"{len(out)} entries, {tw_n} with a Taiwan reading; " + ", ".join(f"{k} {v}" for k, v in sorted(stats.items()))
           + f"; {os.path.getsize(OUT)/1e6:.2f} MB -> {OUT}", file=sys.stderr)

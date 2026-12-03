@@ -3,6 +3,7 @@
 // files, the Chinese Brain exports, data/*.tsv), kept in the CBP database's `files` table, so both give the
 // same answer from the same data (tests/cbp-engine.test.ts and scripts/cbp-parity.ts check that).
 // Pure: no I/O. A Files object goes in; what changed comes back in it.
+import { TAIWAN_WORDS } from './taiwan-words.ts';
 
 export type Files = Map<string, string>;
 
@@ -1170,10 +1171,10 @@ function shortGloss(meaning: string) {
 function brainEntry(r: BrainRow, q: Queue, status: Map<string, [string, string]>): [string | null, string | null] {
   const w = key(r.word), meaning = r.meaning.trim();
   if (r.now === 'F') {
-    if (/^\p{Lu}/u.test(meaning) && !meaning.slice(0, 6).includes('(Tw)')) return [null, 'proper noun'];
+    if (/^\p{Lu}/u.test(meaning) && !meaning.slice(0, 6).includes('(Tw)') && !TAIWAN_WORDS.has(w)) return [null, 'proper noun'];
     if ([...w].length === 1 && [...status.keys(), ...[...q.entries()].map(([, e]) => key(e.word))].some((x) => x.includes(w) && x !== w)) return [null, 'covered by a longer word'];
   }
-  const lane = meaning.includes('(Tw)') ? 'Taiwan' : 'Life';
+  const lane = meaning.includes('(Tw)') || TAIWAN_WORDS.has(w) ? 'Taiwan' : 'Life';
   const sources = ['Brain', ...(r.saved.trim() ? ['saved'] : [])];
   return [q.add(lane, w, r.pinyin.trim(), shortGloss(meaning), sources), null];
 }
