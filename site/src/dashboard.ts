@@ -11,6 +11,7 @@ import { $, ago, download, h, today } from '../../src/pages/common.ts';
 import { helpPopovers } from '../../src/pages/help.ts';
 import { markedToNumbered, markedToZhuyin, PRON_LABEL, PRONS, zhuyinParts } from '../../src/shared/zhuyin.ts';
 import { fromExtension, numbered, onPron, readingOf, setSitePron, sitePron } from './pron.ts';
+import { loadNew, wantsNew } from './dash2/gate.ts';
 
 interface Data {
   words: WordRecord[];
@@ -493,8 +494,11 @@ function wire() {
 }
 
 async function start() {
+  // The new Dashboard, for accounts with its switch (site/src/dash2/gate.ts).
+  const ext = extensionHere();
+  if (await wantsNew(token())) return loadNew();
   try {
-    if (await extensionHere()) src = await extensionSource();
+    if (await ext) src = await extensionSource();
     else if (token()) src = await accountSource();
     else {
       $('loading').hidden = true;

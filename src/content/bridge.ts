@@ -6,7 +6,7 @@ import { state } from './state.ts';
  * account and nothing is uploaded for it. Only the requests below are passed on; settings and
  * API keys are not among them.
  */
-const PASSED = new Set(['allData', 'setStatus', 'getWord', 'importWords', 'importList', 'account', 'syncNow']);
+const PASSED = new Set(['allData', 'setStatus', 'getWord', 'importWords', 'importList', 'account', 'syncNow', 'resetWords', 'restoreList']);
 
 /** On our own site, tell the page what you just did, so How it works can tick it off. */
 export function signal(did: 'card' | 'stamp' | 'select') {

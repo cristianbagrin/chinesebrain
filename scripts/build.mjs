@@ -71,7 +71,7 @@ const chromeHook = { ...common, entryPoints: { ythook: 'src/platform/yt-hook.ts'
 cpSync('static/fonts', 'site/public/fonts', { recursive: true });
 // 注音 beside each character: the same drawing as the extension's card.
 cpSync('src/shared/zhuyin.css', 'site/public/zhuyin.css');
-const site = { ...common, entryPoints: { dashboard: 'site/src/dashboard.ts' }, outdir: 'site/public/brain', target: 'es2020', define: define(false) };
+const site = { ...common, entryPoints: { dashboard: 'site/src/dashboard.ts', dash2: 'site/src/dash2/main.ts' }, outdir: 'site/public/brain', target: 'es2020', define: define(false) };
 
 // edit.js is the page editor, loaded only at /edit (site/worker.js).
 const pages = { ...site, entryPoints: { site: 'site/src/site.ts', edit: 'site/src/edit.ts' }, outdir: 'site/public' };

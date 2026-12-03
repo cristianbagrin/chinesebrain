@@ -139,6 +139,19 @@ export class Store {
       .flatMap((k) => all[k] as LogEvent[]);
   }
 
+  /**
+   * Start over (the Dashboard's Reset): every word and saved sentence goes, in one storage write, so
+   * sync sends one deletion per item (a tombstone newer than anything else has) and the list doesn't
+   * come back from another browser. Logs (what you watched) stay.
+   */
+  async reset(): Promise<number> {
+    const keys = [...(await storedKeys('w:')), ...(await storedKeys('sav:'))];
+    const n = this.words.size;
+    this.words.clear();
+    if (keys.length) await browser.storage.local.remove(keys);
+    return n;
+  }
+
   /** Bulk import (known-words file, backups). Existing records keep their history. */
   async importWords(recs: WordRecord[], mode: 'merge' | 'replace' = 'merge') {
     const update: Record<string, WordRecord> = {};

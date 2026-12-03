@@ -577,6 +577,44 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
     return pronMarked(marked2, sitePron(), chars);
   }
 
+  // site/src/dash2/gate.ts
+  var testHost = () => /(^|\.)localhost$|^127\.0\.0\.1$|^\[::1\]$|(^|[.-])staging[.-]/.test(location.hostname);
+  function sessionGet(k) {
+    try {
+      return sessionStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  }
+  function sessionSet(k, v) {
+    try {
+      v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v);
+    } catch {
+    }
+  }
+  async function wantsNew(token2) {
+    if (testHost()) {
+      let q = new URLSearchParams(location.search);
+      q.get("dash") === "2" || q.has("fixture") ? sessionSet("cb-dash", "2") : q.get("dash") === "1" && sessionSet("cb-dash", "1");
+      let tab = sessionGet("cb-dash");
+      if (tab) return tab === "2";
+    }
+    if (!token2) return !1;
+    try {
+      let ctl = new AbortController(), stop = setTimeout(() => ctl.abort(), 2500), res = await fetch("/api/brain/flags", { headers: { Authorization: `Bearer ${token2}` }, signal: ctl.signal });
+      return clearTimeout(stop), res.ok ? !!(await res.json()).flags?.includes("brain.dash2") : !1;
+    } catch {
+      return !1;
+    }
+  }
+  function loadNew() {
+    document.querySelector('link[href="/brain/dashboard.css"]')?.remove();
+    let css = document.createElement("link");
+    css.rel = "stylesheet", css.href = "/brain/dash2.css", document.head.append(css);
+    let js = document.createElement("script");
+    js.src = "/brain/dash2.js", document.body.append(js);
+  }
+
   // site/src/dashboard.ts
   var nextId = 1, waiting = /* @__PURE__ */ new Map();
   window.addEventListener("message", (e) => {
@@ -822,8 +860,10 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
     });
   }
   async function start() {
+    let ext = extensionHere();
+    if (await wantsNew(token())) return loadNew();
     try {
-      if (await extensionHere()) src = await extensionSource();
+      if (await ext) src = await extensionSource();
       else if (token()) src = await accountSource();
       else
         return $("loading").hidden = !0, void ($("welcome").hidden = !1);
