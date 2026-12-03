@@ -18,6 +18,10 @@ fresh subagent) pick, never the agent that wrote them. Lessons only go in `docs/
 | C · Reviews on the phone | agent | site/src/cbp/review/** (main.ts…), plus/anki.css | done Dec 2 |
 | D · Cards | lead | board/js/cards.js, plus/review.js, board/css/cards.css, cards.ts `voice` | done Dec 2 |
 | E · Two-way status sync incl. 新 | lead | site/src/cbp/brain.ts, nightly.ts writeBack/freshBack | done Dec 3: kept-L hold, 新 out to the extension (first run tonight, dry run: 280 words, 0 drops) |
+| H · Pictures toward his Gemini cards | agent | cards.ts picture code only (`DRAWERS`, the picture prompt, the drawer calls), a new `docs/lessons.md` entry | todo (Dec 3) |
+| I · "Order it" + play | agent | board/js/test.js, board/css/test.css, nightly.ts testPrompt + item checks, engine.ts plan items, board/js/fun.js only for game pieces it owns | todo (Dec 3) |
+| J · Trees: see a month's work | agent | board/js/progress.js forest part, board/js/fun.js forest part, board/css/fun.css | todo (Dec 3) |
+| K · Phone tabs → menu | lead | board/css/base.css, board/js/core.js tab bar | todo (Dec 3) |
 | G · Card prompt quality (resumed) | agent | card prompts only (cards.ts sample prompt, combine.ts, the card kit) — not the essay prompt (lane A) | done, merged Dec 2 |
 
 ## What each lane must do (Chris's words, Dec 2, condensed)
@@ -66,6 +70,12 @@ tells "never had" from "deleted" (brainGet returns null for both). Built after l
 - 2026-12-02 · C done: thumb-side Pinyin/speaker, text never scales (pictures share --pic-h, ≥120px, then scroll), phrase back fixed (an @import URL's ; broke the CSS split), done screen = the 完 seal (variants a–d; d picked, lead agreed on screenshots). DESIGN.md Reviews rule updated.
 - 2026-12-02 · D done: Any word writes its card in its own tab and keeps him where he is; pinyin on a phone wraps (the sentence grid column sized itself to the unbroken ruby line); Azure pauses set by SSML (`PAUSES` in cards.ts): a 2-line exchange 9.6 s → 6.6 s, the 。 pause 1.2 s → 0.3 s. Lane B asked to apply PAUSES to test audio.
 - 2026-12-02 · Plan written. Leak teaching merged (switch plus.drill). Weekly (Nov 30) and monthly (Dec 1) ran clean.
+
+## Chris, Dec 3 (condensed)
+- Retest cap: my call. Phone tabs: collapse to a menu. "Order it": yes, and more ways to make it a game.
+- Pictures: his own Gemini cards (his flashcard skill) are levels ahead; get ours closer.
+- CB always mirrors CBP for K, L and 新, both ways (he adds every new word in CB first). Run the 新 sync now, once.
+- Trees: hard to see how a month went; a tree grows only on days he did something. Experiment (petals, other models, or clearer trees).
 
 ## Waiting on you
 - The retest cap: 37 retests overdue. Lift the cap after Dec 11 (the monthly suggested it)? Your call.

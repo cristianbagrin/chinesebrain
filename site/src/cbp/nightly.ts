@@ -116,7 +116,7 @@ export async function writeBack(env: Env, brain: Brain, files: E.Files, day: str
   if (full) {
     // the other way round: the extension changed it later than Plus did; the nightly merge brings those in, listed here to check
     const later = want.filter(([w]) => !plan.some((x) => x.w === w)).map(([w, [s, d]]) => [w, s, pickRecord(w, recs), d] as const).filter(([, s, r]) => r && code(r.s) !== s);
-    said.push(`full: ${want.length} K/L checked, ${out.length} to write, ${later.length} newer in the extension (${later.slice(0, 30).map(([w, s, r, d]) => `${w} ${s}@${d}→${code(r!.s)}@${new Date(statusAt(r!)).toISOString().slice(0, 10)} hist ${(r!.hist ?? []).slice(-3).map((h) => `${code(h.s)}${new Date(h.t).toISOString().slice(5, 10)}`).join('/')}`).join(', ')})`);
+    said.push(`full: ${want.length} K/L checked, ${out.length} to write, ${later.length} newer in the extension (${later.slice(0, 30).map(([w, s, r, d]) => `${w} ${s}@${d}→${code(r!.s)}@${new Date(statusAt(r!)).toISOString().slice(0, 10)} hist ${(r!.hist ?? []).slice(-3).map((h) => `${code(h.s as never)}${new Date(h.t).toISOString().slice(5, 10)}`).join('/')}`).join(', ')})`);
   }
   if (dry) return void said.push(...out.slice(0, 300).map((x) => `${x.w} → ${x.s}${recs[x.w] ? ` (was ${recs[x.w]!.s}, set ${new Date(recs[x.w]!.updated).toISOString().slice(0, 10)})` : ' (new)'}`));
   for (let i = 0; i < out.length; i += 400) {
