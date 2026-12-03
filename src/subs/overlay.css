@@ -3,7 +3,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 72px;
+  bottom: var(--up, 72px);
   z-index: 45;
   display: flex;
   flex-direction: column;
@@ -23,7 +23,9 @@
   --sans: -apple-system, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', system-ui, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, monospace;
 }
-:host(.low) { bottom: 3%; }
+:host(.low) { bottom: var(--down, 3%); }
+/* Netflix: its control bar is taller, and its own layers sit above a small z-index. */
+:host(.nf) { z-index: 10000; --up: 17%; --down: 8%; }
 /* Dark band (setting): status shown as text color. */
 :host(.dark) {
   --band: rgba(24, 20, 18, 0.8);

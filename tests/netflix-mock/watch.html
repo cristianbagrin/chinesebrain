@@ -1,0 +1,30 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Netflix</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; font-family: sans-serif; }
+  .watch-video { position: fixed; inset: 0; }
+  .watch-video--player-view { position: absolute; inset: 0; overflow: hidden; }
+  [data-uia="video-canvas"] video { width: 100%; height: 100%; }
+  /* Netflix lays a full-size layer over the video that takes clicks (play/pause). */
+  .click-layer { position: absolute; inset: 0; z-index: 1; }
+  .player-timedtext { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  .player-timedtext-text-container { position: absolute; left: 0; right: 0; bottom: 10%; text-align: center; }
+  .player-timedtext-text-container span { color: #ff0; font-size: 28px; text-shadow: 0 0 4px #000; }
+  [data-uia="controls-standard"] { position: absolute; left: 0; right: 0; bottom: 0; height: 15%; z-index: 3; background: linear-gradient(transparent, rgba(0,0,0,.8)); color: #fff; }
+  [data-uia="video-title"] { position: absolute; left: 30%; bottom: 30%; }
+  [data-uia="video-title"] h4, [data-uia="video-title"] span { margin: 0 6px; display: inline; }
+  .hidden-controls [data-uia="controls-standard"] { display: none; }
+</style></head>
+<body>
+<div class="watch-video" data-uia="watch-video">
+  <div class="watch-video--player-view">
+    <div data-uia="player">
+      <div data-uia="video-canvas"><video src="/v.webm" muted loop playsinline></video></div>
+      <div class="click-layer"></div>
+      <div class="player-timedtext"><div class="player-timedtext-text-container"><span>NATIVE SUBTITLE (should be hidden)</span></div></div>
+      <div data-uia="controls-standard"><div data-uia="video-title"><h4>颱風夜市</h4><span>S1:E2</span><span>回家</span></div></div>
+    </div>
+  </div>
+</div>
+<script src="/mock.js"></script>
+</body></html>

@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "Chinese Brain",
   "version": "0.0.0",
-  "description": "Learn Taiwanese Chinese while you read and watch: hover lookup with Taiwan pinyin, YouTube dual subtitles, one word list.",
+  "description": "Learn Taiwanese Chinese while you read and watch: hover lookup with Taiwan pinyin, YouTube and Netflix dual subtitles, one word list.",
   "browser_specific_settings": {
     "gecko": {
       "id": "chinese-brain@cristianbagrin",
@@ -43,6 +43,16 @@
     "persistent": true
   },
   "content_scripts": [
+    {
+      "matches": [
+        "*://www.netflix.com/*"
+      ],
+      "js": [
+        "nfhook.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
     {
       "matches": [
         "<all_urls>"

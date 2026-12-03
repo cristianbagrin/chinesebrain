@@ -1,4 +1,5 @@
 import { YouTubeSubs } from '../youtube/index.ts';
+import { NetflixSubs } from '../netflix/index.ts';
 import { startBridge } from './bridge.ts';
 import { HoverLookup } from './hover.ts';
 import { cardTakes, onKeydown } from './keys.ts';
@@ -28,9 +29,10 @@ if (!w.__chineseBrain) {
     new HoverLookup(popup);
     new PageColors();
     // Runs in every frame (pages like Claude's artifacts show their text in one); the
-    // subtitles belong to the YouTube page itself, not to embeds or YouTube's own frames.
-    const onYouTube = window === window.top && /(^|\.)youtube\.com$/.test(location.hostname);
-    if (onYouTube) new YouTubeSubs(popup);
+    // subtitles belong to the YouTube or Netflix page itself, not to embeds or their own frames.
+    const top = window === window.top;
+    if (top && /(^|\.)youtube\.com$/.test(location.hostname)) new YouTubeSubs(popup);
+    else if (top && /(^|\.)netflix\.com$/.test(location.hostname)) new NetflixSubs(popup);
     else {
       onKeydown((e) => {
         if (popup.editKey(e)) return;

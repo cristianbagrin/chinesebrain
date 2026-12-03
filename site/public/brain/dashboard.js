@@ -115,7 +115,10 @@
   function shortSource(url, t) {
     try {
       let u = new URL(url);
-      return u.hostname.endsWith("youtube.com") && u.searchParams.get("v") ? `youtu.be/${u.searchParams.get("v")}${t != null ? `?t=${Math.floor(t)}` : ""}` : u.hostname.replace(/^www\./, "");
+      if (u.hostname.endsWith("youtube.com") && u.searchParams.get("v"))
+        return `youtu.be/${u.searchParams.get("v")}${t != null ? `?t=${Math.floor(t)}` : ""}`;
+      let nf = /^\/watch\/(\d+)/.exec(u.pathname);
+      return u.hostname.endsWith("netflix.com") && nf ? `netflix.com/watch/${nf[1]}${t != null ? `?t=${Math.floor(t)}` : ""}` : u.hostname.replace(/^www\./, "");
     } catch {
       return "";
     }

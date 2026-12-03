@@ -369,7 +369,10 @@
   function shortSource(url, t) {
     try {
       let u = new URL(url);
-      return u.hostname.endsWith("youtube.com") && u.searchParams.get("v") ? `youtu.be/${u.searchParams.get("v")}${t != null ? `?t=${Math.floor(t)}` : ""}` : u.hostname.replace(/^www\./, "");
+      if (u.hostname.endsWith("youtube.com") && u.searchParams.get("v"))
+        return `youtu.be/${u.searchParams.get("v")}${t != null ? `?t=${Math.floor(t)}` : ""}`;
+      let nf = /^\/watch\/(\d+)/.exec(u.pathname);
+      return u.hostname.endsWith("netflix.com") && nf ? `netflix.com/watch/${nf[1]}${t != null ? `?t=${Math.floor(t)}` : ""}` : u.hostname.replace(/^www\./, "");
     } catch {
       return "";
     }
@@ -1224,6 +1227,29 @@ Give each with a natural American English translation.`, schema = {
     return out;
   }
 
+  // src/netflix/tracks.ts
+  function isSubtitleHost(url) {
+    try {
+      let u = new URL(url);
+      return u.protocol === "https:" && /(^|\.)(nflxvideo\.net|nflxso\.net|nflxext\.com)$/.test(u.hostname);
+    } catch {
+      return !1;
+    }
+  }
+
+  // src/background/netflix.ts
+  async function fetchNetflixSubs(url) {
+    if (!isSubtitleHost(url)) return null;
+    try {
+      let res = await fetch(url, { credentials: "omit" });
+      if (!res.ok) return null;
+      let body = new TextDecoder("utf-8").decode(await res.arrayBuffer());
+      return body.length < 5e6 ? body : null;
+    } catch (e) {
+      return console.warn("[chinese-brain] Netflix subtitles download failed", e), null;
+    }
+  }
+
   // src/platform/compat.ts
   function createMenu(props) {
     browser.menus.create(props);
@@ -1377,6 +1403,8 @@ Give each with a natural American English translation.`, schema = {
         return Promise.resolve(siteHost(sender.tab?.url, ""));
       case "ytCached":
         return Promise.resolve(sender.tab?.id != null ? cachedCaptions(sender.tab.id) : []);
+      case "nfSubs":
+        return fetchNetflixSubs(String(any.url ?? ""));
       case "allData":
         return Promise.all([storeReady, dictReady]).then(async ([, d]) => {
           let saved = {};

@@ -13,6 +13,7 @@ import { checkAzure, ttsAudio } from './speech.ts';
 import { translateLines } from './translate.ts';
 import { ExampleBank } from './examples.ts';
 import { cachedCaptions, startCaptionCapture } from './youtube.ts';
+import { fetchNetflixSubs } from './netflix.ts';
 import { audioOut, createMenu, injectContent, insertCSS, keepAlive, onMenuClicked } from '../platform/compat.ts';
 import { cachedHookCaptions, startHookCapture } from '../platform/yt-capture.ts';
 
@@ -232,6 +233,9 @@ browser.runtime.onMessage.addListener((msg: Msg | { type: string; [k: string]: u
     case 'ytCached':
       if (__CHROME__) return sender.tab?.id != null ? cachedHookCaptions(sender.tab.id) : Promise.resolve([]);
       return Promise.resolve(sender.tab?.id != null ? cachedCaptions(sender.tab.id) : []);
+    case 'nfSubs':
+      // A Netflix subtitle file from the title's manifest (src/netflix): Netflix's CDN only.
+      return fetchNetflixSubs(String(any.url ?? ''));
     case 'allData':
       return Promise.all([storeReady, dictReady]).then(async ([, d]) => {
         const saved: Record<string, unknown> = {};

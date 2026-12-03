@@ -1018,7 +1018,7 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
     get visible() {
       return !!this.opts;
     }
-    /** Where the open card came from ('yt' subtitles or 'web'). */
+    /** Where the open card came from ('yt' or 'nf' subtitles, or 'web'). */
     get src() {
       return this.opts?.src;
     }

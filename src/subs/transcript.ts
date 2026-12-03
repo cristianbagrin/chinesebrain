@@ -1,10 +1,10 @@
 import { state } from '../content/state.ts';
 import { CJK } from '../shared/dict.ts';
 import { numberedToZhuyin, pron } from '../shared/zhuyin.ts';
-import { stripNote } from './captions.ts';
+import { stripNote } from './cues.ts';
 import { clock } from '../shared/time.ts';
 import type { Status } from '../shared/types.ts';
-import type { YouTubeSubs } from './index.ts';
+import type { VideoSubs } from './base.ts';
 import css from './transcript.css';
 
 declare const __TEST__: boolean;
@@ -46,7 +46,7 @@ interface LearnRow {
  * player in theater mode and fullscreen.
  */
 export class Transcript {
-  private subs: YouTubeSubs;
+  private subs: VideoSubs;
   private host: HTMLElement;
   private root: ShadowRoot;
   private box: HTMLElement;
@@ -59,7 +59,7 @@ export class Transcript {
   private userScrollAt = 0;
   private glossCache = new Map<string, { py: string; g: string; zipf: number }>();
 
-  constructor(subs: YouTubeSubs) {
+  constructor(subs: VideoSubs) {
     this.subs = subs;
     this.host = document.createElement('div');
     this.host.dataset.cbOwn = '';
@@ -121,21 +121,11 @@ export class Transcript {
     if (this.open) this.render();
   }
 
-  /** Mount in YouTube's side column when it is visible, otherwise inside the player. */
+  /** Mount beside the video (YouTube's side column) when the site has room, otherwise over the player. */
   place() {
     if (!this.open || this.suspended) return;
-    const flexy = document.querySelector('ytd-watch-flexy');
-    const wide = !!document.fullscreenElement || flexy?.hasAttribute('theater') || flexy?.hasAttribute('fullscreen');
-    const side = document.querySelector('#secondary-inner, #secondary') as HTMLElement | null;
-    const player = document.getElementById('movie_player');
-    const inSide = !wide && side && side.offsetWidth > 0;
-    const parent = inSide ? side : player;
-    if (!parent) return;
-    this.host.classList.toggle('side', !!inSide);
-    this.host.classList.toggle('over', !inSide);
-    if (inSide) this.host.style.height = `${Math.max(360, player?.clientHeight ?? 480)}px`;
-    else this.host.style.height = '';
-    if (this.host.parentNode !== parent) (inSide ? parent.prepend(this.host) : parent.append(this.host));
+    const inSide = this.subs.placeTranscript(this.host);
+    if (inSide == null) return;
     // Over the player, keep the subtitles clear of the panel.
     this.subs.setRightInset(inSide ? 0 : this.host.offsetWidth + 24);
   }

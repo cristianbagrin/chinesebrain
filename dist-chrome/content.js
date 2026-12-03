@@ -158,6 +158,269 @@
   // src/youtube/index.ts
   init_browser_shim();
 
+  // src/shared/types.ts
+  init_browser_shim();
+  var DEFAULT_SETTINGS = {
+    hoverMode: "hover",
+    altSites: [],
+    hoverSites: [],
+    disabledSites: [],
+    ytEnabled: !0,
+    pinyin: !0,
+    pron: "zhuyin",
+    translation: "blur",
+    pauseOnHover: !0,
+    clickStamp: "fresh",
+    subFontSize: 30,
+    subStyle: "light",
+    shadowFactor: 1.5,
+    cardSize: "normal",
+    cardColors: !0,
+    sounds: !0,
+    pageColors: !1,
+    siteColors: {},
+    speechRate: 0.9,
+    voice: "google",
+    azureKey: "",
+    azureRegion: "eastasia",
+    azureVoice: "zh-TW-HsiaoChenNeural",
+    geminiKey: "",
+    geminiModel: "gemini-3.8-flash",
+    keys: {}
+  };
+  function normalizeSettings(raw) {
+    let r = { ...raw ?? {} };
+    return r.pinyin === void 0 && (r.subPinyin !== void 0 || r.cardPinyin !== void 0) && (r.pinyin = r.subPinyin === !0 || r.cardPinyin !== "hover"), r.voice === void 0 && typeof r.azureKey == "string" && r.azureKey && (r.voice = "azure"), r.hoverMode === "shift" && (r.hoverMode = "alt"), r.clickStamp === void 0 && r.autoFreshOnClick === !1 && (r.clickStamp = "off"), delete r.autoFreshOnClick, ["fresh", "learning", "known", "off"].includes(r.clickStamp) || delete r.clickStamp, delete r.subPinyin, delete r.cardPinyin, delete r.markUntracked, r.pron !== "pinyin" && r.pron !== "zhuyin" && delete r.pron, { ...DEFAULT_SETTINGS, ...r };
+  }
+  function cardMode(s, host2) {
+    return s.hoverMode === "off" || s.disabledSites.includes(host2) ? "off" : s.hoverMode === "hover" ? s.altSites.includes(host2) ? "alt" : "hover" : s.hoverSites.includes(host2) ? "hover" : "alt";
+  }
+  function colorsOn(s, host2) {
+    return s.siteColors[host2] ?? s.pageColors;
+  }
+  var TRANS_LANG = "en";
+
+  // src/content/state.ts
+  init_browser_shim();
+  var State = class {
+    settings = { ...DEFAULT_SETTINGS };
+    statuses = /* @__PURE__ */ new Map();
+    /** The website this frame is part of (a frame follows its page's switches, as the toolbar menu shows them). */
+    host = location.hostname;
+    statusesLoaded;
+    settingsLoaded;
+    listeners = /* @__PURE__ */ new Set();
+    constructor() {
+      let settings = import_browser_polyfill_min.default.storage.local.get("settings").then(({ settings: settings2 }) => {
+        this.settings = normalizeSettings(settings2);
+      }), host2 = window === window.top ? void 0 : import_browser_polyfill_min.default.runtime.sendMessage({ type: "siteHost" }).then((h2) => {
+        h2 && (this.host = h2);
+      }).catch(() => {
+      });
+      this.settingsLoaded = Promise.all([settings, host2]).then(() => {
+      }), import_browser_polyfill_min.default.storage.onChanged.addListener((changes, area) => {
+        if (area !== "local") return;
+        let dirty = !1;
+        for (let [k, ch] of Object.entries(changes))
+          if (k === "settings")
+            this.settings = normalizeSettings(ch.newValue), dirty = !0;
+          else if (k.startsWith("w:") && this.statusesLoaded) {
+            let rec = ch.newValue;
+            rec ? this.statuses.set(k.slice(2), rec.s) : this.statuses.delete(k.slice(2)), dirty = !0;
+          }
+        dirty && this.listeners.forEach((l) => l());
+      });
+    }
+    ready() {
+      return this.settingsLoaded;
+    }
+    loadStatuses() {
+      return this.statusesLoaded ??= import_browser_polyfill_min.default.runtime.sendMessage({ type: "statuses" }).then((s) => {
+        this.statuses = new Map(Object.entries(s)), this.listeners.forEach((l) => l());
+      }), this.statusesLoaded;
+    }
+    status(word) {
+      return word ? this.statuses.get(word) : void 0;
+    }
+    onChange(l) {
+      return this.listeners.add(l), () => this.listeners.delete(l);
+    }
+    /** Color the words on this page? */
+    colorsEnabled() {
+      return this.siteEnabled() && colorsOn(this.settings, this.host);
+    }
+    /** How the card opens here: on hover, while holding Option (Alt), or not at all. */
+    cardMode() {
+      return cardMode(this.settings, this.host);
+    }
+    siteEnabled() {
+      return this.settings.hoverMode !== "off" && !this.settings.disabledSites.includes(this.host);
+    }
+  }, state = new State();
+
+  // src/youtube/captions.ts
+  init_browser_shim();
+
+  // src/subs/cues.ts
+  init_browser_shim();
+  function parseTimedText(body) {
+    let t = body.trimStart().replace(/\r\n?/g, `
+`);
+    return /^<(!doctype|html)/i.test(t) ? [] : t.startsWith("{") ? parseJson3(t) : t.startsWith("WEBVTT") ? parseVtt(t) : t.startsWith("<") && /<tt[\s>]/.test(t) ? parseTtml(t) : t.startsWith("<") ? parseXml(t) : [];
+  }
+  function parseJson3(body) {
+    let data = JSON.parse(body), cues = [];
+    for (let ev of data.events ?? []) {
+      if (!ev.segs || ev.aAppend) continue;
+      let text = ev.segs.map((s) => s.utf8 ?? "").join("").replace(/\s*\n\s*/g, " ").trim();
+      if (!text) continue;
+      let start = (ev.tStartMs ?? 0) / 1e3;
+      cues.push({ start, end: start + (ev.dDurationMs ?? 2e3) / 1e3, text });
+    }
+    return tidy(cues);
+  }
+  function decodeEntities(s) {
+    return new DOMParser().parseFromString(s, "text/html").documentElement.textContent ?? s;
+  }
+  function parseXml(body) {
+    let doc = new DOMParser().parseFromString(body, "text/xml"), cues = [];
+    for (let p of doc.querySelectorAll("p")) {
+      let text = (p.textContent ?? "").replace(/\s+/g, " ").trim();
+      if (!text) continue;
+      let start = Number(p.getAttribute("t")) / 1e3;
+      cues.push({ start, end: start + Number(p.getAttribute("d") ?? 2e3) / 1e3, text });
+    }
+    for (let p of doc.querySelectorAll("text")) {
+      let text = decodeEntities(p.textContent ?? "").replace(/\s+/g, " ").trim();
+      if (!text) continue;
+      let start = Number(p.getAttribute("start"));
+      cues.push({ start, end: start + Number(p.getAttribute("dur") ?? 2), text });
+    }
+    return tidy(cues);
+  }
+  function attr(tag, name) {
+    let m = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(tag);
+    return m ? m[1] ?? m[2] : void 0;
+  }
+  function ttmlTime(v, tickRate, frameRate) {
+    if (!v) return NaN;
+    let s = v.trim(), off = /^(\d+(?:\.\d+)?)(h|m|s|ms|f|t)$/.exec(s);
+    if (off) {
+      let n = Number(off[1]), unit = { h: 3600, m: 60, s: 1, ms: 1e-3, f: 1 / frameRate, t: 1 / tickRate }[off[2]];
+      return n * unit;
+    }
+    let clock2 = /^(\d+):(\d{2}):(\d{2}(?:\.\d+)?)(?::(\d+(?:\.\d+)?))?$/.exec(s);
+    return clock2 ? Number(clock2[1]) * 3600 + Number(clock2[2]) * 60 + Number(clock2[3]) + (clock2[4] ? Number(clock2[4]) / frameRate : 0) : NaN;
+  }
+  function parseTtml(body) {
+    let tt = /<tt\b([^>]*)>/.exec(body)?.[1] ?? "", fps = Number(attr(tt, "ttp:frameRate")), [num, den] = (attr(tt, "ttp:frameRateMultiplier") ?? "").trim().split(/\s+/).map(Number), frameRate = (fps || 30) * (num > 0 && den > 0 ? num / den : 1), tickRate = Number(attr(tt, "ttp:tickRate")) || (fps ? frameRate * (Number(attr(tt, "ttp:subFrameRate")) || 1) : 1), cues = [];
+    for (let m of body.matchAll(/<p\b([^>]*?)(?:\/>|>([\s\S]*?)<\/p>)/g)) {
+      let a = m[1], start = ttmlTime(attr(a, "begin"), tickRate, frameRate), end = ttmlTime(attr(a, "end"), tickRate, frameRate);
+      Number.isFinite(end) || (end = start + (ttmlTime(attr(a, "dur"), tickRate, frameRate) || 2));
+      let text = (m[2] ?? "").replace(/<span\b[^>]*\bruby\s*=\s*["']text["'][^>]*>[\s\S]*?<\/span>/g, "").replace(/<br\s*\/?>/gi, " ");
+      Number.isFinite(start) && cues.push({ start, end, text });
+    }
+    return tidy(cues);
+  }
+  function parseVtt(body) {
+    let cues = [], ts = (s) => s.trim().split(":").map(Number).reduce((acc, n) => acc * 60 + n, 0);
+    for (let block of body.split(/\n\n+/)) {
+      let m = /([\d:.]+)\s+-->\s+([\d:.]+)[^\n]*\n([\s\S]+)/.exec(block);
+      if (!m) continue;
+      let text = m[3].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+      text && cues.push({ start: ts(m[1]), end: ts(m[2]), text });
+    }
+    return tidy(cues);
+  }
+  var ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", lrm: "", rlm: "" };
+  function cleanText(s) {
+    return s.replace(/<\/?[a-zA-Z][^>]*>/g, "").replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+      if (e[0] === "#") {
+        let n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+        return Number.isFinite(n) && n > 0 && n < 1114112 ? String.fromCodePoint(n) : "";
+      }
+      return ENTITIES[e.toLowerCase()] ?? m;
+    }).replace(/[\u200b-\u200f\u2028\u2029\ufeff\u00ad]/g, "").replace(/\s+/g, " ").trim();
+  }
+  var SOUND_ONLY = /^[\[(（【♪♫\s]*(音樂|音乐|掌聲|笑聲|music|applause|laughter|♪|♫)[\])）】♪♫\s]*$|^\s*[\[(（【［]\s*[㐀-䶿一-鿿]{1,6}\s*[\])）】］]\s*$/i;
+  function tidy(cues) {
+    cues = cues.map((c) => ({ ...c, text: cleanText(c.text) })).filter((c) => c.text && !SOUND_ONLY.test(c.text) && Number.isFinite(c.start) && Number.isFinite(c.end) && c.end >= c.start), cues.sort((a, b) => a.start - b.start);
+    let out = [];
+    for (let c of cues) {
+      let prev = out[out.length - 1];
+      if (prev && prev.text === c.text && c.start - prev.end < 0.5) {
+        prev.end = Math.max(prev.end, c.end);
+        continue;
+      }
+      prev && prev.end > c.start && (prev.end = Math.max(prev.start + 0.3, c.start)), out.push({ ...c });
+    }
+    return out;
+  }
+  function alignTranslation(src, tr) {
+    let j = 0;
+    return src.map((c) => {
+      for (; j < tr.length && tr[j].end <= c.start; ) j++;
+      let parts = [], best = "", bestOverlap = 0;
+      for (let k = j; k < tr.length && tr[k].start < c.end; k++) {
+        let t = tr[k], overlap = Math.min(c.end, t.end) - Math.max(c.start, t.start), mid = (t.start + t.end) / 2;
+        mid >= c.start && mid < c.end && parts.push(t.text), overlap > bestOverlap && (bestOverlap = overlap, best = t.text);
+      }
+      return parts.length ? parts.join(" ") : best;
+    });
+  }
+  function cueAt(cues, t) {
+    let lo = 0, hi = cues.length - 1, ans = -1;
+    for (; lo <= hi; ) {
+      let mid = lo + hi >> 1;
+      cues[mid].start <= t ? (ans = mid, lo = mid + 1) : hi = mid - 1;
+    }
+    return ans >= 0 && t < cues[ans].end ? ans : -1;
+  }
+  function cueBefore(cues, t) {
+    let lo = 0, hi = cues.length - 1, ans = -1;
+    for (; lo <= hi; ) {
+      let mid = lo + hi >> 1;
+      cues[mid].start <= t ? (ans = mid, lo = mid + 1) : hi = mid - 1;
+    }
+    return ans;
+  }
+  var HAN = /[㐀-䶿一-鿿豈-﫿]/, latinWords = (s) => (s.match(/[A-Za-z]+(?:['’][A-Za-z]+)?/g) ?? []).length;
+  function splitNote(line) {
+    let notes = [], text = line.replace(/[(（[［【]([^()（）[\]［］【】]*)[)）\]］】]/g, (all, inner) => HAN.test(inner) || latinWords(inner) < 4 ? all : (notes.push(inner.trim()), " "));
+    return text = text.replace(/(?<![A-Za-z])(?:note|n\.b\.|p\.?s\.?)\s*[:：][^㐀-䶿一-鿿豈-﫿]*$/i, (note2) => latinWords(note2) < 3 ? note2 : (notes.push(note2.trim()), "")), notes.length ? { text: text.replace(/\s+/g, " ").trim(), note: notes.join(" ") } : { text: line, note: "" };
+  }
+  function stripNote(tr, note2) {
+    let words = note2.match(/[A-Za-z0-9]+/g);
+    if (!tr || !words || words.length < 3) return tr;
+    let re = new RegExp(`[(\uFF08[]?\\s*${words.join("[^A-Za-z0-9]+")}[^A-Za-z0-9()\uFF08\uFF09[\\]]*[)\uFF09\\]]?`, "i");
+    return tr.replace(re, " ").replace(/\s+/g, " ").trim();
+  }
+
+  // src/youtube/captions.ts
+  var ZH_ORDER = ["zh-TW", "zh-Hant", "zh-HK", "zh", "zh-Hans", "zh-CN", "zh-SG"];
+  function pickChinese(tracks) {
+    let zh = tracks.filter((t) => /^zh\b/i.test(t.languageCode)), score = (t) => {
+      let i = ZH_ORDER.findIndex((c) => c.toLowerCase() === t.languageCode.toLowerCase());
+      return (t.kind === "asr" ? 100 : 0) + (i < 0 ? 50 : i);
+    };
+    return zh.sort((a, b) => score(a) - score(b))[0];
+  }
+  function pickTranslation(tracks, lang) {
+    return tracks.find((t) => t.languageCode.split("-")[0] === lang && t.kind !== "asr");
+  }
+  function urlInfo(url) {
+    let u = new URL(url);
+    return {
+      lang: u.searchParams.get("lang") ?? "",
+      tlang: u.searchParams.get("tlang") ?? "",
+      kind: u.searchParams.get("kind") ?? "",
+      v: u.searchParams.get("v") ?? ""
+    };
+  }
+
+  // src/subs/base.ts
+  init_browser_shim();
+
   // src/shared/dict.ts
   init_browser_shim();
   var CJK = /[㐀-䶿一-鿿豈-﫿]/;
@@ -321,48 +584,6 @@
     return c.className = "zy", c.dataset.over = p.letters + p.tone + p.er, c.textContent = ch, c;
   }
 
-  // src/shared/types.ts
-  init_browser_shim();
-  var DEFAULT_SETTINGS = {
-    hoverMode: "hover",
-    altSites: [],
-    hoverSites: [],
-    disabledSites: [],
-    ytEnabled: !0,
-    pinyin: !0,
-    pron: "zhuyin",
-    translation: "blur",
-    pauseOnHover: !0,
-    clickStamp: "fresh",
-    subFontSize: 30,
-    subStyle: "light",
-    shadowFactor: 1.5,
-    cardSize: "normal",
-    cardColors: !0,
-    sounds: !0,
-    pageColors: !1,
-    siteColors: {},
-    speechRate: 0.9,
-    voice: "google",
-    azureKey: "",
-    azureRegion: "eastasia",
-    azureVoice: "zh-TW-HsiaoChenNeural",
-    geminiKey: "",
-    geminiModel: "gemini-3.8-flash",
-    keys: {}
-  };
-  function normalizeSettings(raw) {
-    let r = { ...raw ?? {} };
-    return r.pinyin === void 0 && (r.subPinyin !== void 0 || r.cardPinyin !== void 0) && (r.pinyin = r.subPinyin === !0 || r.cardPinyin !== "hover"), r.voice === void 0 && typeof r.azureKey == "string" && r.azureKey && (r.voice = "azure"), r.hoverMode === "shift" && (r.hoverMode = "alt"), r.clickStamp === void 0 && r.autoFreshOnClick === !1 && (r.clickStamp = "off"), delete r.autoFreshOnClick, ["fresh", "learning", "known", "off"].includes(r.clickStamp) || delete r.clickStamp, delete r.subPinyin, delete r.cardPinyin, delete r.markUntracked, r.pron !== "pinyin" && r.pron !== "zhuyin" && delete r.pron, { ...DEFAULT_SETTINGS, ...r };
-  }
-  function cardMode(s, host2) {
-    return s.hoverMode === "off" || s.disabledSites.includes(host2) ? "off" : s.hoverMode === "hover" ? s.altSites.includes(host2) ? "alt" : "hover" : s.hoverSites.includes(host2) ? "hover" : "alt";
-  }
-  function colorsOn(s, host2) {
-    return s.siteColors[host2] ?? s.pageColors;
-  }
-  var TRANS_LANG = "en";
-
   // src/content/lookup.ts
   init_browser_shim();
   var cache = /* @__PURE__ */ new Map();
@@ -409,64 +630,6 @@
       if (KEY_ACTIONS[a].group === group && keyOf(s, a) === k) return a;
   }
 
-  // src/content/state.ts
-  init_browser_shim();
-  var State = class {
-    settings = { ...DEFAULT_SETTINGS };
-    statuses = /* @__PURE__ */ new Map();
-    /** The website this frame is part of (a frame follows its page's switches, as the toolbar menu shows them). */
-    host = location.hostname;
-    statusesLoaded;
-    settingsLoaded;
-    listeners = /* @__PURE__ */ new Set();
-    constructor() {
-      let settings = import_browser_polyfill_min.default.storage.local.get("settings").then(({ settings: settings2 }) => {
-        this.settings = normalizeSettings(settings2);
-      }), host2 = window === window.top ? void 0 : import_browser_polyfill_min.default.runtime.sendMessage({ type: "siteHost" }).then((h2) => {
-        h2 && (this.host = h2);
-      }).catch(() => {
-      });
-      this.settingsLoaded = Promise.all([settings, host2]).then(() => {
-      }), import_browser_polyfill_min.default.storage.onChanged.addListener((changes, area) => {
-        if (area !== "local") return;
-        let dirty = !1;
-        for (let [k, ch] of Object.entries(changes))
-          if (k === "settings")
-            this.settings = normalizeSettings(ch.newValue), dirty = !0;
-          else if (k.startsWith("w:") && this.statusesLoaded) {
-            let rec = ch.newValue;
-            rec ? this.statuses.set(k.slice(2), rec.s) : this.statuses.delete(k.slice(2)), dirty = !0;
-          }
-        dirty && this.listeners.forEach((l) => l());
-      });
-    }
-    ready() {
-      return this.settingsLoaded;
-    }
-    loadStatuses() {
-      return this.statusesLoaded ??= import_browser_polyfill_min.default.runtime.sendMessage({ type: "statuses" }).then((s) => {
-        this.statuses = new Map(Object.entries(s)), this.listeners.forEach((l) => l());
-      }), this.statusesLoaded;
-    }
-    status(word) {
-      return word ? this.statuses.get(word) : void 0;
-    }
-    onChange(l) {
-      return this.listeners.add(l), () => this.listeners.delete(l);
-    }
-    /** Color the words on this page? */
-    colorsEnabled() {
-      return this.siteEnabled() && colorsOn(this.settings, this.host);
-    }
-    /** How the card opens here: on hover, while holding Option (Alt), or not at all. */
-    cardMode() {
-      return cardMode(this.settings, this.host);
-    }
-    siteEnabled() {
-      return this.settings.hoverMode !== "off" && !this.settings.disabledSites.includes(this.host);
-    }
-  }, state = new State();
-
   // src/content/keys.ts
   function isTyping(e) {
     if (e.isComposing) return !0;
@@ -503,140 +666,10 @@
     w2.__cbKeys || (w2.__cbKeys = {}, guardKeys(window, w2.__cbKeys)), w2.__cbKeys.fn = fn;
   }
 
-  // src/youtube/captions.ts
-  init_browser_shim();
-  function parseTimedText(body) {
-    let t = body.trimStart();
-    return /^<(!doctype|html)/i.test(t) ? [] : t.startsWith("{") ? parseJson3(t) : t.startsWith("WEBVTT") ? parseVtt(t) : t.startsWith("<") ? parseXml(t) : [];
-  }
-  function parseJson3(body) {
-    let data = JSON.parse(body), cues = [];
-    for (let ev of data.events ?? []) {
-      if (!ev.segs || ev.aAppend) continue;
-      let text = ev.segs.map((s) => s.utf8 ?? "").join("").replace(/\s*\n\s*/g, " ").trim();
-      if (!text) continue;
-      let start = (ev.tStartMs ?? 0) / 1e3;
-      cues.push({ start, end: start + (ev.dDurationMs ?? 2e3) / 1e3, text });
-    }
-    return tidy(cues);
-  }
-  function decodeEntities(s) {
-    return new DOMParser().parseFromString(s, "text/html").documentElement.textContent ?? s;
-  }
-  function parseXml(body) {
-    let doc = new DOMParser().parseFromString(body, "text/xml"), cues = [];
-    for (let p of doc.querySelectorAll("p")) {
-      let text = (p.textContent ?? "").replace(/\s+/g, " ").trim();
-      if (!text) continue;
-      let start = Number(p.getAttribute("t")) / 1e3;
-      cues.push({ start, end: start + Number(p.getAttribute("d") ?? 2e3) / 1e3, text });
-    }
-    for (let p of doc.querySelectorAll("text")) {
-      let text = decodeEntities(p.textContent ?? "").replace(/\s+/g, " ").trim();
-      if (!text) continue;
-      let start = Number(p.getAttribute("start"));
-      cues.push({ start, end: start + Number(p.getAttribute("dur") ?? 2), text });
-    }
-    return tidy(cues);
-  }
-  function parseVtt(body) {
-    let cues = [], ts = (s) => s.trim().split(":").map(Number).reduce((acc, n) => acc * 60 + n, 0);
-    for (let block of body.split(/\n\n+/)) {
-      let m = /([\d:.]+)\s+-->\s+([\d:.]+)[^\n]*\n([\s\S]+)/.exec(block);
-      if (!m) continue;
-      let text = m[3].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
-      text && cues.push({ start: ts(m[1]), end: ts(m[2]), text });
-    }
-    return tidy(cues);
-  }
-  var ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
-  function cleanText(s) {
-    return s.replace(/<\/?[a-zA-Z][^>]*>/g, "").replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
-      if (e[0] === "#") {
-        let n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
-        return Number.isFinite(n) && n > 0 && n < 1114112 ? String.fromCodePoint(n) : "";
-      }
-      return ENTITIES[e.toLowerCase()] ?? m;
-    }).replace(/[\u200b-\u200f\u2028\u2029\ufeff\u00ad]/g, "").replace(/\s+/g, " ").trim();
-  }
-  var SOUND_ONLY = /^[\[(（【♪♫\s]*(音樂|音乐|掌聲|笑聲|music|applause|laughter|♪|♫)[\])）】♪♫\s]*$/i;
-  function tidy(cues) {
-    cues = cues.map((c) => ({ ...c, text: cleanText(c.text) })).filter((c) => c.text && !SOUND_ONLY.test(c.text) && Number.isFinite(c.start) && Number.isFinite(c.end) && c.end >= c.start), cues.sort((a, b) => a.start - b.start);
-    let out = [];
-    for (let c of cues) {
-      let prev = out[out.length - 1];
-      if (prev && prev.text === c.text && c.start - prev.end < 0.5) {
-        prev.end = Math.max(prev.end, c.end);
-        continue;
-      }
-      prev && prev.end > c.start && (prev.end = Math.max(prev.start + 0.3, c.start)), out.push({ ...c });
-    }
-    return out;
-  }
-  function alignTranslation(src, tr) {
-    let j = 0;
-    return src.map((c) => {
-      for (; j < tr.length && tr[j].end <= c.start; ) j++;
-      let parts = [], best = "", bestOverlap = 0;
-      for (let k = j; k < tr.length && tr[k].start < c.end; k++) {
-        let t = tr[k], overlap = Math.min(c.end, t.end) - Math.max(c.start, t.start), mid = (t.start + t.end) / 2;
-        mid >= c.start && mid < c.end && parts.push(t.text), overlap > bestOverlap && (bestOverlap = overlap, best = t.text);
-      }
-      return parts.length ? parts.join(" ") : best;
-    });
-  }
-  function cueAt(cues, t) {
-    let lo = 0, hi = cues.length - 1, ans = -1;
-    for (; lo <= hi; ) {
-      let mid = lo + hi >> 1;
-      cues[mid].start <= t ? (ans = mid, lo = mid + 1) : hi = mid - 1;
-    }
-    return ans >= 0 && t < cues[ans].end ? ans : -1;
-  }
-  function cueBefore(cues, t) {
-    let lo = 0, hi = cues.length - 1, ans = -1;
-    for (; lo <= hi; ) {
-      let mid = lo + hi >> 1;
-      cues[mid].start <= t ? (ans = mid, lo = mid + 1) : hi = mid - 1;
-    }
-    return ans;
-  }
-  var ZH_ORDER = ["zh-TW", "zh-Hant", "zh-HK", "zh", "zh-Hans", "zh-CN", "zh-SG"];
-  function pickChinese(tracks) {
-    let zh = tracks.filter((t) => /^zh\b/i.test(t.languageCode)), score = (t) => {
-      let i = ZH_ORDER.findIndex((c) => c.toLowerCase() === t.languageCode.toLowerCase());
-      return (t.kind === "asr" ? 100 : 0) + (i < 0 ? 50 : i);
-    };
-    return zh.sort((a, b) => score(a) - score(b))[0];
-  }
-  function pickTranslation(tracks, lang) {
-    return tracks.find((t) => t.languageCode.split("-")[0] === lang && t.kind !== "asr");
-  }
-  function urlInfo(url) {
-    let u = new URL(url);
-    return {
-      lang: u.searchParams.get("lang") ?? "",
-      tlang: u.searchParams.get("tlang") ?? "",
-      kind: u.searchParams.get("kind") ?? "",
-      v: u.searchParams.get("v") ?? ""
-    };
-  }
-  var HAN = /[㐀-䶿一-鿿豈-﫿]/, latinWords = (s) => (s.match(/[A-Za-z]+(?:['’][A-Za-z]+)?/g) ?? []).length;
-  function splitNote(line) {
-    let notes = [], text = line.replace(/[(（[［【]([^()（）[\]［］【】]*)[)）\]］】]/g, (all, inner) => HAN.test(inner) || latinWords(inner) < 4 ? all : (notes.push(inner.trim()), " "));
-    return text = text.replace(/(?<![A-Za-z])(?:note|n\.b\.|p\.?s\.?)\s*[:：][^㐀-䶿一-鿿豈-﫿]*$/i, (note2) => latinWords(note2) < 3 ? note2 : (notes.push(note2.trim()), "")), notes.length ? { text: text.replace(/\s+/g, " ").trim(), note: notes.join(" ") } : { text: line, note: "" };
-  }
-  function stripNote(tr, note2) {
-    let words = note2.match(/[A-Za-z0-9]+/g);
-    if (!tr || !words || words.length < 3) return tr;
-    let re = new RegExp(`[(\uFF08[]?\\s*${words.join("[^A-Za-z0-9]+")}[^A-Za-z0-9()\uFF08\uFF09[\\]]*[)\uFF09\\]]?`, "i");
-    return tr.replace(re, " ").replace(/\s+/g, " ").trim();
-  }
-
-  // src/youtube/controls.ts
+  // src/subs/controls.ts
   init_browser_shim();
 
-  // src/youtube/controls.css
+  // src/subs/controls.css
   var controls_default = `:host {
   all: initial;
   --bg: rgba(255, 255, 255, 0.97);
@@ -686,6 +719,20 @@
 }
 .switch.on .track { background: var(--known); }
 .switch.on .knob { transform: translateX(14px); }
+
+/* Netflix: no room in its control bar, so the switch floats at the top right of the player
+   while Netflix's controls show, and the panel opens below it. */
+:host(.nf.sw) { position: absolute; top: 3%; right: 7%; z-index: 10002; }
+:host(.nf) .panel, :host(.nf) .toast, :host(.nf) .pill { z-index: 10002; }
+:host(.nf) .switch {
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 20px;
+  background: rgba(24, 20, 18, 0.55);
+  gap: 8px;
+}
+:host(.nf) .switch .zh { font-size: 18px; }
+:host(.nf) .panel { top: calc(3% + 48px); bottom: auto; right: 7%; }
 
 /* The panel and toast live inside the player. */
 .panel {
@@ -767,7 +814,7 @@
 .pill[hidden] { display: none; }
 `;
 
-  // src/youtube/controls.ts
+  // src/subs/controls.ts
   var MODES = ["show", "blur", "hide"], TOAST = {
     prev: () => "\u25C0 previous line",
     replay: () => "\u21BA replay line",
@@ -814,19 +861,22 @@
         clearTimeout(this.hideTimer), this.panel.hidden = !1, this.render();
       }, leave = () => {
         clearTimeout(this.hideTimer), this.hideTimer = setTimeout(() => {
-          this.panel.hidden = !0, this.lastKey = "";
+          this.panel.hidden = !0, this.lastKey = "", this.render();
         }, 280);
       };
       this.switchHost.addEventListener("mouseenter", enter), this.switchHost.addEventListener("mouseleave", leave), this.panel.addEventListener("mouseenter", enter), this.panel.addEventListener("mouseleave", leave);
     }
-    /** (Re)insert into the player; YouTube sometimes rebuilds its control bar. */
+    /** (Re)insert into the player; players rebuild their control bars on their own schedule. */
     mount() {
-      let player = document.getElementById("movie_player"), right = player?.querySelector(".ytp-right-controls-left") ?? player?.querySelector(".ytp-right-controls");
-      right && this.switchHost.parentNode !== right && right.prepend(this.switchHost), player && this.panelHost.parentNode !== player && player.append(this.panelHost), this.render();
+      this.switchHost.classList.add(this.subs.site, "sw"), this.panelHost.classList.add(this.subs.site), this.subs.placeControls(this.switchHost, this.panelHost), this.render();
+    }
+    /** The panel is open (the site keeps its controls, and our switch, showing meanwhile). */
+    get panelOpen() {
+      return !this.panel.hidden;
     }
     render() {
       let s = state.settings;
-      if (this.switchHost.hidden = !this.subs.videoActive, this.switchRoot.querySelector(".switch")?.classList.toggle("on", s.ytEnabled), this.updatePill(), this.panel.hidden) return;
+      if (this.switchHost.hidden = !this.subs.videoActive || !this.subs.switchVisible(), this.switchRoot.querySelector(".switch")?.classList.toggle("on", s.ytEnabled), this.updatePill(), this.panel.hidden) return;
       let key = JSON.stringify([s, this.subs.counts, this.subs.looping, this.subs.shadowing, this.subs.trackName, this.subs.transcript.open, this.subs.gemini, this.subs.captionState]);
       if (key === this.lastKey) return;
       this.lastKey = key;
@@ -869,9 +919,12 @@
     /** Captions not here (yet): say which, and offer Gemini when the video has none. */
     noCaptions() {
       let g = this.subs.gemini, cs = this.subs.captionState;
-      if (g.state !== "working" && (cs === "finding" || cs === "loading"))
-        return el("div", "cov", el("div", "note", cs === "finding" ? "Looking for captions\u2026" : "Loading captions\u2026"));
-      let box2 = el("div", "cov", el("div", "", "No Chinese captions."));
+      if (g.state !== "working" && (cs === "finding" || cs === "loading")) {
+        let what = this.subs.site === "nf" ? "subtitles" : "captions";
+        return el("div", "cov", el("div", "note", cs === "finding" ? `Looking for ${what}\u2026` : `Loading ${what}\u2026`));
+      }
+      let box2 = el("div", "cov", el("div", "", this.subs.site === "nf" ? "No Chinese subtitles." : "No Chinese captions."));
+      if (!this.subs.canGemini) return box2;
       if (g.state === "working")
         return box2.append(el("div", "note", this.progressText())), box2;
       let b = el("button", "chip on", state.settings.geminiKey ? "Make subtitles with Gemini" : "Add a Gemini key to make them");
@@ -909,7 +962,7 @@
     }
   };
 
-  // src/youtube/transcript.ts
+  // src/subs/transcript.ts
   init_browser_shim();
 
   // src/shared/time.ts
@@ -919,7 +972,7 @@
     return h2 ? `${h2}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
   }
 
-  // src/youtube/transcript.css
+  // src/subs/transcript.css
   var transcript_default = `:host {
   all: initial;
   --bg: #ffffff;
@@ -939,6 +992,7 @@
 }
 :host(.side) { margin-bottom: 16px; }
 :host(.over) { position: absolute; top: 12px; right: 12px; bottom: 64px; width: min(380px, 40%); z-index: 60; }
+:host(.over.nf) { top: 12%; bottom: 20%; z-index: 10001; }
 
 .box {
   height: 100%;
@@ -992,7 +1046,7 @@
 .stamp.known.on { background: var(--known); border-color: var(--known); color: #fff; }
 `;
 
-  // src/youtube/transcript.ts
+  // src/subs/transcript.ts
   function zyRuby(word, numbered) {
     let chars = [...word], sylls = numbered.split(/\s+/).filter(Boolean);
     if (state.settings.pron !== "zhuyin" || sylls.length !== chars.length) return null;
@@ -1047,11 +1101,11 @@
     refresh() {
       this.open && this.render();
     }
-    /** Mount in YouTube's side column when it is visible, otherwise inside the player. */
+    /** Mount beside the video (YouTube's side column) when the site has room, otherwise over the player. */
     place() {
       if (!this.open || this.suspended) return;
-      let flexy = document.querySelector("ytd-watch-flexy"), wide = !!document.fullscreenElement || flexy?.hasAttribute("theater") || flexy?.hasAttribute("fullscreen"), side = document.querySelector("#secondary-inner, #secondary"), player = document.getElementById("movie_player"), inSide = !wide && side && side.offsetWidth > 0, parent = inSide ? side : player;
-      parent && (this.host.classList.toggle("side", !!inSide), this.host.classList.toggle("over", !inSide), inSide ? this.host.style.height = `${Math.max(360, player?.clientHeight ?? 480)}px` : this.host.style.height = "", this.host.parentNode !== parent && (inSide ? parent.prepend(this.host) : parent.append(this.host)), this.subs.setRightInset(inSide ? 0 : this.host.offsetWidth + 24));
+      let inSide = this.subs.placeTranscript(this.host);
+      inSide != null && this.subs.setRightInset(inSide ? 0 : this.host.offsetWidth + 24);
     }
     /** Highlight the current line (and keep it in view unless the user is scrolling). */
     setActive(i) {
@@ -1157,13 +1211,13 @@
     }
   };
 
-  // src/youtube/overlay.css
+  // src/subs/overlay.css
   var overlay_default = `:host {
   all: initial;
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 72px;
+  bottom: var(--up, 72px);
   z-index: 45;
   display: flex;
   flex-direction: column;
@@ -1183,7 +1237,9 @@
   --sans: -apple-system, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', system-ui, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, monospace;
 }
-:host(.low) { bottom: 3%; }
+:host(.low) { bottom: var(--down, 3%); }
+/* Netflix: its control bar is taller, and its own layers sit above a small z-index. */
+:host(.nf) { z-index: 10000; --up: 17%; --down: 8%; }
 /* Dark band (setting): status shown as text color. */
 :host(.dark) {
   --band: rgba(24, 20, 18, 0.8);
@@ -1249,43 +1305,11 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
 .tr.blur:hover { filter: none; }
 `;
 
-  // src/platform/yt-player.ts
-  init_browser_shim();
-
-  // src/platform/yt-bridge.ts
-  init_browser_shim();
-  var CALL_EVENT = "cb-yt-player-call-v1", REPLY_EVENT = "cb-yt-player-reply-v1";
-
-  // src/platform/yt-player.ts
-  function call(method, args) {
-    let reply, onReply = (e) => reply = e.detail;
-    document.addEventListener(REPLY_EVENT, onReply);
-    try {
-      document.dispatchEvent(new CustomEvent(CALL_EVENT, { detail: JSON.stringify({ method, args }) }));
-    } finally {
-      document.removeEventListener(REPLY_EVENT, onReply);
-    }
-    if (typeof reply != "string") return;
-    let r = JSON.parse(reply);
-    if (r.error) throw new Error(r.error);
-    return r.value ?? void 0;
-  }
-  function pagePlayer() {
-    if (document.getElementById("movie_player"))
-      return {
-        getPlayerResponse: () => call("getPlayerResponse", []),
-        getOption: (module, key) => call("getOption", [module, key]),
-        setOption: (module, key, value) => call("setOption", [module, key, value]),
-        loadModule: (module) => call("loadModule", [module]),
-        unloadModule: (module) => call("unloadModule", [module])
-      };
-  }
-
-  // src/youtube/index.ts
-  var TRANSLATION_MODES = ["show", "blur", "hide"], YouTubeSubs = class {
+  // src/subs/base.ts
+  var TRANSLATION_MODES = ["show", "blur", "hide"], VideoSubs = class {
     popup;
+    /** The video being watched ('' when none). */
     videoId = "";
-    tracks = [];
     src;
     cues = [];
     tokens = [];
@@ -1312,7 +1336,7 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
     counts = { fresh: 0, learning: 0, known: 0, new: 0 };
     fallbackTimer;
     domObserver;
-    /** True when mirroring YouTube's on-screen captions (no track was captured). */
+    /** True when mirroring the site's on-screen subtitles (no track was captured). */
     live = !1;
     wasOn = !1;
     hoverArmed = !1;
@@ -1320,12 +1344,10 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
     pendingCues;
     shadowTimer;
     videoTitle = "";
-    /** Gemini fallback for videos with no Chinese captions. */
+    /** Gemini subtitles for videos without Chinese ones (YouTube only). */
     gemini = { state: "idle" };
-    checkedGemini = !1;
-    /** The player's caption list was read for this video. */
+    /** The site's track list was read for this video. */
     tracksRead = !1;
-    kickTimers = [];
     constructor(popup) {
       this.popup = popup, this.host = document.createElement("div"), this.host.dataset.cbOwn = "", this.host.hidden = !0, this.root = this.host.attachShadow({ mode: "closed" });
       let style = document.createElement("style");
@@ -1338,142 +1360,66 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
         this.hoverArmed && (this.hoverArmed = !1, this.hoverPause(!0));
       }), box2.addEventListener("mouseleave", () => this.hoverPause(!1)), this.zh.addEventListener("mouseover", (e) => this.onTokenHover(e)), this.zh.addEventListener("mouseout", () => this.popup.hideSoon()), this.zh.addEventListener("click", (e) => this.onTokenClick(e)), this.popup.onHide(() => {
         this.clickStamped = "", this.shownAt = "", this.maybeResume();
-      }), import_browser_polyfill_min.default.runtime.onMessage.addListener((msg) => {
-        msg.type === "ytCaptions" && msg.url && msg.body && this.onBody(msg.url, msg.body), msg.type === "geminiProgress" && this.onGeminiProgress(msg);
       }), this.controls = new Controls(this), this.transcript = new Transcript(this), state.onChange(() => {
         this.applyEnabled(), this.renderLine(!0);
-      }), onKeydown((e) => this.onKey(e)), document.addEventListener("yt-navigate-finish", () => this.checkVideo()), window.addEventListener("pagehide", () => this.flushWatch()), setInterval(() => this.checkVideo(), 1e3), new ResizeObserver(() => this.resize()).observe(document.documentElement), this.checkVideo(), this.tick = this.tick.bind(this), this.wake();
-    }
-    player() {
-      return pagePlayer();
+      }), onKeydown((e) => this.onKey(e)), window.addEventListener("pagehide", () => this.flushWatch()), new ResizeObserver(() => this.resize()).observe(document.documentElement), this.tick = this.tick.bind(this);
     }
     videoEl = null;
     video() {
       if (this.videoEl?.isConnected) return this.videoEl;
-      this.videoEl = document.querySelector("#movie_player video");
+      this.videoEl = this.findVideo();
       for (let ev of ["play", "playing", "seeked", "loadeddata", "ratechange"]) this.videoEl?.addEventListener(ev, () => this.wake());
       return this.videoEl;
+    }
+    /** The video's position in the subtitles' time (seconds). */
+    now(v) {
+      return v.currentTime;
+    }
+    /** Jump to a time in the subtitles' time (seconds). */
+    seekVideo(t) {
+      let v = this.video();
+      v && (v.currentTime = t);
+    }
+    pauseVideo() {
+      this.video()?.pause();
+    }
+    playVideo() {
+      this.video()?.play();
     }
     /** Light on the browser: the per-frame loop runs only while a video with subtitles plays. */
     ticking = !1;
     wake() {
       this.ticking || (this.ticking = !0, this.lastTick = 0, requestAnimationFrame(this.tick));
     }
-    currentId() {
-      return location.pathname !== "/watch" ? "" : new URLSearchParams(location.search).get("v") ?? "";
+    /** While the frame loop sleeps (paused video), still follow the site's controls showing and hiding. */
+    followControls() {
+      this.ticking || this.setLow(!this.controlsShown());
     }
-    checkVideo() {
-      let id = this.currentId();
-      if (this.ticking || this.host.classList.toggle("low", !!this.host.parentElement?.classList.contains("ytp-autohide")), id === this.videoId) {
-        id && !this.src && this.findTracks(), id && this.controls.mount();
-        return;
-      }
-      this.flushWatch(), this.videoId = id, this.reset(), id && (state.loadStatuses(), this.findTracks(), import_browser_polyfill_min.default.runtime.sendMessage({ type: "ytCached" }).then((list) => {
-        for (let item of list) this.onBody(item.url, item.body);
-      }));
+    /** Our line drops when the site's controls hide; the switch may follow them (switchVisible). */
+    setLow(low) {
+      this.host.classList.contains("low") !== low && (this.host.classList.toggle("low", low), this.controls.render());
+    }
+    /** Whether the 中 switch shows now (YouTube: always, it sits in the control bar). */
+    switchVisible() {
+      return !0;
     }
     reset() {
-      clearTimeout(this.fallbackTimer), this.kickTimers.forEach(clearTimeout), this.kickTimers = [], this.tracksRead = !1, this.domObserver?.disconnect(), this.domObserver = void 0, this.live = !1, this.tracks = [], this.src = void 0, this.cues = [], this.tokens = [], this.trans = [], this.notes = [], this.trCues = void 0, this.idx = -2, this.requestedTr = !1, this.gemini = { state: "idle" }, this.checkedGemini = !1, this.counts = { fresh: 0, learning: 0, known: 0, new: 0 }, this.clickStamped = "", this.pendingCues = void 0, clearTimeout(this.shadowTimer), this.loop = !1, this.shadow = !1, this.host.hidden = !0, document.documentElement.classList.remove("cb-subs-on"), this.transcript?.refresh();
+      clearTimeout(this.fallbackTimer), this.tracksRead = !1, this.domObserver?.disconnect(), this.domObserver = void 0, this.live = !1, this.src = void 0, this.cues = [], this.tokens = [], this.trans = [], this.notes = [], this.trCues = void 0, this.idx = -2, this.requestedTr = !1, this.gemini = { state: "idle" }, this.counts = { fresh: 0, learning: 0, known: 0, new: 0 }, this.clickStamped = "", this.pendingCues = void 0, clearTimeout(this.shadowTimer), this.loop = !1, this.shadow = !1, this.host.hidden = !0, document.documentElement.classList.remove("cb-subs-on"), this.transcript?.refresh();
     }
-    findTracks() {
-      let p = this.player();
-      if (!p?.getPlayerResponse) return;
-      let resp;
-      try {
-        resp = p.getPlayerResponse();
-      } catch {
-        return;
-      }
-      if (!resp || resp.videoDetails?.videoId !== this.videoId) return;
-      let list = resp.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
-      this.tracks = [...list].map((t) => ({
-        languageCode: String(t.languageCode),
-        kind: t.kind ? String(t.kind) : void 0,
-        name: String(t.name?.simpleText ?? t.name?.runs?.[0]?.text ?? t.languageCode),
-        vssId: t.vssId ? String(t.vssId) : void 0,
-        isTranslatable: !!t.isTranslatable
-      })), this.tracksRead = !0;
-      let zh = pickChinese(this.tracks);
-      if (!zh) {
-        if (this.controls.mount(), !this.checkedGemini) {
-          this.checkedGemini = !0;
-          let id2 = this.videoId;
-          import_browser_polyfill_min.default.runtime.sendMessage({ type: "geminiCached", videoId: id2 }).then((c) => {
-            !c || this.videoId !== id2 || this.cues.length || (Array.isArray(c) ? this.applyGemini(c, !1) : this.applyGemini(c.lines, c.translated));
-          });
-        }
-        return;
-      }
-      this.src = zh;
-      let id = this.videoId;
-      this.kickTimers.forEach(clearTimeout), this.kickTimers = [0, 1e3, 2e3, 3200, 5e3, 8e3, 12e3].map(
-        (ms, k) => setTimeout(() => {
-          if (!(this.videoId !== id || this.cues.length || this.src !== zh)) {
-            if (k < 2) return this.setTrack(zh);
-            this.restartCaptions(), setTimeout(() => this.videoId === id && !this.cues.length && this.setTrack(zh), 600);
-          }
-        }, ms)
-      ), clearTimeout(this.fallbackTimer), this.fallbackTimer = setTimeout(() => {
-        !this.cues.length && this.videoId === id && this.startDomFallback();
-      }, 9e3);
-    }
-    /** Like switching YouTube's CC off and on: reload the player's captions module. */
-    restartCaptions() {
-      let p = this.player();
-      try {
-        p?.unloadModule?.("captions"), p?.loadModule?.("captions");
-      } catch {
-      }
-    }
-    /** What the panel says about captions: still looking, loading the Chinese track, none, or ready. */
+    /** What the panel says about subtitles: still looking, loading the Chinese track, none, or ready. */
     get captionState() {
       return this.cues.length ? "ready" : this.src ? "loading" : this.tracksRead ? "none" : "finding";
     }
-    /** Ask the player to show a track; it downloads it and we capture the body. */
-    setTrack(track, tlang) {
-      let p = this.player();
-      if (p)
-        try {
-          p.loadModule?.("captions");
-          let native = [...p.getOption?.("captions", "tracklist") ?? []].find((t) => t.languageCode === track.languageCode && (t.kind ?? "") === (track.kind ?? "")), obj = native ? { ...native } : { languageCode: track.languageCode, kind: track.kind ?? "" };
-          tlang && (obj.translationLanguage = { languageCode: tlang, languageName: tlang }), p.setOption("captions", "track", typeof cloneInto == "function" ? cloneInto(obj, window) : obj);
-        } catch (e) {
-          console.warn("[chinese-brain] setTrack", e);
-        }
-    }
-    async onBody(url, body) {
-      let info = urlInfo(url);
-      if (info.v && info.v !== this.videoId) return;
-      let cues;
-      try {
-        cues = parseTimedText(body);
-      } catch {
-        return;
-      }
-      if (!cues.length) return;
-      let want = TRANS_LANG, isZh = /^zh/i.test(info.lang);
-      if (info.tlang) {
-        info.tlang.split("-")[0] === want && this.setTranslation(cues);
-        return;
-      }
-      if (isZh) {
-        if (this.src && this.src.languageCode !== info.lang && this.cues.length || sameCues(withoutNotes(cues), this.cues)) return;
-        this.src || (this.src = { languageCode: info.lang, kind: info.kind || void 0, name: info.lang }), await this.setSource(cues);
-        return;
-      }
-      info.lang.split("-")[0] === want && this.setTranslation(cues);
-    }
     /**
-     * Fallback when no caption download was captured: read the text YouTube
-     * renders on screen and show it as a single live line (no timing, no
-     * second line). Keeps lookup and coloring working.
+     * Fallback when no subtitle track was captured: read the text the site renders on screen
+     * and show it as a single live line (no timing, no second line). Keeps lookup and coloring working.
      */
     startDomFallback() {
-      let p = document.getElementById("movie_player");
-      if (!p) return;
+      let p = this.nativeTextRoot() ?? this.playerEl();
+      if (!p || this.domObserver) return;
       this.live = !0;
       let last = "", read = async () => {
-        let text = [...p.querySelectorAll(".ytp-caption-segment")].map((s) => s.textContent ?? "").join(" ").trim();
+        let root = this.nativeTextRoot(), text = root ? this.nativeText(root).trim() : "";
         if (text === last || !this.live || (last = text, !CJK.test(text))) return;
         let id = this.videoId, split = splitNote(text), [toks] = await import_browser_polyfill_min.default.runtime.sendMessage({ type: "segment", lines: [split.text] });
         this.videoId !== id || !this.live || (this.cues = [{ start: 0, end: Number.MAX_SAFE_INTEGER, text: split.text }], this.tokens = [toks], this.notes = [split.note], this.trans = [], this.idx = -2, this.mount());
@@ -1481,21 +1427,13 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
       this.domObserver = new MutationObserver(() => void read()), this.domObserver.observe(p, { subtree: !0, childList: !0, characterData: !0 }), read();
     }
     async setSource(raw) {
-      this.live && (this.live = !1, this.domObserver?.disconnect());
+      this.live && (this.live = !1, this.domObserver?.disconnect(), this.domObserver = void 0);
       let id = this.videoId, split = raw.map((c) => splitNote(c.text)), cues = raw.map((c, i) => ({ ...c, text: split[i].text }));
       this.pendingCues = cues;
       let tokens = await import_browser_polyfill_min.default.runtime.sendMessage({ type: "segment", lines: cues.map((c) => c.text) });
-      if (!(this.videoId !== id || this.pendingCues !== cues) && (this.cues = cues, this.tokens = tokens, this.notes = split.map((x) => x.note), this.idx = -2, this.videoTitle = document.title.replace(/ - YouTube$/, ""), this.trCues && (this.trans = alignTranslation(this.cues, this.trCues)), this.computeCoverage(), this.mount(), this.transcript.refresh(), !this.requestedTr && !this.trCues && this.src)) {
-        this.requestedTr = !0;
-        let want = TRANS_LANG, manual = pickTranslation(this.tracks, want);
-        setTimeout(() => {
-          manual ? this.setTrack(manual) : this.src?.isTranslatable !== !1 && this.setTrack(this.src, want), setTimeout(() => this.src && this.setTrack(this.src), 2500);
-        }, 300);
-        let id2 = this.videoId;
-        setTimeout(() => {
-          this.trCues || this.videoId !== id2 || !this.cues.length || this.live || this.translateFallback();
-        }, 6e3);
-      }
+      this.videoId !== id || this.pendingCues !== cues || (this.cues = cues, this.tokens = tokens, this.notes = split.map((x) => x.note), this.idx = -2, this.videoTitle = this.pageTitle(), this.trCues && (this.trans = alignTranslation(this.cues, this.trCues)), this.computeCoverage(), this.mount(), this.transcript.refresh(), !this.requestedTr && !this.trCues && this.src && (this.requestedTr = !0, this.requestTranslation(), setTimeout(() => {
+        this.trCues || this.videoId !== id || !this.cues.length || this.live || this.translateFallback();
+      }, 6e3)));
     }
     async translateFallback() {
       let id = this.videoId, cues = this.cues, lines = cues.map((c) => c.text), res = await import_browser_polyfill_min.default.runtime.sendMessage({
@@ -1516,7 +1454,7 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
           !t.word || !CJK.test(t.text) || c[state.status(t.word) ?? "new"]++;
       this.counts = c;
     }
-    /** Known share of the running words, 0..1 (undefined without captions). */
+    /** Known share of the running words, 0..1 (undefined without subtitles). */
     get coverage() {
       let c = this.counts, total = c.fresh + c.learning + c.known + c.new;
       return total ? c.known / total : void 0;
@@ -1524,27 +1462,13 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
     get videoActive() {
       return !!this.videoId;
     }
-    /** Opt-in, per video: subtitles from Gemini with the user's key (translated into Mandarin if the video isn't). */
+    /** Gemini can make subtitles for this site's videos (YouTube). */
+    get canGemini() {
+      return !1;
+    }
     async transcribeWithGemini() {
-      let id = this.videoId;
-      this.gemini = { state: "working", done: 0, total: 0 }, this.controls.render();
-      let res = await import_browser_polyfill_min.default.runtime.sendMessage({
-        type: "gemini",
-        videoId: id,
-        duration: this.video()?.duration
-      });
-      this.videoId === id && (res.lines?.length && this.applyGemini(res.lines, res.translated), this.gemini = res.error ? { state: "error", error: res.error } : { state: "idle" }, this.controls.render());
     }
-    /** Throw away this video's saved Gemini subtitles and make new ones. */
     async redoGemini() {
-      await import_browser_polyfill_min.default.runtime.sendMessage({ type: "geminiForget", videoId: this.videoId }), await this.transcribeWithGemini();
-    }
-    /** Parts of a long video arrive one by one: show them as they come. */
-    onGeminiProgress(p) {
-      p.videoId !== this.videoId || this.gemini.state !== "working" || (this.gemini = { state: "working", done: p.done, total: p.total, pct: p.pct }, p.lines.length && p.lines.length !== this.cues.length && this.applyGemini(p.lines, !1), this.controls.render());
-    }
-    applyGemini(lines, translated) {
-      this.src = { languageCode: "zh-TW", name: translated ? "Gemini (translated)" : "Gemini transcript" }, this.requestedTr = !0, this.trCues = lines.map((l) => ({ start: l.start, end: l.end, text: l.en })), this.trans = lines.map((l) => l.en), this.setSource(lines.map((l) => ({ start: l.start, end: l.end, text: l.zh })));
     }
     get hasSubs() {
       return this.cues.length > 0;
@@ -1577,8 +1501,8 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
       this.popup.hideSoon();
     }
     seekTo(i) {
-      let v = this.video(), c = this.cues[i];
-      !v || !c || (v.currentTime = c.start + 0.01, this.shadowDone = -1);
+      let c = this.cues[i];
+      !this.video() || !c || (this.seekVideo(c.start + 0.01), this.shadowDone = -1);
     }
     toggleLoop() {
       this.loop = !this.loop, this.controls.render();
@@ -1586,20 +1510,17 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
     toggleShadow() {
       this.shadow = !this.shadow, this.shadowDone = -1, this.controls.render();
     }
-    /** The player switch: our subtitles on or off (YouTube's own come back when off). */
+    /** The player switch: our subtitles on or off (the site's own come back when off). */
     applyEnabled() {
       let on = state.settings.ytEnabled && this.cues.length > 0;
-      this.host.hidden = !on, on && this.wake(), this.host.classList.toggle("dark", state.settings.subStyle === "dark"), document.documentElement.classList.toggle("cb-subs-on", on), this.wasOn && !on && this.popup.src === "yt" && this.popup.hide(), this.wasOn = on, this.transcript?.setSuspended(!state.settings.ytEnabled);
+      this.host.hidden = !on, on && this.wake(), this.host.classList.toggle("dark", state.settings.subStyle === "dark"), document.documentElement.classList.toggle("cb-subs-on", on), this.wasOn && !on && this.popup.src === this.site && this.popup.hide(), this.wasOn = on, this.transcript?.setSuspended(!state.settings.ytEnabled);
     }
     mount() {
-      let p = document.getElementById("movie_player");
-      p && (this.host.parentNode !== p && p.append(this.host), this.applyEnabled(), this.controls.mount(), this.cssDone || (this.cssDone = !0, import_browser_polyfill_min.default.runtime.sendMessage({
-        type: "insertCSS",
-        css: "html.cb-subs-on .ytp-caption-window-container{display:none!important}"
-      })), this.resize());
+      let p = this.playerEl();
+      p && (this.host.parentNode !== p && p.append(this.host), this.applyEnabled(), this.controls.mount(), this.cssDone || (this.cssDone = !0, import_browser_polyfill_min.default.runtime.sendMessage({ type: "insertCSS", css: this.nativeCss })), this.resize());
     }
     resize() {
-      let p = document.getElementById("movie_player");
+      let p = this.playerEl();
       if (!p) return;
       let h2 = p.clientHeight || 480, w2 = p.clientWidth || 854, scale = Math.max(h2 / 720, w2 / 1280), fs = Math.max(14, Math.min(60, state.settings.subFontSize * scale, h2 / 7));
       this.host.style.setProperty("--fs", `${fs}px`);
@@ -1615,21 +1536,19 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
         return;
       }
       v.paused ? this.ticking = !1 : requestAnimationFrame(this.tick);
-      let t = v.currentTime, dt = this.lastTick ? (now - this.lastTick) / 1e3 : 0;
-      this.lastTick = now, !v.paused && dt < 1 && (this.watchSecs += dt);
-      let p = this.host.parentElement;
-      this.host.classList.toggle("low", !!p?.classList.contains("ytp-autohide"));
+      let t = this.now(v), dt = this.lastTick ? (now - this.lastTick) / 1e3 : 0;
+      this.lastTick = now, !v.paused && dt < 1 && (this.watchSecs += dt), this.setLow(!this.controlsShown());
       let cur = this.idx >= 0 ? this.cues[this.idx] : void 0;
       if (cur && t >= cur.end - 0.05 && t < cur.end + 0.5) {
         if (this.loop) {
-          v.currentTime = cur.start;
+          this.seekVideo(cur.start);
           return;
         }
         if (this.shadow && this.shadowDone !== this.idx && !v.paused) {
-          this.shadowDone = this.idx, v.pause();
+          this.shadowDone = this.idx, this.pauseVideo();
           let wait = Math.max(1.5, (cur.end - cur.start) * state.settings.shadowFactor);
           clearTimeout(this.shadowTimer), this.shadowTimer = setTimeout(() => {
-            !this.shadow || !v.paused || (this.popup.visible || this.root.querySelector(".box:hover") ? this.pausedByUs = !0 : v.play());
+            !this.shadow || !v.paused || (this.popup.visible || this.root.querySelector(".box:hover") ? this.pausedByUs = !0 : this.playVideo());
           }, wait * 1e3);
           return;
         }
@@ -1682,7 +1601,7 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
       let seq = ++this.showSeq, hit = this.tokenAt(e);
       if (!hit) return;
       let { span, tok, line } = hit, at = `${span.dataset.line ?? "sub"}:${line}:${span.dataset.k}`;
-      if (!pinned && this.popup.visible && !this.popup.pinned && this.popup.src === "yt" && this.shownAt === at) {
+      if (!pinned && this.popup.visible && !this.popup.pinned && this.popup.src === this.site && this.shownAt === at) {
         this.popup.cancelHide();
         return;
       }
@@ -1694,17 +1613,17 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
       span.getRootNode().querySelectorAll(".tok.active").forEach((el3) => el3.classList.remove("active")), span.classList.add("active");
       let cue = this.cues[line], trLine = stripNote(this.trans[line] ?? "", this.notes[line] ?? ""), ctx2 = {
         text: cue.text + (trLine ? ` \u2014 ${trLine}` : ""),
-        url: location.href.split("&")[0],
-        title: document.title.replace(/ - YouTube$/, ""),
-        t: Math.floor(cue.start),
+        url: this.shareUrl(),
+        title: this.pageTitle(),
+        t: this.live ? void 0 : Math.floor(cue.start),
         at: Date.now(),
-        src: "yt"
+        src: this.site
       }, cursor = e instanceof MouseEvent ? { x: e.clientX, y: e.clientY } : void 0;
       await this.popup.show({
         matches,
         rect: span.getBoundingClientRect(),
         cursor,
-        src: "yt",
+        src: this.site,
         ctx: ctx2,
         pinned
       });
@@ -1722,17 +1641,16 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
     }
     hoverPause(enter) {
       let v = this.video();
-      !v || !state.settings.pauseOnHover || (enter ? v.paused || (v.pause(), this.pausedByUs = !0) : setTimeout(() => this.maybeResume(), 250));
+      !v || !state.settings.pauseOnHover || (enter ? v.paused || (this.pauseVideo(), this.pausedByUs = !0) : setTimeout(() => this.maybeResume(), 250));
     }
     maybeResume() {
-      let v = this.video();
-      !v || !this.pausedByUs || this.popup.visible || this.root.querySelector(".box:hover") || (this.pausedByUs = !1, v.play());
+      !this.video() || !this.pausedByUs || this.popup.visible || this.root.querySelector(".box:hover") || (this.pausedByUs = !1, this.playVideo());
     }
     seekLine(delta) {
       let v = this.video();
       if (!v || !this.cues.length) return;
-      let base = this.idx >= 0 ? this.idx : cueBefore(this.cues, v.currentTime), j = Math.max(0, Math.min(this.cues.length - 1, base + delta));
-      v.currentTime = this.cues[j].start + 0.01, this.shadowDone = -1, delta === 0 && v.paused && v.play();
+      let base = this.idx >= 0 ? this.idx : cueBefore(this.cues, this.now(v)), j = Math.max(0, Math.min(this.cues.length - 1, base + delta));
+      this.seekVideo(this.cues[j].start + 0.01), this.shadowDone = -1, delta === 0 && v.paused && this.playVideo();
     }
     onKey(e) {
       if (this.popup.editKey(e)) return;
@@ -1777,7 +1695,7 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
     flushWatch() {
       this.watchSecs > 30 && this.videoId && import_browser_polyfill_min.default.runtime.sendMessage({
         type: "watch",
-        url: `https://www.youtube.com/watch?v=${this.videoId}`,
+        url: this.shareUrl(),
         title: this.videoTitle,
         secs: Math.round(this.watchSecs),
         coverage: this.coverage,
@@ -1790,6 +1708,438 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
   }
   function sameCues(a, b) {
     return a.length === b.length && a[0]?.text === b[0]?.text && a[a.length - 1]?.text === b[b.length - 1]?.text;
+  }
+
+  // src/platform/yt-player.ts
+  init_browser_shim();
+
+  // src/platform/yt-bridge.ts
+  init_browser_shim();
+  var CALL_EVENT = "cb-yt-player-call-v1", REPLY_EVENT = "cb-yt-player-reply-v1";
+
+  // src/platform/yt-player.ts
+  function call(method, args) {
+    let reply, onReply = (e) => reply = e.detail;
+    document.addEventListener(REPLY_EVENT, onReply);
+    try {
+      document.dispatchEvent(new CustomEvent(CALL_EVENT, { detail: JSON.stringify({ method, args }) }));
+    } finally {
+      document.removeEventListener(REPLY_EVENT, onReply);
+    }
+    if (typeof reply != "string") return;
+    let r = JSON.parse(reply);
+    if (r.error) throw new Error(r.error);
+    return r.value ?? void 0;
+  }
+  function pagePlayer() {
+    if (document.getElementById("movie_player"))
+      return {
+        getPlayerResponse: () => call("getPlayerResponse", []),
+        getOption: (module, key) => call("getOption", [module, key]),
+        setOption: (module, key, value) => call("setOption", [module, key, value]),
+        loadModule: (module) => call("loadModule", [module]),
+        unloadModule: (module) => call("unloadModule", [module])
+      };
+  }
+
+  // src/youtube/index.ts
+  var YouTubeSubs = class extends VideoSubs {
+    site = "yt";
+    nativeCss = "html.cb-subs-on .ytp-caption-window-container{display:none!important}";
+    tracks = [];
+    checkedGemini = !1;
+    kickTimers = [];
+    constructor(popup) {
+      super(popup), import_browser_polyfill_min.default.runtime.onMessage.addListener((msg) => {
+        msg.type === "ytCaptions" && msg.url && msg.body && this.onBody(msg.url, msg.body), msg.type === "geminiProgress" && this.onGeminiProgress(msg);
+      }), document.addEventListener("yt-navigate-finish", () => this.checkVideo()), setInterval(() => this.checkVideo(), 1e3), this.checkVideo(), this.wake();
+    }
+    player() {
+      return pagePlayer();
+    }
+    playerEl() {
+      return document.getElementById("movie_player");
+    }
+    findVideo() {
+      return document.querySelector("#movie_player video");
+    }
+    controlsShown() {
+      return !this.playerEl()?.classList.contains("ytp-autohide");
+    }
+    pageTitle() {
+      return document.title.replace(/ - YouTube$/, "");
+    }
+    shareUrl() {
+      return `https://www.youtube.com/watch?v=${this.videoId}`;
+    }
+    nativeTextRoot() {
+      return this.playerEl();
+    }
+    nativeText(root) {
+      return [...root.querySelectorAll(".ytp-caption-segment")].map((s) => s.textContent ?? "").join(" ");
+    }
+    placeControls(switchHost, panelHost) {
+      let player = this.playerEl(), right = player?.querySelector(".ytp-right-controls-left") ?? player?.querySelector(".ytp-right-controls");
+      right && switchHost.parentNode !== right && right.prepend(switchHost), player && panelHost.parentNode !== player && player.append(panelHost);
+    }
+    /** In YouTube's side column when it is visible, otherwise inside the player. */
+    placeTranscript(host2) {
+      let flexy = document.querySelector("ytd-watch-flexy"), wide = !!document.fullscreenElement || flexy?.hasAttribute("theater") || flexy?.hasAttribute("fullscreen"), side = document.querySelector("#secondary-inner, #secondary"), player = this.playerEl(), inSide = !wide && !!side && side.offsetWidth > 0, parent = inSide ? side : player;
+      if (parent)
+        return host2.classList.toggle("side", inSide), host2.classList.toggle("over", !inSide), host2.style.height = inSide ? `${Math.max(360, player?.clientHeight ?? 480)}px` : "", host2.parentNode !== parent && (inSide ? parent.prepend(host2) : parent.append(host2)), inSide;
+    }
+    currentId() {
+      return location.pathname !== "/watch" ? "" : new URLSearchParams(location.search).get("v") ?? "";
+    }
+    checkVideo() {
+      let id = this.currentId();
+      if (this.followControls(), id === this.videoId) {
+        id && !this.src && this.findTracks(), id && this.controls.mount();
+        return;
+      }
+      this.flushWatch(), this.videoId = id, this.reset(), id && (state.loadStatuses(), this.findTracks(), import_browser_polyfill_min.default.runtime.sendMessage({ type: "ytCached" }).then((list) => {
+        for (let item of list) this.onBody(item.url, item.body);
+      }));
+    }
+    reset() {
+      this.kickTimers.forEach(clearTimeout), this.kickTimers = [], this.tracks = [], this.checkedGemini = !1, super.reset();
+    }
+    findTracks() {
+      let p = this.player();
+      if (!p?.getPlayerResponse) return;
+      let resp;
+      try {
+        resp = p.getPlayerResponse();
+      } catch {
+        return;
+      }
+      if (!resp || resp.videoDetails?.videoId !== this.videoId) return;
+      let list = resp.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
+      this.tracks = [...list].map((t) => ({
+        languageCode: String(t.languageCode),
+        kind: t.kind ? String(t.kind) : void 0,
+        name: String(t.name?.simpleText ?? t.name?.runs?.[0]?.text ?? t.languageCode),
+        vssId: t.vssId ? String(t.vssId) : void 0,
+        isTranslatable: !!t.isTranslatable
+      })), this.tracksRead = !0;
+      let zh = pickChinese(this.tracks);
+      if (!zh) {
+        if (this.controls.mount(), !this.checkedGemini) {
+          this.checkedGemini = !0;
+          let id2 = this.videoId;
+          import_browser_polyfill_min.default.runtime.sendMessage({ type: "geminiCached", videoId: id2 }).then((c) => {
+            !c || this.videoId !== id2 || this.cues.length || (Array.isArray(c) ? this.applyGemini(c, !1) : this.applyGemini(c.lines, c.translated));
+          });
+        }
+        return;
+      }
+      this.src = zh;
+      let id = this.videoId;
+      this.kickTimers.forEach(clearTimeout), this.kickTimers = [0, 1e3, 2e3, 3200, 5e3, 8e3, 12e3].map(
+        (ms, k) => setTimeout(() => {
+          if (!(this.videoId !== id || this.cues.length || this.src !== zh)) {
+            if (k < 2) return this.setTrack(zh);
+            this.restartCaptions(), setTimeout(() => this.videoId === id && !this.cues.length && this.setTrack(zh), 600);
+          }
+        }, ms)
+      ), clearTimeout(this.fallbackTimer), this.fallbackTimer = setTimeout(() => {
+        !this.cues.length && this.videoId === id && this.startDomFallback();
+      }, 9e3);
+    }
+    /** Like switching YouTube's CC off and on: reload the player's captions module. */
+    restartCaptions() {
+      let p = this.player();
+      try {
+        p?.unloadModule?.("captions"), p?.loadModule?.("captions");
+      } catch {
+      }
+    }
+    /** Ask the player to show a track; it downloads it and we capture the body. */
+    setTrack(track, tlang) {
+      let p = this.player();
+      if (p)
+        try {
+          p.loadModule?.("captions");
+          let native = [...p.getOption?.("captions", "tracklist") ?? []].find((t) => t.languageCode === track.languageCode && (t.kind ?? "") === (track.kind ?? "")), obj = native ? { ...native } : { languageCode: track.languageCode, kind: track.kind ?? "" };
+          tlang && (obj.translationLanguage = { languageCode: tlang, languageName: tlang }), p.setOption("captions", "track", typeof cloneInto == "function" ? cloneInto(obj, window) : obj);
+        } catch (e) {
+          console.warn("[chinese-brain] setTrack", e);
+        }
+    }
+    async onBody(url, body) {
+      let info = urlInfo(url);
+      if (info.v && info.v !== this.videoId) return;
+      let cues;
+      try {
+        cues = parseTimedText(body);
+      } catch {
+        return;
+      }
+      if (!cues.length) return;
+      let want = TRANS_LANG, isZh = /^zh/i.test(info.lang);
+      if (info.tlang) {
+        info.tlang.split("-")[0] === want && this.setTranslation(cues);
+        return;
+      }
+      if (isZh) {
+        if (this.src && this.src.languageCode !== info.lang && this.cues.length || sameCues(withoutNotes(cues), this.cues)) return;
+        this.src || (this.src = { languageCode: info.lang, kind: info.kind || void 0, name: info.lang }), await this.setSource(cues);
+        return;
+      }
+      info.lang.split("-")[0] === want && this.setTranslation(cues);
+    }
+    /** A real English track if there is one, else YouTube's auto-translation. */
+    requestTranslation() {
+      let manual = pickTranslation(this.tracks, TRANS_LANG);
+      setTimeout(() => {
+        manual ? this.setTrack(manual) : this.src?.isTranslatable !== !1 && this.setTrack(this.src, TRANS_LANG), setTimeout(() => this.src && this.setTrack(this.src), 2500);
+      }, 300);
+    }
+    get canGemini() {
+      return !0;
+    }
+    /** Opt-in, per video: subtitles from Gemini with the user's key (translated into Mandarin if the video isn't). */
+    async transcribeWithGemini() {
+      let id = this.videoId;
+      this.gemini = { state: "working", done: 0, total: 0 }, this.controls.render();
+      let res = await import_browser_polyfill_min.default.runtime.sendMessage({
+        type: "gemini",
+        videoId: id,
+        duration: this.video()?.duration
+      });
+      this.videoId === id && (res.lines?.length && this.applyGemini(res.lines, res.translated), this.gemini = res.error ? { state: "error", error: res.error } : { state: "idle" }, this.controls.render());
+    }
+    /** Throw away this video's saved Gemini subtitles and make new ones. */
+    async redoGemini() {
+      await import_browser_polyfill_min.default.runtime.sendMessage({ type: "geminiForget", videoId: this.videoId }), await this.transcribeWithGemini();
+    }
+    /** Parts of a long video arrive one by one: show them as they come. */
+    onGeminiProgress(p) {
+      p.videoId !== this.videoId || this.gemini.state !== "working" || (this.gemini = { state: "working", done: p.done, total: p.total, pct: p.pct }, p.lines.length && p.lines.length !== this.cues.length && this.applyGemini(p.lines, !1), this.controls.render());
+    }
+    applyGemini(lines, translated) {
+      this.src = { languageCode: "zh-TW", name: translated ? "Gemini (translated)" : "Gemini transcript" }, this.requestedTr = !0, this.trCues = lines.map((l) => ({ start: l.start, end: l.end, text: l.en })), this.trans = lines.map((l) => l.en), this.setSource(lines.map((l) => ({ start: l.start, end: l.end, text: l.zh })));
+    }
+  };
+
+  // src/netflix/index.ts
+  init_browser_shim();
+
+  // src/platform/nf-bridge.ts
+  init_browser_shim();
+  var NF_TAG = "__chineseBrainNetflix_v1", NF_CALL = "cb-nf-player-call-v1", NF_REPLY = "cb-nf-player-reply-v1";
+
+  // src/netflix/player.ts
+  init_browser_shim();
+  function nfCall(method, ...args) {
+    let reply, onReply = (e) => reply = e.detail;
+    document.addEventListener(NF_REPLY, onReply);
+    try {
+      document.dispatchEvent(new CustomEvent(NF_CALL, { detail: JSON.stringify({ method, args }) }));
+    } finally {
+      document.removeEventListener(NF_REPLY, onReply);
+    }
+    if (typeof reply != "string") return { ok: !1 };
+    try {
+      let r = JSON.parse(reply);
+      return r.missing || r.error ? { ok: !1 } : { ok: !0, value: r.value ?? void 0 };
+    } catch {
+      return { ok: !1 };
+    }
+  }
+
+  // src/netflix/tracks.ts
+  init_browser_shim();
+  var TEXT_PROFILES = ["webvtt-lssdh-ios8", "dfxp-ls-sdh", "simplesdh", "imsc1.1"];
+  var ZH_ORDER2 = ["zh-hant", "zh-tw", "zh", "cmn", "zh-hans", "zh-cn", "zh-sg", "zh-hk", "yue"];
+  function langRank(lang) {
+    let l = lang.toLowerCase(), i = ZH_ORDER2.findIndex((c) => l === c || l.startsWith(`${c}-`));
+    return i < 0 ? -1 : i;
+  }
+  function pickChinese2(tracks) {
+    let score = (t) => langRank(t.lang) * 10 + (t.kind === "subtitles" ? 0 : 5) + (Object.keys(t.urls).length ? 0 : 1);
+    return tracks.filter((t) => !t.forced && langRank(t.lang) >= 0).sort((a, b) => score(a) - score(b))[0];
+  }
+  function pickTranslation2(tracks, lang) {
+    let ok = tracks.filter((t) => !t.forced && t.lang.toLowerCase().split("-")[0] === lang && Object.keys(t.urls).length);
+    return ok.find((t) => t.kind === "subtitles") ?? ok[0];
+  }
+  function subtitleUrl(t) {
+    for (let p of TEXT_PROFILES) if (t.urls[p]) return t.urls[p];
+  }
+  function watchId(path) {
+    return /^\/watch\/(\d+)/.exec(path)?.[1] ?? "";
+  }
+
+  // src/netflix/index.ts
+  var NetflixSubs = class extends VideoSubs {
+    site = "nf";
+    // Hidden, not removed: the live fallback still reads the text Netflix writes there.
+    nativeCss = "html.cb-subs-on .player-timedtext,html.cb-subs-on .image-based-timed-text{visibility:hidden!important}";
+    manifests = /* @__PURE__ */ new Map();
+    /** Subtitle files asked for (by address), so each is downloaded once. */
+    fetched = /* @__PURE__ */ new Set();
+    askedTrack = !1;
+    /** Netflix's position minus the <video>'s (seconds); 0 unless they really differ. */
+    offset = 0;
+    lastMove = 0;
+    title = "";
+    barReadAt = 0;
+    shownVal = !0;
+    constructor(popup) {
+      super(popup), window.addEventListener("message", (e) => {
+        if (e.source !== window || e.origin !== location.origin) return;
+        let d = e.data;
+        if (!d || typeof d != "object" || d[NF_TAG] !== 1 || typeof d.manifest != "string") return;
+        let m;
+        try {
+          m = JSON.parse(d.manifest);
+        } catch {
+          return;
+        }
+        isManifest(m) && this.addManifest(m);
+      }), document.addEventListener("mousemove", () => this.lastMove = Date.now(), { capture: !0, passive: !0 }), setInterval(() => this.checkVideo(), 1e3), this.checkVideo(), this.wake();
+    }
+    playerEl() {
+      return document.querySelector(".watch-video--player-view") ?? document.querySelector('[data-uia="player"]') ?? document.querySelector(".watch-video") ?? this.findVideo()?.parentElement ?? null;
+    }
+    findVideo() {
+      return document.querySelector(".watch-video video") ?? document.querySelector("video");
+    }
+    /** Netflix's control bar is on screen (it shows while the mouse moves). Read at most four times a second. */
+    controlsShown() {
+      let now = Date.now();
+      if (now - this.barReadAt < 250) return this.shownVal;
+      this.barReadAt = now;
+      let bar = document.querySelector('[data-uia="controls-standard"], .watch-video--bottom-controls-container');
+      if (bar) {
+        let r = bar.getBoundingClientRect(), cs = getComputedStyle(bar);
+        this.shownVal = r.height > 0 && cs.visibility !== "hidden" && Number(cs.opacity) > 0.05;
+      } else this.shownVal = now - this.lastMove < 3e3;
+      return this.shownVal;
+    }
+    /** Our switch shows with Netflix's controls (or while its panel is open), not over the film. */
+    switchVisible() {
+      return this.controlsShown() || this.controls.panelOpen;
+    }
+    pageTitle() {
+      let el3 = document.querySelector('[data-uia="video-title"]'), parts = el3 ? [...el3.children].map((c) => c.textContent?.trim() ?? "").filter(Boolean) : [], t = parts.length ? parts.join(" \xB7 ") : el3?.textContent?.trim() ?? "";
+      return t && (this.title = t), this.title || document.title;
+    }
+    shareUrl() {
+      return `https://www.netflix.com/watch/${this.videoId}`;
+    }
+    nativeTextRoot() {
+      return document.querySelector(".player-timedtext");
+    }
+    nativeText(root) {
+      let boxes = [...root.querySelectorAll(".player-timedtext-text-container")];
+      return (boxes.length ? boxes.map((b) => b.textContent ?? "").join(" ") : root.textContent ?? "").replace(/\s+/g, " ");
+    }
+    placeControls(switchHost, panelHost) {
+      let player = this.playerEl();
+      player && (switchHost.parentNode !== player && player.append(switchHost), panelHost.parentNode !== player && player.append(panelHost));
+    }
+    /** Always over the player, on the right (Netflix has no side column). */
+    placeTranscript(host2) {
+      let player = this.playerEl();
+      if (player)
+        return host2.classList.add("over", "nf"), host2.classList.remove("side"), host2.parentNode !== player && player.append(host2), !1;
+    }
+    /** Netflix's own position when it differs from the <video>'s (it can, with how Netflix streams). */
+    now(v) {
+      return v.currentTime + this.offset;
+    }
+    syncClock() {
+      let v = this.video(), r = nfCall("time");
+      if (!v || !r.ok || typeof r.value != "number" || !Number.isFinite(r.value)) return;
+      let off = r.value / 1e3 - v.currentTime;
+      this.offset = Math.abs(off) > 0.5 && Math.abs(off) < 6 * 3600 ? off : 0;
+    }
+    /** Netflix's player seeks; setting video.currentTime would break it (error M7375). */
+    seekVideo(t) {
+      nfCall("seek", Math.max(0, Math.round(t * 1e3))), this.wake();
+    }
+    pauseVideo() {
+      nfCall("pause").ok || this.video()?.pause();
+    }
+    playVideo() {
+      nfCall("play").ok || this.video()?.play();
+    }
+    mount() {
+      this.host.classList.add("nf"), super.mount();
+    }
+    checkVideo() {
+      let id = watchId(location.pathname);
+      if (this.followControls(), id === this.videoId) {
+        if (!id) return;
+        this.syncClock(), (!this.cues.length || this.live) && this.findTracks(), this.controls.mount(), this.cues.length && this.host.parentNode !== this.playerEl() && this.mount();
+        return;
+      }
+      if (this.flushWatch(), this.videoId = id, this.reset(), !id) return;
+      state.loadStatuses();
+      let r = nfCall("manifests");
+      if (r.ok && Array.isArray(r.value)) for (let m of r.value) isManifest(m) && this.addManifest(m);
+      this.findTracks(), clearTimeout(this.fallbackTimer), this.fallbackTimer = setTimeout(() => {
+        !this.cues.length && this.videoId === id && this.startDomFallback();
+      }, 12e3);
+    }
+    reset() {
+      this.askedTrack = !1, this.fetched.clear(), this.offset = 0, this.title = "", super.reset();
+    }
+    addManifest(m) {
+      m.movieId && (this.manifests.delete(m.movieId), this.manifests.set(m.movieId, m), this.manifests.size > 12 && this.manifests.delete(this.manifests.keys().next().value), this.videoId && (!this.cues.length || this.live ? this.findTracks() : this.trCues || this.fetchEnglish()));
+    }
+    /** This title's manifest: by the id in the address, else the one Netflix's player says it plays. */
+    manifest() {
+      let byUrl = this.manifests.get(this.videoId);
+      if (byUrl) return byUrl;
+      let r = nfCall("movieId");
+      return r.ok && r.value != null ? this.manifests.get(String(r.value)) : void 0;
+    }
+    findTracks() {
+      let m = this.manifest();
+      if (!m) return;
+      this.tracksRead = !0;
+      let zh = pickChinese2(m.tracks);
+      if (!zh) {
+        this.controls.mount();
+        return;
+      }
+      this.src = { languageCode: zh.lang, name: zh.name };
+      let url = subtitleUrl(zh);
+      if (!url) {
+        this.askedTrack || (this.askedTrack = !0, nfCall("setTextTrack", zh.id, zh.lang));
+        return;
+      }
+      this.load(zh, url, (cues) => this.setSource(cues));
+    }
+    async fetchEnglish() {
+      let m = this.manifest(), en = m && pickTranslation2(m.tracks, TRANS_LANG), url = en && subtitleUrl(en);
+      en && url && await this.load(en, url, (cues) => this.setTranslation(cues));
+    }
+    /** Download a subtitle file once, through the background (it fetches only Netflix's CDN). */
+    async load(track, url, use) {
+      if (this.fetched.has(url)) return;
+      this.fetched.add(url);
+      let id = this.videoId, body = await import_browser_polyfill_min.default.runtime.sendMessage({ type: "nfSubs", url });
+      if (this.videoId !== id || !body) return;
+      let cues;
+      try {
+        cues = parseTimedText(body);
+      } catch {
+        return;
+      }
+      if (!cues.length) return console.warn("[chinese-brain] Netflix subtitles: nothing in", track.lang);
+      await use(cues);
+    }
+    requestTranslation() {
+      this.fetchEnglish();
+    }
+  };
+  function isManifest(v) {
+    let m = v;
+    return !!m && typeof m == "object" && typeof m.movieId == "string" && Array.isArray(m.tracks) && m.tracks.every((t) => t && typeof t.lang == "string" && typeof t.id == "string" && t.urls && typeof t.urls == "object");
   }
 
   // src/content/bridge.ts
@@ -2814,7 +3164,7 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
     get visible() {
       return !!this.opts;
     }
-    /** Where the open card came from ('yt' subtitles or 'web'). */
+    /** Where the open card came from ('yt' or 'nf' subtitles, or 'web'). */
     get src() {
       return this.opts?.src;
     }
@@ -3360,7 +3710,9 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
   }), state.ready().then(() => {
     startBridge();
     let popup = new Popup();
-    new HoverLookup(popup), new PageColors(), window === window.top && /(^|\.)youtube\.com$/.test(location.hostname) ? new YouTubeSubs(popup) : onKeydown((e) => {
+    new HoverLookup(popup), new PageColors();
+    let top = window === window.top;
+    top && /(^|\.)youtube\.com$/.test(location.hostname) ? new YouTubeSubs(popup) : top && /(^|\.)netflix\.com$/.test(location.hostname) ? new NetflixSubs(popup) : onKeydown((e) => {
       popup.editKey(e) || popup.visible && cardTakes(e, popup.age(), popup.isHovered) && popup.handleKey(e) && (e.preventDefault(), e.stopImmediatePropagation());
     });
   }));
