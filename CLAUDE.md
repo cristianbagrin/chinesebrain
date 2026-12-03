@@ -2,9 +2,10 @@
 
 - **Ship to `main`.** When work is done and checks pass (`npm run typecheck`, `npm test`,
   `npm run build`, `npm run lint:ext`), merge it into `main` and push, in addition to any
-  session branch. Pushing `main` deploys the website (`site/`, Cloudflare Workers Builds) and,
-  when the version in `package.json` changed, releases the extension to the stores
-  (`.github/workflows/release.yml`). No pull request needed unless asked.
+  session branch. Pushing `main` deploys the website (`site/`, Cloudflare Workers Builds). The extension is never
+  published by a push: Chris tries a new version first (`npm run try`), and only when he says "publish" does it go out
+  (`gh workflow run release.yml`; Chrome first, then Firefox). The daily Store check workflow (`npm run stores`) fails
+  when a store lags. No pull request needed unless asked.
 - `dist/`, `dist-chrome/`, `site/public/brain/dashboard.js` and `site/public/site.js` (from
   `site/src/`) are committed: rebuild them (`npm run build`) before committing source changes.
 - The word list is the Dashboard, on the website only (`/brain/dashboard`). With the extension it talks to the

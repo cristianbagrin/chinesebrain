@@ -1,0 +1,25 @@
+# Every morning: does each store give people the latest released version? Fails (and GitHub emails Chris) when a
+# store is more than three days behind or Chrome refused the submission (scripts/store-status.mjs). Also by hand.
+name: Store check
+
+on:
+  schedule:
+    - cron: '0 1 * * *' # 9 am in Taipei
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Store versions
+        env:
+          CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_SERVICE_ACCOUNT: ${{ secrets.CWS_SERVICE_ACCOUNT }}
+        run: node scripts/store-status.mjs

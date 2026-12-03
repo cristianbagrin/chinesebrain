@@ -1,23 +1,21 @@
-# Publishes each new version to Firefox Add-ons (AMO) and the Chrome Web Store.
+# Publishes a tested version to the Chrome Web Store and Firefox Add-ons. Only by hand, once Chris has tried the
+# version and said "publish" (his rule since 2026-12-03: users get nothing he hasn't tested): Actions → Release →
+# Run workflow, or `gh workflow run release.yml`. Pushing to main never publishes the extension.
 #
-# Runs when package.json changes on main (a version bump) or by hand
-# (Actions → Release → Run workflow; "chrome" sends an already released version to Chrome
-# only, for when its upload failed, e.g. while the item was still in review). A version is released once: the run tags it
-# v<version> and makes a GitHub release with both zips attached (the files to upload to a
-# store by hand), and later runs skip versions that already have a tag. Each store is
-# skipped while its secrets are missing (see store/PUBLISHING.md, "Automatic releases").
+# Chrome goes first and must succeed, so the two stores never drift apart (a Chrome refusal used to be skipped
+# silently, and Chrome users got an old version). "firefox" or "chrome" sends one store only, e.g. when the other is
+# still reviewing an earlier version. A version is released once: the run tags it v<version> and makes a GitHub
+# release with both zips; later runs skip a tagged version (except a single-store run). The daily Store check
+# (store-check.yml) then watches that both stores really give people that version.
 name: Release
 
 on:
-  push:
-    branches: [main]
-    paths: [package.json]
   workflow_dispatch:
     inputs:
       store:
         description: Which store
         type: choice
-        options: [all, chrome]
+        options: [all, chrome, firefox]
         default: all
 
 permissions:
@@ -47,7 +45,7 @@ jobs:
         run: |
           version=$(node -p "require('./package.json').version")
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          if [ "${{ inputs.store }}" != chrome ] && git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
+          if [ "${{ inputs.store }}" = all ] && git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
             echo "v$version is already released; nothing to do."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
@@ -68,18 +66,10 @@ jobs:
           npm run lint:ext
           node scripts/release-notes.mjs "${{ steps.v.outputs.version }}" > amo-metadata.json
 
-      - name: Firefox Add-ons
-        if: steps.v.outputs.skip != 'true' && env.AMO_JWT_ISSUER != '' && inputs.store != 'chrome'
-        run: >
-          npx web-ext sign --source-dir dist --artifacts-dir release
-          --channel listed --amo-metadata amo-metadata.json --approval-timeout 0
-          --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET"
-
-      # Chrome refuses an upload while an earlier version is in review: the run goes on, and
-      # "Run workflow" with store = chrome sends it later.
+      # Chrome first: a refusal (an earlier version still in review, or the listing missing something in the
+      # Developer Dashboard) stops the run before Firefox, so both stores stay on the same version.
       - name: Chrome Web Store
-        continue-on-error: true
-        if: steps.v.outputs.skip != 'true' && (env.CWS_SERVICE_ACCOUNT != '' || env.CWS_REFRESH_TOKEN != '')
+        if: steps.v.outputs.skip != 'true' && inputs.store != 'firefox' && (env.CWS_SERVICE_ACCOUNT != '' || env.CWS_REFRESH_TOKEN != '')
         env:
           EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
           PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
@@ -97,8 +87,15 @@ jobs:
             npx --yes chrome-webstore-upload-cli@4.0.2 --source "$zip"
           fi
 
+      - name: Firefox Add-ons
+        if: steps.v.outputs.skip != 'true' && env.AMO_JWT_ISSUER != '' && inputs.store != 'chrome'
+        run: >
+          npx web-ext sign --source-dir dist --artifacts-dir release
+          --channel listed --amo-metadata amo-metadata.json --approval-timeout 0
+          --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET"
+
       - name: Tag the release
-        if: steps.v.outputs.skip != 'true' && inputs.store != 'chrome' && (env.AMO_JWT_ISSUER != '' || env.CWS_REFRESH_TOKEN != '' || env.CWS_SERVICE_ACCOUNT != '')
+        if: steps.v.outputs.skip != 'true' && inputs.store == 'all' && (env.AMO_JWT_ISSUER != '' || env.CWS_REFRESH_TOKEN != '' || env.CWS_SERVICE_ACCOUNT != '')
         run: |
           git tag "v${{ steps.v.outputs.version }}"
           git push origin "v${{ steps.v.outputs.version }}"
@@ -106,7 +103,7 @@ jobs:
       # The two zips, downloadable from the repository's Releases page: the Chrome one is the
       # file to upload in the Chrome Web Store dashboard when that is done by hand.
       - name: GitHub release
-        if: steps.v.outputs.skip != 'true' && inputs.store != 'chrome'
+        if: steps.v.outputs.skip != 'true' && inputs.store == 'all'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

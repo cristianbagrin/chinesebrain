@@ -12,6 +12,8 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "lint:ext": "web-ext lint --source-dir dist",
     "start": "web-ext run --source-dir dist --url https://www.youtube.com",
+    "try": "node scripts/try.mjs",
+    "stores": "node scripts/store-status.mjs",
     "zip": "npm run build && web-ext build --source-dir dist --artifacts-dir release --overwrite-dest",
     "data": "python3 scripts/build_data.py",
     "zip:chrome": "npm run build && node scripts/zip-chrome.mjs"

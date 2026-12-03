@@ -4,17 +4,18 @@ Firefox Add-ons (AMO) and the Chrome Web Store. Copy each block into the matchin
 
 ## Automatic releases (Firefox and Chrome)
 
-Once the secrets below are in place, you never upload by hand again. When a new version
-lands on `main` (`package.json` changed), the **Release** workflow (`.github/workflows/release.yml`) builds and checks it,
-uploads it to Firefox Add-ons with its version notes (section 4) and notes to reviewer
-(section 5), uploads and publishes it on the Chrome Web Store, and tags it `v<version>`.
-A version is released once; a run for a version that already has a tag does nothing. You can
-also start it by hand: GitHub → Actions → Release → Run workflow.
+Nothing reaches users before Chris has tried it (his rule since 2026-12-03). A new version is built and tried
+first: `npm run try` opens a fresh Firefox test profile with it, `npm run try -- chrome` the folder to load unpacked in
+a Chrome test profile. When he says "publish", the **Release** workflow (`.github/workflows/release.yml`; Actions →
+Release → Run workflow, or `gh workflow run release.yml`) builds and checks it, uploads it to the Chrome Web Store
+first (a refusal stops the run, so the stores never drift apart), then to Firefox Add-ons with its version notes
+(section 4) and notes to reviewer (section 5), and tags it `v<version>`. Pushing to `main` never publishes.
 
-Every version needs its notes in section 4 (`1.4.0:` and a fenced block), or the run stops.
-Don't also upload the same version by hand: the store refuses a version it already has.
-Chrome refuses an upload while an earlier version is still in review; the run carries on, and
-once the review is done you send it with Run workflow → store: **chrome**.
+Every morning the **Store check** workflow (`npm run stores` by hand) compares what each store gives people with the
+latest tag, and fails, so GitHub emails you, when a store is more than three days behind or Chrome refused the
+submission. Every version needs its notes in section 4 (`1.4.0:` and a fenced block), or the run stops. Don't also
+upload the same version by hand: the store refuses a version it already has. Store = **chrome** or **firefox** sends
+one store only (e.g. while the other still reviews an earlier version).
 
 Each store is skipped until its secrets exist (GitHub → the repository → Settings →
 Secrets and variables → Actions → New repository secret):
