@@ -1,0 +1,133 @@
+# Hand-checked fixes to the bundled dictionary (scripts/build_data.py), for what its rules can't decide.
+# Tab-separated: op, word (traditional), reading (numbered, as shown), value. Text after # is a note.
+# Sources: MOE 教育部《重編國語辭典修訂本》 (Taiwan standard readings and senses); 教育部《國語一字多音審訂表》;
+# Taiwan usage as in the TOCFL word list and 當代中文課程. Checked by frequency, most common words first.
+#
+#   main      word  reading         the entry shown first (the everyday reading when the word stands alone)
+#   tw        word  cedict-reading  Taiwan reading for the CC-CEDICT entry read that way
+#   defs      word  reading  senses replaces that entry's senses (slash-separated, CC-CEDICT style)
+#   drop      word  reading         removes that entry
+#   front     word                  senses CC-CEDICT labels "(Tw)" go first (the everyday Taiwan meaning)
+#   mainland  word        taiwan    word only used in mainland China; the Taiwan word, when there is one
+
+# --- Main reading of characters that stand alone (particles and grammar words) ---
+main	著	zhe5	# 看著 (MOE ˙ㄓㄜ); zhù / zhuó / zháo stay as more readings
+main	着	zhe5	# variant of 著
+main	了	le5
+main	得	de5	# 跑得快; dé (to get) is in 得到, 獲得
+main	地	de5	# 慢慢地; dì in 地方, 土地
+main	重	zhong4
+main	教	jiao1	# 教書 (to teach); jiào in 教育, 宗教
+main	空	kong1
+main	長	chang2	# long; zhǎng in 長大, 校長
+main	要	yao4
+main	為	wei2	# MOE (一) ㄨㄟˊ (以…為…, 成為); wèi for 為了, 因為
+main	爲	wei2
+main	號	hao4	# number; háo (to howl) is rare
+main	乾	gan1	# dry; qián is the trigram
+main	麽	me5	# variant of 麼
+main	子	zi3	# child; zi (neutral) is the noun suffix
+main	哇	wa1	# 哇！
+main	彈	tan2	# 彈琴, 彈吉他; dàn in 子彈
+main	惡心	e3 xin1	# nausea (MOE ㄜˇ ˙ㄒㄧㄣ, 2 senses vs 1)
+main	姆	mu3	# 保姆
+main	耶	ye1	# 好棒耶, 耶穌
+main	佛	fo2	# Buddha; fú only in 彷彿
+main	削	xiao1	# 削皮 (MOE 語音 ㄒㄧㄠ); xuè in 剝削
+main	車行	che1 hang2	# car dealer (MOE ㄔㄜ ㄏㄤˊ)
+main	不了	bu4 liao3	# 受不了
+main	小子	xiao3 zi5	# boy, guy
+main	好處	hao3 chu4
+main	便宜	pian2 yi5	# cheap
+main	重點	zhong4 dian3
+main	結實	jie1 shi5	# sturdy (MOE ㄐㄧㄝ ˙ㄕ)
+main	較差	jiao4 cha4
+main	倒車	dao4 che1
+main	所長	suo3 zhang3	# director
+main	過去	guo4 qu4	# the past; guo qu (neutral) is the verb suffix
+main	下場	xia4 chang5	# fate, end
+main	闆	ban3	# 老闆
+main	分子	fen4 zi3	# molecule (MOE ㄈㄣˋ ㄗˇ); fēnzǐ is the numerator
+main	東西	dong1 xi5	# thing (MOE ㄉㄨㄥ ˙ㄒㄧ); dōngxī is east and west
+main	地方	di4 fang5	# place (MOE ㄉㄧˋ ˙ㄈㄤ); dìfāng is local (government)
+main	大都	da4 dou1	# mostly (MOE ㄉㄚˋ ㄉㄡ)
+main	那	na4	# that; nuó is archaic
+
+# --- Senses the rules can't sort ---
+defs	妳	ni3	you (addressing a woman)
+defs	行	hang2	(bound form) line (of text); row/(in data tables) column/(bound form) line of business; trade; profession/(bound form) commercial firm/(bound form) to rank (first, second etc) among one's siblings (by age)	# 行 = column in Taiwan (列 = row)
+defs	列	lie4	to arrange/to line up/file/series/(in data tables) row	# Taiwan: 列 row, 行 column
+defs	兆	zhao4	trillion; tera-/(bound form) omen/to foretell/(mainland China) million; mega-/(old) billion	# Taiwan 兆 = 10^12
+defs	樂色	le4 se4	(slang) trash; garbage (pun on 垃圾[le4 se4])
+defs	土豆	tu3 dou4	peanut (CL:顆|颗[ke1])/(mainland China) potato	# MOE: 落花生; 大陸地區指馬鈴薯
+defs	出租車	chu1 zu1 che1	rental car/(mainland China) taxi (Taiwan: 計程車|计程车[ji4 cheng2 che1])
+defs	計算機	ji4 suan4 ji1	calculator/(mainland China) computer (Taiwan: 電腦|电脑[dian4 nao3])/CL:臺|台[tai2]
+defs	機車	ji1 che1	scooter; motorcycle/(slang) hard to get along with; annoying/(slang) damn!; crap!/locomotive; train engine car
+defs	質量	zhi4 liang4	mass (physics)/(mainland China) quality (Taiwan: 品質|品质[pin3 zhi2])
+defs	程序	cheng2 xu4	procedure; process; sequence of steps/(mainland China) (computing) program (Taiwan: 程式|程式[cheng2 shi4])
+defs	分子	fen1 zi3	(math.) numerator of a fraction	# Taiwan: molecule is fènzǐ
+defs	分子	fen4 zi3	(chemistry) molecule/member of a class or group; people of a certain type
+defs	斤	jin1	catty, 600 g (in mainland China 500 g)
+
+# --- Taiwan senses first (CC-CEDICT labels them "(Tw)") ---
+front	里
+front	嘛
+front	影片
+front	連結
+front	網路
+front	軟體
+front	高考
+front	客運
+front	數位
+front	程式
+front	連線
+front	義
+front	訪問
+front	檔
+front	保全
+front	簡訊
+front	捷運
+front	套房
+front	粒
+front	製片
+front	公尺
+front	使用者
+front	影音
+front	飛彈
+front	機率
+front	立委
+front	計程車
+
+# --- Mainland China words (MOE's 大陸地區 words that name the Taiwan word are labeled automatically) ---
+mainland	鼠標		滑鼠
+mainland	短信		簡訊
+mainland	博客		部落格
+mainland	視頻		影片
+mainland	打印		列印
+mainland	打印機		印表機
+mainland	屏幕		螢幕
+mainland	網絡		網路
+mainland	信息		資訊
+mainland	數據庫		資料庫
+mainland	軟件		軟體
+mainland	硬件		硬體
+mainland	激光		雷射
+mainland	U盤		隨身碟
+mainland	優盤		隨身碟
+mainland	服務器		伺服器
+mainland	鏈接		連結
+mainland	文件夾		資料夾
+mainland	土豆絲		馬鈴薯絲
+mainland	公交車		公車
+mainland	出租汽車		計程車
+mainland	的士		計程車
+mainland	酸奶		優酪乳
+mainland	靠譜		可靠
+mainland	牛逼		很厲害
+mainland	點贊		按讚
+mainland	點讚		按讚
+mainland	外賣		外送
+mainland	筆記本電腦		筆電
+mainland	方便麵		泡麵
+mainland	早上好		早安
+mainland	晚上好		晚安

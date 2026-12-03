@@ -414,24 +414,17 @@
       let e = entries[0];
       return { text, word: e.trad, py: e.tw || e.py, trad: e.trad };
     }
-  }, LOW_VALUE = /^(old )?variant of|^see |^surname |^used in |^\(old\)|^archaic /i, PREFERRED = {
-    \u8457: "zhe5",
-    \u7740: "zhe5",
-    \u4E86: "le5",
-    \u5F97: "de5",
-    \u5730: "de5",
-    \u91CD: "zhong4",
-    \u6559: "jiao1",
-    \u7A7A: "kong1",
-    \u9577: "chang2",
-    \u8981: "yao4"
-  };
+  }, LOW_VALUE = /^(old )?variant of|^see |^surname |^used in |^\(old\)|^archaic /i, POINTER = /^(old )?variant of|^see /i;
   function rankEntries(entries, query) {
     let rank = (e) => {
       let r = 0;
-      return e.trad !== query && (r += 1), PREFERRED[query] === (e.tw || e.py) && (r -= 1), /^[A-Z]/.test(e.py) && (r += 4), LOW_VALUE.test(e.defs[0] ?? "") && (r += 8), e.defs.every((d) => /^(old )?variant of|^see /i.test(d)) && (r += 8), r;
-    }, single = [...query].length === 1;
-    return entries.map((e, i) => ({ e, i, r: rank(e) })).sort((a, b) => a.r - b.r || b.e.zipf - a.e.zipf || (single ? b.e.defs.length - a.e.defs.length : 0) || a.i - b.i).map((x) => x.e);
+      return e.trad !== query && (r += 1), /^[A-Z]/.test(e.py) && (r += 4), LOW_VALUE.test(e.defs[0] ?? "") && (r += 8), e.defs.every((d) => POINTER.test(d)) && (r += 8), r;
+    }, word = /* @__PURE__ */ new Map();
+    for (let e of entries) {
+      let w = word.get(e.trad);
+      w ? w.z = Math.max(w.z, e.zipf) : word.set(e.trad, { r: rank(e), z: e.zipf });
+    }
+    return entries.map((e, i) => ({ e, i, w: word.get(e.trad), p: e.defs.every((d) => POINTER.test(d)) ? 1 : 0 })).sort((a, b) => a.w.r - b.w.r || b.w.z - a.w.z || (a.e.trad < b.e.trad ? -1 : a.e.trad > b.e.trad ? 1 : 0) || a.p - b.p || a.i - b.i).map((x) => x.e);
   }
 
   // src/shared/pinyin.ts
@@ -623,7 +616,7 @@
 
   // src/shared/gloss.ts
   init_browser_shim();
-  var PLACEHOLDER = /^\(?(your own word|not in the dictionary)\)?$/i, isPlaceholder = (g) => !g || PLACEHOLDER.test(g.trim()), POINTER = /^(CL:|(old |unofficial )?variant of |used in |see |also pr\.|also written |surname )/i;
+  var PLACEHOLDER = /^\(?(your own word|not in the dictionary)\)?$/i, isPlaceholder = (g) => !g || PLACEHOLDER.test(g.trim()), POINTER2 = /^(CL:|(old |unofficial )?variant of |used in |see |also pr\.|also written |surname )/i;
   function tidy(sense) {
     let s = sense.replace(/\s*\(?CL:[^)/]*\)?/g, "").replace(/\s*\(Taiwan pr\. \[[^\]]*\]\)/g, "").replace(/([^\s[|,;()"]+)\|[^\s[,;()"]+\[[^\]]*\]/g, "$1").replace(/([^\s[|,;()"]+)\[[a-zA-Z0-9: ]+\]/g, "$1"), outside = s.replace(/\([^()]*\)/g, "").trim();
     return s = s.replace(/\(([^()]*)\)/g, (note, inner, at) => outside ? inner.length <= 24 || at > 0 && outside.length <= 12 ? note : "" : inner), s.replace(/\s+/g, " ").replace(/\s+([,;])/g, "$1").replace(/^[\s,;]+|[\s,;]+$/g, "");
@@ -644,7 +637,7 @@
     if (e.defs.every((d) => isPlaceholder(d))) return "";
     let items = [], seen = /* @__PURE__ */ new Set();
     for (let sense of e.defs)
-      if (!POINTER.test(sense))
+      if (!POINTER2.test(sense))
         for (let item of tidy(sense).split(/;\s*/)) {
           item.length > 40 && (item = beforeComma(item));
           let key = (item.replace(/\([^()]*\)/g, "").trim() || item).toLowerCase();
