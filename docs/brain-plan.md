@@ -30,7 +30,7 @@ them on real inputs, let a separate judge or Chris pick. Lessons with evidence g
 | Lane | Owner | Files | State |
 | --- | --- | --- | --- |
 | CB-A · Dictionary: Taiwan-native, right main readings | agent | `scripts/build_data.py` (+ helpers), `data-src/`, `static/data/`, the card's reading/definition display in `src/` only where needed | started Dec 3 |
-| CB-B · Dashboard from scratch (+ reset list, import) | agent | `site/src/` dashboard code, `site/public/brain/dashboard*`, its CSS, bridge messages it needs in `src/content/bridge.ts` | started Dec 3 |
+| CB-B · Dashboard from scratch (+ reset list, import) | agent | `site/src/` dashboard code, `site/public/brain/dashboard*`, its CSS, bridge messages it needs in `src/content/bridge.ts` | merged Dec 3 behind `brain.dash2`; looks A/B/C on staging, Chris picks |
 | CB-D · Netflix, fully | agent | `src/` (a Netflix module like `src/youtube/`), manifest (optional host permission) | started Dec 3 |
 | CB-R · Releases: test first, publish on his word | lead | `.github/workflows/`, `scripts/`, `store/PUBLISHING.md` | started Dec 3 |
 | CB-C · Onboarding | later (after B) | the guide/welcome pages, first-run in the extension | |
