@@ -21,7 +21,7 @@ fresh subagent) pick, never the agent that wrote them. Lessons only go in `docs/
 | H · Pictures toward his Gemini cards | agent | cards.ts picture code only (`DRAWERS`, the picture prompt, the drawer calls), a new `docs/lessons.md` entry | todo (Dec 3) |
 | I · "Order it" + play | agent | board/js/test.js, board/css/test.css, nightly.ts testPrompt + item checks, engine.ts plan items, board/js/fun.js only for game pieces it owns | todo (Dec 3) |
 | J · Trees: see a month's work | agent | board/js/progress.js forest part, board/js/fun.js forest part, board/css/fun.css | todo (Dec 3) |
-| K · Phone tabs → menu | lead | board/css/base.css, board/js/core.js tab bar | todo (Dec 3) |
+| K · Phone tabs → menu | lead | board/css/base.css, board/js/core.js tab bar | done Dec 3: ≤520px shows the open tab + chevron, a tap opens a popover of all tabs |
 | G · Card prompt quality (resumed) | agent | card prompts only (cards.ts sample prompt, combine.ts, the card kit) — not the essay prompt (lane A) | done, merged Dec 2 |
 
 ## What each lane must do (Chris's words, Dec 2, condensed)
@@ -63,6 +63,8 @@ back; a word the extension already has at any status is left alone (never downgr
 tells "never had" from "deleted" (brainGet returns null for both). Built after lane B lands (both touch nightly.ts).
 
 ## Log
+- 2026-12-03 · Sync: `brain-back?full=1` checked all 1,972 K/L: 55 written to the extension (7 were same-day ties: Plus keeps only the day, so Plus wins those), 5 he changed later in the extension (可惜 行動 訓練 →L, 幾乎 比賽 →K) set in Plus, 282 新 sent. A second pass finds nothing. Mondays the nightly runs the full check.
+- 2026-12-03 · Cards: the kit is a cached prompt block (verified: ~29k tokens read from cache on a burst of three); the sprint's R/S/H tag reaches the card; his Leaks and Watch list are in the kit (probe: 變成 點餐 很久 warn with his own wrong version, 爆胎 stays clean). Retest cap: no sprint → 5 while >10 overdue, else 3 (his call: mine). Phone tabs → menu.
 - 2026-12-03 · Essays: a listed fix (To improve) is checked for words he hasn't learned (`newWordsIn`, the test writer's rule); Opus is asked again, and on the last try the mark stays but leaves the list. Fixes the 想多練一點模擬考 item. Dry run of 新: 280 out tonight, 0 drops.
 - 2026-12-02 · Usage limit hit. Running when cut off: B (tests + grading, its worktree) and G (card prompts, its worktree): resume both with SendMessage. Lane E groundwork on main (brainHas, freshPlan + test); left: call freshPlan in the nightly after the merge (put fresh records, dequeue deleted) once B is merged.
 - 2026-12-02 · G done on its branch: card prompt (cards.js) keeps the sprint's R rule to queue words, know points in English and only sure claims, think-first line, card writes at effort high; code strips "(which you know)" asides and skips second cards for carded words; pairPrompt (review/partners.ts, one line) starts exchanges at A：. Staging runs: Sonnet 13 → ~4 defects on 10 cards; Opus 0 vs Sonnet 4 on 4 hard words. $1.45 of $1.50 spent. Recommendations for B/E in the lane G report (R/S tag in nextUp, Watch-list lines in the card kit, prompt caching).
@@ -78,12 +80,8 @@ tells "never had" from "deleted" (brainGet returns null for both). Built after l
 - Trees: hard to see how a month went; a tree grows only on days he did something. Experiment (petals, other models, or clearer trees).
 
 ## Waiting on you
-- The retest cap: 37 retests overdue. Lift the cap after Dec 11 (the monthly suggested it)? Your call.
 - The done screen's "Too easy 28" counter breaks your no-counters rule: drop it?
-- Phone top tabs overflow: scroll them or collapse to a menu?
-- "Order it" test format (put the words of a sentence in order): proposed, not built.
 
 ## Next wave (lead)
-- Prompt caching for the card kit (lane G: same long prefix on every card write).
-- The sprint's R/S tag in Next up; Watch-list lines in the card kit; listening questions without a false premise.
+- Listening questions without a false premise (test prompt: after lane I lands).
 
