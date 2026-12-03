@@ -101,6 +101,7 @@ footer a.maker { color: inherit; }
 .apps span { color: var(--ink2); }
 /* With or without the extension on the page (the extension marks the page) */
 html[data-cb-ext] [data-noext], html:not([data-cb-ext]) [data-ext] { display: none !important; }
+html.deciding main { visibility: hidden; }
 .touch { display: none; }
 @media (hover: none) { .touch { display: inline; } .mouse { display: none; } [data-q="select"] { display: none !important; } }
 /* The try-it box: real Chinese, the demo card without the extension, steps that tick */

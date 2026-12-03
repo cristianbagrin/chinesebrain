@@ -205,6 +205,7 @@ export function clean(s: string): string {
 export const PAGES: [label: string, path: string, asset: string][] = [
   ['Home', '/brain', '/brain'],
   ['How it works', '/brain/guide', '/brain/guide'],
+  ['First run', '/brain/start', '/brain/start'],
   ["What's new", '/brain/whats-new', '/brain/whats-new'],
   ['Dashboard', '/brain/dashboard', '/brain/dashboard'],
   ['Privacy', '/brain/privacy', '/brain/privacy'],

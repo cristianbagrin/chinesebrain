@@ -616,7 +616,7 @@ function appOf(v) {
 // production's database, read by staging too) and are flipped on /admin. No redeploy.
 
 /** Every switch the admin page shows. Add one here before code checks it. */
-const SWITCHES = { plus: 'Chinese Brain Plus', 'plus.write': 'Plus: changes saved on the website', staging: 'Staging site', 'plus.demo': 'Plus: switch test', 'plus.anki': 'Plus: reviews (Anki, rebuilt)', 'plus.tutor': 'Plus: the tutor', 'plus.drill': 'Plus: leaks taught and drilled', 'plus.play': 'Plus: Order it and test play', 'plus.pics': 'Plus: card pictures in his Gemini look', 'plus.keeper': 'Plus: health check, focus sprints, queue review', 'brain.dash2': 'Chinese Brain: the new Dashboard' };
+const SWITCHES = { plus: 'Chinese Brain Plus', 'plus.write': 'Plus: changes saved on the website', staging: 'Staging site', 'plus.demo': 'Plus: switch test', 'plus.anki': 'Plus: reviews (Anki, rebuilt)', 'plus.tutor': 'Plus: the tutor', 'plus.drill': 'Plus: leaks taught and drilled', 'plus.play': 'Plus: Order it and test play', 'plus.pics': 'Plus: card pictures in his Gemini look', 'plus.keeper': 'Plus: health check, focus sprints, queue review', 'brain.dash2': 'Chinese Brain: the new Dashboard', 'brain.onboard': 'Chinese Brain: the new first run (/brain/start)' };
 
 async function owner(env, bearer) {
   if (!env.ADMIN_KEY || !same(await sha(bearer), await sha(env.ADMIN_KEY))) throw new Fail(404, 'not_found', 'Not found.');
@@ -1018,6 +1018,8 @@ async function api(request, env, path) {
     }
     // The Dashboard's switches (brain.*): one row read for the session, then the flags table.
     case 'GET brain/flags': {
+      // Signed out (someone who just installed): only what's on for everyone. One D1 read, no account.
+      if (!bearer) return { flags: (await flagsOf(env, '*')).filter((f) => f.startsWith('brain.')) };
       const me = await authed('who');
       if (me?.fail) return me;
       return { flags: (await flagsOf(env, accountId(bearer))).filter((f) => f.startsWith('brain.')) };
