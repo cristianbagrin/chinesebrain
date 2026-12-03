@@ -293,6 +293,22 @@ browser.runtime.onMessage.addListener((msg: Msg | { type: string; [k: string]: u
         for (const r of recs) store.log({ at: Date.now(), k: 'status', w: r.w, s: r.s, from: store.words.get(r.w)?.s ?? null });
         return store.importWords(recs, 'replace');
       });
+    case 'resetWords':
+      // The Dashboard's Reset. The next "Download new" starts from here.
+      return storeReady.then(async () => {
+        const n = await store.reset();
+        await browser.storage.local.set({ lastExportAt: Date.now() });
+        return n;
+      });
+    case 'restoreList':
+      // Undo a Reset: the words as they were, and their saved sentences.
+      return storeReady.then(async () => {
+        const n = await store.importWords((any.words as WordRecord[]) ?? [], 'replace');
+        const saved = (any.saved ?? {}) as Record<string, SavedSentence[]>;
+        const back = Object.fromEntries(Object.entries(saved).filter(([, v]) => Array.isArray(v) && v.length).map(([w, v]) => ['sav:' + w, v]));
+        if (Object.keys(back).length) await browser.storage.local.set(back);
+        return n;
+      });
     case 'account':
       return sync.info();
     case 'signIn':

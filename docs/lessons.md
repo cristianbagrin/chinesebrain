@@ -48,3 +48,8 @@ metaphorical), absurd touches welcome (ghost-soul, deadpan vs melodrama, extreme
   appeared (a delivery rider in a rain jacket, 5 of 16). Shipped as v3.3: pastel only for a cozy food or family scene,
   the rider added to the off-limits list, example lines from words outside the set.
 - **Pollinations allows one picture at a time per key**: two batches in parallel got 429 on 14 of 16.
+- **A worktree that symlinks the main checkout's `node_modules` rebuilds `dist/` with different paths** (esbuild's
+  `// ../../../node_modules/…` comments): every built file shows as changed. Copy it (`cp -Rc`, a clone, instant) instead.
+- **A Reset is safe across browsers because a deletion is an ordinary change with a time** (CB-B, Dec 3): `_sync` keeps
+  the null as a tombstone and an older copy sent later loses to it (`old.t > t`), so no new server code was needed;
+  `tests/dash2.test.ts` runs it end to end (two browsers' real Store + Sync against the real Account on SQLite).

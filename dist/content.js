@@ -1586,7 +1586,7 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
   }
 
   // src/content/bridge.ts
-  var PASSED = /* @__PURE__ */ new Set(["allData", "setStatus", "getWord", "importWords", "importList", "account", "syncNow"]);
+  var PASSED = /* @__PURE__ */ new Set(["allData", "setStatus", "getWord", "importWords", "importList", "account", "syncNow", "resetWords", "restoreList"]);
   function signal(did) {
     location.origin === "https://chinese.cristianbagrin.com" && window === window.top && window.postMessage({ cb: "did", did }, location.origin);
   }

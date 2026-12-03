@@ -608,6 +608,15 @@
       let all = await stored("log:");
       return Object.keys(all).sort().flatMap((k) => all[k]);
     }
+    /**
+     * Start over (the Dashboard's Reset): every word and saved sentence goes, in one storage write, so
+     * sync sends one deletion per item (a tombstone newer than anything else has) and the list doesn't
+     * come back from another browser. Logs (what you watched) stay.
+     */
+    async reset() {
+      let keys = [...await storedKeys("w:"), ...await storedKeys("sav:")], n = this.words.size;
+      return this.words.clear(), keys.length && await browser.storage.local.remove(keys), n;
+    }
     /** Bulk import (known-words file, backups). Existing records keep their history. */
     async importWords(recs, mode = "merge") {
       let update = {};
@@ -1419,6 +1428,16 @@ Give each with a natural American English translation.`, schema = {
           }
           for (let r of recs) store.log({ at: Date.now(), k: "status", w: r.w, s: r.s, from: store.words.get(r.w)?.s ?? null });
           return store.importWords(recs, "replace");
+        });
+      case "resetWords":
+        return storeReady.then(async () => {
+          let n = await store.reset();
+          return await browser.storage.local.set({ lastExportAt: Date.now() }), n;
+        });
+      case "restoreList":
+        return storeReady.then(async () => {
+          let n = await store.importWords(any.words ?? [], "replace"), saved = any.saved ?? {}, back = Object.fromEntries(Object.entries(saved).filter(([, v]) => Array.isArray(v) && v.length).map(([w, v]) => ["sav:" + w, v]));
+          return Object.keys(back).length && await browser.storage.local.set(back), n;
         });
       case "account":
         return sync.info();
