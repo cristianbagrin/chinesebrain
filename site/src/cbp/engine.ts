@@ -437,10 +437,13 @@ export function sprintCap(files: Files, path: string) {
   const m = files.get(path)!.match(/Retest cap: (\d+)/);
   return m ? parseInt(m[1]) : 1;
 }
-/** How many retests a test takes: the sprint's "Retest cap: N" while one is on, else 3 (the board and the nightly alike). */
+/** How many retests a test takes: the sprint's "Retest cap: N" while one is on; else 3, or 5 while more than 10 are
+ *  overdue (Dec 2026: 37 overdue and three a day barely outran the new misses), back to 3 once the pile is small. The
+ *  board and the nightly alike. */
 export function retestCap(files: Files, today: string) {
   const sp = sprintFile(files, today);
-  return sp ? sprintCap(files, sp) : 3;
+  if (sp) return sprintCap(files, sp);
+  return table(readLog(files)).filter((x) => cmp(x.due!, today) <= 0).length > 10 ? 5 : 3;
 }
 /** The sprint's R words (read only: tested as a written line, never said), while a sprint is on. */
 export function sprintReadOnly(files: Files, today: string) {
