@@ -22,6 +22,9 @@ fresh subagent) pick, never the agent that wrote them. Lessons only go in `docs/
 | J · Trees: see a month's work | agent | board/js/progress.js forest part, board/js/fun.js forest part, board/css/fun.css, board/js/grove.js (new) | done Dec 3, merged: growth from the habit's days, never capped; looks behind `plus.trees` (on for Chris) |
 | I · "Order it" + play | agent | board/js/test.js, board/css/test.css, nightly.ts testPrompt + item checks, engine.ts plan items, board/js/fun.js only for game pieces it owns | done Dec 3, merged, `plus.play` on for Chris: Order it (2 a test, his word-order leaks, graded by code), the clean run, a retest beaten |
 | H · Pictures toward his Gemini cards | agent | cards.ts picture code only (`DRAWERS`, the picture prompt, the drawer calls), a new `docs/lessons.md` entry | done Dec 3, merged, `plus.pics` on for Chris: scene prompt + fixed look on MAI 2.7 behind `plus.pics` (judges 6.0–6.3 vs today's 4.0); real Gemini ready (`GEMINI_DRAWER`) but needs paid credits |
+| L · Live sync, no waiting for 10 pm | lead | site/src/cbp/live.ts (new), nightly.ts readMarks, plus.ts change hook, worker.js sync + plus/db, extension src/background/sync.ts | in progress Dec 3 |
+| M · Trees final + Progress fits a phone | lead | board/js/fun.js forest, board/css/progress.css, board/js/progress.js labels | in progress Dec 3 |
+| N · Pictures: his Gemini skill (3 looks) | lead | cards.ts scene prompt + `STYLES` | in progress Dec 3 |
 | G · Card prompt quality (resumed) | agent | card prompts only (cards.ts sample prompt, combine.ts, the card kit) — not the essay prompt (lane A) | done, merged Dec 2 |
 
 ## What each lane must do (Chris's words, Dec 2, condensed)
@@ -83,7 +86,6 @@ tells "never had" from "deleted" (brainGet returns null for both). Built after l
 - Trees: hard to see how a month went; a tree grows only on days he did something. Experiment (petals, other models, or clearer trees).
 
 ## Waiting on you
-- The done screen's "Too easy 28" counter breaks your no-counters rule: drop it?
 
 ## Next wave (lead)
 - Listening questions without a false premise (test prompt: after lane I lands).

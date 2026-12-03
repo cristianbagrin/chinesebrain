@@ -282,8 +282,12 @@ export async function change(env: Env, f: (files: E.Files) => string | Promise<s
     stmts.push(env.CBP.prepare('INSERT INTO files (name, text, sha, updated) VALUES (?, ?, ?, ?) ON CONFLICT (name) DO UPDATE SET text = excluded.text, sha = excluded.sha, updated = excluded.updated').bind(name, text, await hex(text), at));
   }
   for (let i = 0; i < stmts.length; i += 40) await env.CBP.batch(stmts.slice(i, i + 40));
+  if ([E.KW, E.LN].some((n) => files.get(n) !== before.get(n))) wordsChanged?.(env);
   return out;
 }
+/** Set by worker.js: known-words or the queue changed, so Chinese Brain hears of it within seconds (live.ts poke). */
+let wordsChanged: ((env: Env) => void) | null = null;
+export const onWordsChanged = (f: (env: Env) => void) => void (wordsChanged = f);
 const NO_HAND = new Set([E.KW, E.LN, E.LOG, E.LEDGER]);
 
 /** words.py month. */

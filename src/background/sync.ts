@@ -184,6 +184,14 @@ export class Sync {
     );
   }
 
+  /** He's back in the browser (a tab switched to or loaded): what changed elsewhere (Chinese Brain Plus, another
+   *  browser) comes down now instead of at the next 20-minute alarm. At most once a minute. */
+  fresh() {
+    void this.ready.then(() => {
+      if (this.acct?.token && !this.running && Date.now() - (this.acct.at ?? 0) > 60_000) void this.now();
+    });
+  }
+
   /** Send what changed here, take what changed elsewhere. One run at a time. */
   now(): Promise<void> {
     this.running ??= this.ready

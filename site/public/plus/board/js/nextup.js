@@ -14,7 +14,7 @@ function NU_split(g){
 const NU_ex=ex=>String(ex||'').split(/\s*[;；]\s*/).filter(Boolean).map(x=>`<span class="nu-ex">${zh(x)}</span>`).join('');
 function renderNext(D){
   NU_hide();
-  // words he has carded on the board leave the list at once (cards.js); the 10 pm task files them
+  // words he has carded on the board leave the list at once (cards.js); they are filed within seconds (live.ts fileSoon)
   NU.list=(typeof NU_pool==='function'?NU_pool():D.nextUp||[]).map(([w,py,g,l])=>{const [gl,ex]=NU_split(g);return {w,py,gl,ex,l:LANES[l]?l:'life'};});
   const top=NU.list.slice(0,5);
   NU_EL.innerHTML=`<div class="nu-top">${top.map((q,i)=>`<div class="nu-row${q.ex?' has-ex':''}" data-i="${i}" tabindex="0" role="button">

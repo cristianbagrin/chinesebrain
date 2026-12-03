@@ -95,7 +95,8 @@ ${tasks.map((t) => `${t.id}: ${String(t.content)}${t.description ? ` — ${Strin
 export async function writeBack(env: Env, brain: Brain, files: E.Files, day: string, now: number, said: string[], dry = false, full = false) {
   if (!brain.get || !brain.put) return;
   // full: every K and L, whatever its date (push/brain-back?full=1, a one-time reconcile); newer change still wins per word
-  const from = full ? '0000-00-00' : ((await meta(env, 'brain_back_day')) ?? E.plus(day, -2));
+  // two days back from the last run: a K the 5 am essay job dates yesterday still goes out after a run today (live.ts)
+  const from = full ? '0000-00-00' : E.plus((await meta(env, 'brain_back_day')) ?? day, -2);
   const st = E.kwStatus(E.loadKw(files));
   // also every L inside its 14-day hold: if the extension marked it K, Plus's L goes back too (backPlan's `hold`)
   const holdFrom = E.plus(day, -14), hold = new Set([...st].filter(([, [s, d]]) => s === 'L' && E.cmp(d, holdFrom) >= 0).map(([w]) => w));
@@ -169,12 +170,41 @@ export async function freshBack(env: Env, brain: Brain, files: E.Files, now: num
   return drop;
 }
 
+/** His Chinese Brain marks since the last read, merged into `files` (not saved). Null when his account couldn't be read.
+ *  The caller saves the files and then moves the cursor (`brain_seq`, `brain_at`) to the returned `seq` and `now`. */
+export async function readMarks(env: Env, brain: Brain, files: E.Files, day: string, said: string[]) {
+  let seq = Number(await meta(env, 'brain_seq')) || 0;
+  const since = Number(await meta(env, 'brain_at')) || FIRST_SINCE;
+  const now = Date.now();
+  try {
+    const items: Item[] = [];
+    for (let more = true, n = 0; more && n < 60; n++) {
+      const page = await brain(seq);
+      items.push(...page.items);
+      seq = page.seq;
+      more = page.more;
+    }
+    const kw = E.kwStatus(E.loadKw(files));
+    const ex = exportText(items, since, now, (w) => kw.get(E.key(w))?.[0] ?? null);
+    if (ex.count) {
+      let name = `imported/chinese-brain-${day}.tsv`;
+      for (let n = 2; files.has(name); n++) name = `imported/chinese-brain-${day}-${n}.tsv`;
+      files.set(name, ex.text);
+      said.push(`Chinese Brain: ${ex.count} words`, ...E.merge(files, [ex.text], day).map((l) => '  ' + l));
+    }
+    return { seq, now, count: ex.count };
+  } catch (e) {
+    said.push(`! Chinese Brain not read: ${(e as Error).message}`);
+    return null;
+  }
+}
+
 /** The files the merge of his Chinese Brain marks writes: the brain cursor moves only when none was refused. */
 export const MERGE_FILES = [E.KW, E.KW_TIMES, E.LN];
 export const cursorMayAdvance = (refused: string[]) => !refused.some((n) => MERGE_FILES.includes(n) || n.startsWith('imported/'));
 
-const meta = async (env: Env, k: string) => (await env.CBP.prepare('SELECT v FROM meta WHERE k = ?').bind(k).first<{ v: string }>())?.v ?? null;
-const setMeta = (env: Env, k: string, v: string) => env.CBP.prepare('INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v').bind(k, v);
+export const meta = async (env: Env, k: string) => (await env.CBP.prepare('SELECT v FROM meta WHERE k = ?').bind(k).first<{ v: string }>())?.v ?? null;
+export const setMeta = (env: Env, k: string, v: string) => env.CBP.prepare('INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v').bind(k, v);
 
 // ---------- writing back ----------
 /** The files that changed, written only where nobody else changed them since they were read (else reported). */
@@ -492,31 +522,10 @@ export async function nightly(env: Env, brain: Brain | null, o: { day?: string; 
   files.set(E.BOARD_DATA, JSON.stringify(boardData));
   before.set(E.BOARD_DATA, files.get(E.BOARD_DATA)!); // not a file of its own any more: the document is the truth
 
-  // 1. Chinese Brain
-  let seq = Number(await meta(env, 'brain_seq')) || 0;
-  const since = Number(await meta(env, 'brain_at')) || FIRST_SINCE;
-  const now = Date.now();
-  if (brain) try {
-    const items: Item[] = [];
-    for (let more = true, n = 0; more && n < 60; n++) {
-      const page = await brain(seq);
-      items.push(...page.items);
-      seq = page.seq;
-      more = page.more;
-    }
-    const kw = E.kwStatus(E.loadKw(files));
-    const ex = exportText(items, since, now, (w) => kw.get(E.key(w))?.[0] ?? null);
-    if (ex.count) {
-      let name = `imported/chinese-brain-${day}.tsv`;
-      for (let n = 2; files.has(name); n++) name = `imported/chinese-brain-${day}-${n}.tsv`;
-      files.set(name, ex.text);
-      said.push(`Chinese Brain: ${ex.count} words`, ...E.merge(files, [ex.text], day).map((l) => '  ' + l));
-    }
-  } catch (e) {
-    seq = Number(await meta(env, 'brain_seq')) || 0;
-    said.push(`! Chinese Brain not read: ${(e as Error).message}`);
-    brain = null;
-  }
+  // 1. Chinese Brain (the same step runs within seconds of any change, live.ts; this is the nightly's safety net)
+  const marks = brain ? await readMarks(env, brain, files, day, said) : null;
+  if (!marks) brain = null;
+  const now = marks?.now ?? Date.now();
 
   // 2. the finished test
   const test = (await getDoc(env as never, 'board', 'test')) as Record<string, unknown> | null;
@@ -578,7 +587,7 @@ export async function nightly(env: Env, brain: Brain | null, o: { day?: string; 
   await putDoc(env, 'board', 'data', { ...E.boardPayload(files, day), ...(answers.length || kept.length ? { answers: [...answers, ...kept].slice(0, 12) } : {}) } as never, 'update');
   // the marks count as read only once the merge is written: else the same ones come again tomorrow
   const merged = cursorMayAdvance(refused);
-  if (brain && merged) await env.CBP.batch([setMeta(env, 'brain_seq', String(seq)), setMeta(env, 'brain_at', String(now))]);
+  if (brain && merged) await env.CBP.batch([setMeta(env, 'brain_seq', String(marks!.seq)), setMeta(env, 'brain_at', String(now))]);
   else if (brain) said.push('! Chinese Brain marks not saved: they are read again tomorrow');
   // Mondays every K and L is checked, not only the recent ones: a safety net, so the extension always mirrors Plus
   if (brain && !refused.includes(E.KW)) await writeBack(env, brain, files, day, now, said, false, new Date(day + 'T00:00:00Z').getUTCDay() === 1).catch((e) => said.push(`! Chinese Brain not written back: ${(e as Error).message}`));

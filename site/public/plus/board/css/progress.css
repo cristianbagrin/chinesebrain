@@ -1,7 +1,7 @@
 /* ---------- Progress and the habit tracker. Owner: progress agent ----------
    Every size is a token or calc(Npx * var(--k)), none under --fs-s; the whole page is meant to fit 1440x820 (the heatmap may sit just below). */
 #view-progress{margin-top:calc(var(--s5) * -1)}
-.pr{display:grid;gap:var(--s5)}
+.pr{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s5)}
 .pr .side-h{margin-bottom:var(--s1)}
 
 /* words known: the big number reads the month under the pointer */

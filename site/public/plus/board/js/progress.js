@@ -160,6 +160,8 @@ function PR_chart(){
   const lx=X(last.date), ly=Y(last.v);
   // the forecast: one dotted line from today at his pace; the month's end and the exam are points on it
   let fc='';
+  // labels placed so far, as [left,right,top,bottom]: a point's number that would sit on another is left out (phones)
+  const boxes=[],tw=t=>t.length*7.4*k,free=b=>!boxes.some(o=>b[0]<o[1]+2&&b[1]>o[0]-2&&b[2]<o[3]&&b[3]>o[2]);
   const C=S.map((p,i)=>({x:X(p.date),y:Y(p.v),t:'pt',i}));
   if(F){
     const endD=x1, endV=Math.round((+D.total||0)+F.rate*days(T,endD));
@@ -167,8 +169,9 @@ function PR_chart(){
     if(exam){const ex=X(exam.date);g+=`<line x1="${f1(ex)}" x2="${f1(ex)}" y1="${Tp-16}" y2="${H-B}" class="pr-exam"/><text x="${f1(ex)}" y="${Tp-24}" text-anchor="middle" class="pr-x pr-xe">TOCFL</text>`;}
     [[ME,false],[exam,true]].forEach(([q,isEx])=>{if(!q)return;const x=X(q.date),y=Y(q.v);
       fc+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(4.6*k)}" class="pr-end"/>`;
-      if(isEx) fc+=`<text x="${f1(x-14*k)}" y="${f1(y-9*k)}" text-anchor="end" class="pr-fv">≈${HB_fmt(PR_r10(q.v))}</text>`;
-      else if(!exam||X(exam.date)-x>90*k) fc+=`<text x="${f1(x)}" y="${f1(y-14*k)}" text-anchor="middle" class="pr-fv sm">≈${HB_fmt(PR_r10(q.v))}</text>`;
+      const lab='≈'+HB_fmt(PR_r10(q.v));
+      if(isEx){boxes.push([x-14*k-tw(lab),x-14*k,y-9*k-14*k,y-9*k+3]);fc+=`<text x="${f1(x-14*k)}" y="${f1(y-9*k)}" text-anchor="end" class="pr-fv">≈${HB_fmt(PR_r10(q.v))}</text>`;}
+      else if(!exam||X(exam.date)-x>90*k) boxes.push([x-tw(lab)/2,x+tw(lab)/2,y-14*k-13*k,y-14*k+3]),fc+=`<text x="${f1(x)}" y="${f1(y-14*k)}" text-anchor="middle" class="pr-fv sm">≈${HB_fmt(PR_r10(q.v))}</text>`;
       C.push({x,y,t:'fc',date:q.date,v:q.v,exam:isEx});});
   }
   // the goals: gold circles; filled where he passed one, hollow where his pace meets the next
@@ -199,11 +202,14 @@ function PR_chart(){
   const path=S.map((p,i)=>`${i?'L':'M'}${f1(X(p.date))} ${f1(Y(p.v))}`).join('');
   let pts='';
   // a month that ended only days ago sits on top of today's point: today's point speaks for both
-  S.forEach((p,i)=>{
+  // newest first, so when two numbers would collide the later month keeps its number
+  S.map((p,i)=>[p,i]).reverse().forEach(([p,i])=>{
     const x=X(p.date), y=Y(p.v);
     if(!p.now&&i===S.length-2&&lx-x<24*k) return;
-    if(p.now) pts+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(9*k)}" class="pr-ring"/><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(6*k)}" class="pr-now"/>`;
-    else pts+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(4.6*k)}" class="pr-pt"/><text x="${f1(i===0?x-4:x)}" y="${f1(y-14*k)}" text-anchor="${i===0?'start':'middle'}" class="pr-pv">${HB_fmt(p.v)}</text>`;
+    if(p.now){pts+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(9*k)}" class="pr-ring"/><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(6*k)}" class="pr-now"/>`;return;}
+    const t=HB_fmt(p.v),w=tw(t),l=i===0?x-4:x-w/2,b=[l,l+w,y-14*k-13*k,y-14*k+3],say=free(b);
+    if(say)boxes.push(b);
+    pts+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(4.6*k)}" class="pr-pt"/>`+(say?`<text x="${f1(i===0?x-4:x)}" y="${f1(y-14*k)}" text-anchor="${i===0?'start':'middle'}" class="pr-pv">${t}</text>`:'');
   });
   PR.C=C.filter(c=>!(c.t==='pt'&&!S[c.i].now&&c.i===S.length-2&&lx-c.x<24*k));
   el.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">

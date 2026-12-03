@@ -895,6 +895,13 @@
         (e) => ({ error: e.message })
       );
     }
+    /** He's back in the browser (a tab switched to or loaded): what changed elsewhere (Chinese Brain Plus, another
+     *  browser) comes down now instead of at the next 20-minute alarm. At most once a minute. */
+    fresh() {
+      this.ready.then(() => {
+        this.acct?.token && !this.running && Date.now() - (this.acct.at ?? 0) > 6e4 && this.now();
+      });
+    }
     /** Send what changed here, take what changed elsewhere. One run at a time. */
     now() {
       return this.running ??= this.ready.then(() => this.run()).finally(() => this.running = null), this.running;
@@ -1424,6 +1431,10 @@ Give each with a natural American English translation.`, schema = {
     if (!k.startsWith("w:")) return;
     let rec = v;
     rec ? (store.words.set(rec.w, rec), dict && addOwnWord(dict, rec.w, rec.g)) : store.words.delete(k.slice(2));
+  });
+  import_browser_polyfill_min.default.tabs.onActivated.addListener(() => sync.fresh());
+  import_browser_polyfill_min.default.tabs.onUpdated.addListener((_id, ch) => {
+    ch.status === "complete" && sync.fresh();
   });
   import_browser_polyfill_min.default.runtime.onInstalled.addListener((d) => {
     d.reason === "install" && import_browser_polyfill_min.default.tabs.create({ url: `${SITE}/brain/guide#welcome` });

@@ -1,6 +1,6 @@
 {
   "name": "chinese-brain",
-  "version": "1.9.1",
+  "version": "1.9.2",
   "private": true,
   "description": "Browser extension (Firefox, Chrome) for Taiwanese Chinese learners: YouTube dual subtitles + hover lookup on any page, one shared dictionary and word store.",
   "license": "UNLICENSED",

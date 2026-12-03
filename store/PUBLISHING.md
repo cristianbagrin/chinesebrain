@@ -191,6 +191,12 @@ Since 1.5.0 (optional accounts) the stores' data questions have new answers:
 These are the store notes: every change. The website's What's new page
 (`site/public/brain/whats-new.html`) is written by hand from them: only what a reader would notice.
 
+1.9.2 (December 3, 2026):
+
+```
+• With an account, words changed in another browser or on the Dashboard show up as soon as you switch tabs or load a page, not up to 20 minutes later.
+```
+
 1.9.1 (November 19, 2026):
 
 ```

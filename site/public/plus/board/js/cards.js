@@ -9,7 +9,7 @@
    The window's tabs are every card waiting to be carded: the Next up five, then any other card already written and not
    carded yet (an "Any word", a second card), each second card right after its word. Carding one takes it out of the
    tabs; × on a tab that isn't Next up drops it (Undo, Cmd+Z).
-   "Card it" = typed into Anki: the word leaves Next up at once (Undo in a toast, and Cmd+Z), and the 10 pm task files it.
+   "Card it" = typed into Anki: the word leaves Next up at once (Undo in a toast, and Cmd+Z), and it is filed within seconds (live.ts fileSoon).
    Collection `cards`, one doc per word, id "w" + the code points: {word, text, chat:[{q,a}], made, model,
    src: next|any|second, parent, carded, filed, making, dropped, knows:{char:true|false}}. The five Next up words are written
    ahead when the board opens on a computer. ---------- */
@@ -294,7 +294,7 @@ CD_EL.innerHTML=`<div class="cd-bar">
     </article>
     <aside class="cd-side"></aside>
   </div>
-  <div class="cd-empty empty" hidden><p class="empty-t">Nothing waiting.</p><p>Type any word above, or the next five come in tonight.</p></div>`;
+  <div class="cd-empty empty" hidden><p class="empty-t">Nothing waiting.</p><p>Type any word above, or wait a minute for the next five.</p></div>`;
 document.getElementById('view-cards').appendChild(CD_EL);
 const CD_SH=CD_EL.querySelector('.cd-sheet'), CD_MAIN=CD_EL.querySelector('.cd-main');
 

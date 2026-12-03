@@ -8,7 +8,7 @@
 // Nothing here needs setting up besides the RESEND_API_KEY secret for password-reset emails
 // (and, to see who signed up at /admin, an ADMIN_KEY secret of your choosing; to change the
 // pages' words at /edit, an EDIT_KEY secret: see "Editing the pages" below).
-import { DurableObject, WorkerEntrypoint } from 'cloudflare:workers';
+import { DurableObject, WorkerEntrypoint, waitUntil } from 'cloudflare:workers';
 import { annotate, clean, PAGES } from './src/copy.ts';
 import * as plus from './src/cbp/plus.ts';
 import * as settings from './src/cbp/settings.ts';
@@ -18,6 +18,7 @@ import * as cards from './src/cbp/cards.ts';
 import * as anki from './src/cbp/anki.ts';
 import * as combine from './src/cbp/combine.ts'; // Combine
 import * as nightly from './src/cbp/nightly.ts';
+import * as live from './src/cbp/live.ts';
 import * as tutor from './src/cbp/tutor.ts';
 import * as jobs from './src/cbp/jobs.ts';
 // Essays
@@ -614,7 +615,7 @@ function appOf(v) {
 // production's database, read by staging too) and are flipped on /admin. No redeploy.
 
 /** Every switch the admin page shows. Add one here before code checks it. */
-const SWITCHES = { plus: 'Chinese Brain Plus', 'plus.write': 'Plus: changes saved on the website', staging: 'Staging site', 'plus.demo': 'Plus: switch test', 'plus.anki': 'Plus: reviews (Anki, rebuilt)', 'plus.tutor': 'Plus: the tutor', 'plus.drill': 'Plus: leaks taught and drilled', 'plus.trees': 'Plus: try other looks for the forest (Progress)', 'plus.play': 'Plus: Order it and test play', 'plus.pics': 'Plus: card pictures in his Gemini look' };
+const SWITCHES = { plus: 'Chinese Brain Plus', 'plus.write': 'Plus: changes saved on the website', staging: 'Staging site', 'plus.demo': 'Plus: switch test', 'plus.anki': 'Plus: reviews (Anki, rebuilt)', 'plus.tutor': 'Plus: the tutor', 'plus.drill': 'Plus: leaks taught and drilled', 'plus.play': 'Plus: Order it and test play', 'plus.pics': 'Plus: card pictures in his Gemini look' };
 
 async function owner(env, bearer) {
   if (!env.ADMIN_KEY || !same(await sha(bearer), await sha(env.ADMIN_KEY))) throw new Fail(404, 'not_found', 'Not found.');
@@ -685,11 +686,15 @@ async function stagingEnter(request, env) {
   return res;
 }
 
-/** The CBP owner's Chinese Brain words, for the nightly: the account with the `plus.write` switch (Chris). */
-async function ownerBrain(env) {
-  // the first account given the switch (by when, then id), so the nightly always reads the same one
+/** The CBP owner's account id: the account with the `plus.write` switch (Chris), the first given it (by when, then id). */
+async function ownerId(env) {
   const r = await env.FLAGS.prepare("SELECT who FROM flags WHERE flag = 'plus.write' AND who != '*' ORDER BY at, who LIMIT 1").first();
-  if (!r) return null;
+  return r?.who ?? null;
+}
+/** The CBP owner's Chinese Brain words, for the nightly and the live sync (src/cbp/live.ts). */
+async function ownerBrain(env) {
+  const r = { who: await ownerId(env) };
+  if (!r.who) return null;
   const acct = env.ACCOUNT.get(env.ACCOUNT.idFromString(r.who));
   const brain = (since) => acct.brainSince(since);
   brain.get = (words) => acct.brainGet(words);
@@ -697,6 +702,11 @@ async function ownerBrain(env) {
   brain.has = (words) => acct.brainHas(words);
   return brain;
 }
+
+// Plus → Chinese Brain within seconds: known-words or the queue changed (a test, an essay, set_known; plus.ts change)
+plus.onWordsChanged((env) => {
+  if (!env.STAGING) live.poke(env, () => ownerBrain(env), 'plus', waitUntil);
+});
 
 // ---------- Chinese Brain Plus: the machines ----------
 // POST /api/plus/push/manifest and /api/plus/push: the Mac (Bearer CBP_PUSH_KEY), while it is the source.
@@ -765,6 +775,12 @@ async function plusMachine(request, env, url) {
       const drop = await nightly.freshBack(env, b, fs, Date.now(), said, dry);
       if (drop.length) said.push(...(await nightly.dropQueued(env, fs, drop, plus.today())));
       return json(said);
+    }
+    // the live sync (src/cbp/live.ts) run now and its last run; ?dry=1 reads the marks without saving
+    if (url.pathname === '/api/plus/push/live') {
+      if (url.searchParams.get('last') === '1') return json(JSON.parse((await env.CBP.prepare("SELECT v FROM meta WHERE k = 'brain_live'").first())?.v ?? 'null'));
+      if (env.STAGING) return json(['staging never syncs his real account']);
+      return json(await live.liveSync(env, await ownerBrain(env), { why: 'by hand', dry: url.searchParams.get('dry') === '1' }));
     }
     // the connector's tools behind the push key (staging's connector has its own key): one JSON-RPC message
     if (url.pathname === '/api/plus/push/mcp') return json(await plus.mcp(env, await request.json(), { brain: () => ownerBrain(env) }));
@@ -872,6 +888,8 @@ async function api(request, env, path) {
           // (end Cards)
           // a note made on the Cards page joins his collection once reviews live here (src/cbp/anki.ts)
           if (body.col === 'notes' && body.op === 'set') out.anki = await anki.fromBoard(env, String(body.id), body.data).catch((e) => (console.error(e), null));
+          // a card carded on the board is filed within seconds, not at 10 pm (src/cbp/live.ts): Next up refills now
+          if (body.col === 'cards') live.fileSoon(env, waitUntil);
           return out;
         }
         // his reviews (src/cbp/anki.ts), behind their own switch
@@ -1022,8 +1040,15 @@ async function api(request, env, path) {
       return copyFor(request, env, new URL(request.url).searchParams.get('page'));
     case 'POST copy':
       return saveCopy(request, env, body);
-    case 'POST sync':
-      return authed('sync', body.since, Array.isArray(body.changes) ? body.changes.slice(0, 2000) : [], appOf(body.app));
+    case 'POST sync': {
+      const changes = Array.isArray(body.changes) ? body.changes.slice(0, 2000) : [];
+      const out = await authed('sync', body.since, changes, appOf(body.app));
+      // Chinese Brain → Plus within seconds (src/cbp/live.ts): a status change from the CBP owner's extension. Staging
+      // shares production's accounts but not its CBP data, so it never syncs them.
+      if (!out?.fail && !env.STAGING && !body.app && changes.some(live.matters) && accountId(bearer) === (await ownerId(env)))
+        live.poke(env, () => ownerBrain(env), 'extension', waitUntil);
+      return out;
+    }
   }
   throw new Fail(404, 'not_found', 'Not found.');
 }

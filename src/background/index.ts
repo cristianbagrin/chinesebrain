@@ -33,6 +33,12 @@ const sync = new Sync((k, v) => {
   } else store.words.delete(k.slice(2));
 });
 
+// Changes made elsewhere (Plus marking a word Known, another browser) come down when he switches tab or a page loads.
+browser.tabs.onActivated.addListener(() => sync.fresh());
+browser.tabs.onUpdated.addListener((_id, ch) => {
+  if (ch.status === 'complete') sync.fresh();
+});
+
 // First run: a page that shows how it works (with Chinese to try it on).
 browser.runtime.onInstalled.addListener((d) => {
   if (d.reason === 'install' && !__TEST__) void browser.tabs.create({ url: `${SITE}/brain/guide#welcome` });

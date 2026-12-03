@@ -31,9 +31,3 @@ html.cd-on .fun-fx{z-index:65}
 .fo-m.later{opacity:.55}
 /* the whole column above the label shows the month's note (the sway and the swish answer only the tree itself) */
 .fo-m::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--fo-h)}
-/* the looks to try (plus.trees switch only): the one segmented control (kit.css .st-o), centered under the forest;
-   a fixed height and no vertical padding, so each name sits in the middle of its pill */
-.fo-pick.st-o{display:flex;width:max-content;max-width:100%;margin:var(--s4) auto 0;overflow-x:auto;scrollbar-width:none}
-.fo-pick::-webkit-scrollbar{display:none}
-.fo-pick.st-o button{flex:none;height:calc(28px * var(--k));padding:0 calc(14px * var(--k));line-height:1;display:inline-flex;align-items:center}
-@media (max-width:420px){.fo-pick.st-o button{padding:0 calc(8px * var(--k))}}

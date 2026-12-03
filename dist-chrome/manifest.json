@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Chinese Brain",
-  "version": "1.9.1",
+  "version": "1.9.2",
   "description": "Learn Taiwanese Chinese while you read and watch: hover lookup with Taiwan pinyin, YouTube dual subtitles, one word list.",
   "minimum_chrome_version": "128",
   "icons": {
