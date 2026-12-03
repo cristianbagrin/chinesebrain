@@ -192,16 +192,13 @@ Since 1.5.0 (optional accounts) the stores' data questions have new answers:
 These are the store notes: every change. The website's What's new page
 (`site/public/brain/whats-new.html`) is written by hand from them: only what a reader would notice.
 
-### Next version (unreleased)
-
-```
-• Netflix: Chinese subtitles the Chinese Brain way, as on YouTube. Words in your colors, zhuyin or pinyin over them, hover or click any word for its card, click to stamp it, the English line below (shown, blurred or hidden), previous/replay/next line, loop, shadowing, the transcript and "Learn first" list, and the 中 switch at the top right while Netflix's controls show. Traditional Chinese subtitles come first; titles with only Simplified ones show them in Traditional characters. Sentences saved from Netflix link back to the episode and moment.
-```
-
 1.9.2 (December 3, 2026):
 
 ```
 • With an account, words changed in another browser or on the Dashboard show up as soon as you switch tabs or load a page, not up to 20 minutes later.
+• Netflix: Chinese subtitles the Chinese Brain way, as on YouTube. Words in your colors, zhuyin or pinyin over them, hover or click any word for its card, click to stamp it, the English line below (shown, blurred or hidden), previous/replay/next line, loop, shadowing, the transcript and "Learn first" list, and the 中 switch at the top right while Netflix's controls show. Traditional Chinese subtitles come first; titles with only Simplified ones show them in Traditional characters. Sentences saved from Netflix link back to the episode and moment.
+• Taiwan readings first: every card shows the reading people in Taiwan use (那 nà, 期 qí, 垃圾 lèsè), with no "Taiwan pronunciation" notes. Words only used in mainland China say so and name the Taiwan word (軟件 → 軟體).
+• Reset your word list from the Dashboard: it asks twice and offers a copy first, and the words stay gone in your other browsers.
 ```
 
 1.9.1 (November 19, 2026):
