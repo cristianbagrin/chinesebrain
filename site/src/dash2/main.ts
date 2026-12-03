@@ -49,6 +49,8 @@ const removing = new Map<string, Promise<WordRecord | null>>();
 let beforeReset: { words: WordRecord[]; saved: Record<string, SavedSentence[]> } | null = null;
 /** A milestone passed since the last visit: celebrated on this page view. */
 let reached = 0;
+/** The same for 熟 words, quieter: passed since the last visit, or just now on this page. */
+let reachedKnown = 0;
 
 const el = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
 const zh = (text: string, cls = '') => h('span', { lang: 'zh-Hant', class: cls }, text);
@@ -203,6 +205,14 @@ function heatmap(words: WordRecord[], weeks: number): HTMLElement {
   return grid;
 }
 
+/** The quieter milestone: words you know (熟). Not their count (the filter has it), only what's next or just passed. */
+function knownLine(known: number): HTMLElement | null {
+  const { next } = milestone(known);
+  if (reachedKnown) return h('p', { class: 'mile-known hit', id: 'd2-mileKnown' }, zh('熟', 'seal'), h('span', null, h('b', null, `${num(reachedKnown)} known`), ' · new milestone'));
+  if (!next || !known) return null;
+  return h('p', { class: 'mile-known', id: 'd2-mileKnown' }, zh('熟', 'seal'), h('span', null, `${num(next - known)} more to `, h('b', null, `${num(next)} known`)));
+}
+
 function renderCover() {
   const c = counts(data.words);
   const cover = el('#d2-cover');
@@ -227,7 +237,7 @@ function renderCover() {
     ? h('div', { class: 'run' }, seal, h('div', null, h('p', { class: 'run-big' }, run === 1 ? 'day in a row' : 'days in a row'), h('p', { class: 'run-sub' }, todayN ? (best > run ? `Best ${num(best)}` : best > 1 ? 'Your best yet' : 'Stamp tomorrow to keep it going') : 'Stamp a word today to keep it')))
     : h('div', { class: 'run' }, seal, h('div', null, h('p', { class: 'run-big' }, 'Start a run'), h('p', { class: 'run-sub' }, best > 1 ? `Stamp a word today · best ${num(best)}` : 'Stamp a word today')));
   cover.replaceChildren(
-    h('div', { class: 'tally' }, h('p', { class: 'tally-big' }, h('b', null, num(c.all)), c.all === 1 ? ' word' : ' words'), hit ?? mile),
+    h('div', { class: 'tally' }, h('p', { class: 'tally-big' }, h('b', null, num(c.all)), c.all === 1 ? ' word' : ' words'), h('div', { class: 'miles' }, hit ?? mile, knownLine(c.known))),
     h('div', { class: 'pulse' }, heatmap(data.words, weeksShown()), h('div', { class: 'pulse-foot' }, runLine, h('p', { class: 'week' }, h('b', null, num(week)), week === 1 ? ' stamp this week' : ' stamps this week'))),
   );
 }
@@ -337,6 +347,7 @@ async function setStatus(w: WordRecord, s: Status) {
   if (w.s === s) return;
   const runBefore = streak(data.words);
   const firstToday = !heat(data.words, 1)[0];
+  const knownBefore = milestone(counts(data.words).known).got;
   if (!kept.has(w.w)) kept.set(w.w, w.updated);
   if (src.sounds) playStamp(s);
   w.s = s;
@@ -349,6 +360,14 @@ async function setStatus(w: WordRecord, s: Status) {
   // The day's first stamp lands in today's square, and the run grows.
   el('#d2-cover .heat i.today')?.classList.add('press');
   if (firstToday) el('#d2-run')?.classList.add('press');
+  // Stamping 熟 here can pass a milestone of words known: it lands on the cover, and is remembered.
+  const knownNow = milestone(counts(data.words).known).got;
+  if (knownNow > knownBefore) {
+    reachedKnown = knownNow;
+    pref('cb-dash-mile-known', String(knownNow));
+    renderCover();
+    el('#d2-mileKnown .seal')?.classList.add('press');
+  }
   const runNow = streak(data.words);
   if (firstToday && runNow > 1 && runNow > runBefore) toast(runNow >= bestStreak(data.words) && runNow > 2 ? `${runNow} days in a row. Your best yet.` : `${runNow} days in a row.`);
   await src.setStatus(w, s).catch(failed);
@@ -476,14 +495,66 @@ async function renderShelf() {
   el('#d2-importFile').closest('label')!.toggleAttribute('data-off', !can);
   el('#d2-importNeeds').hidden = can;
   el('#d2-importNeeds').textContent = phone() ? 'Import from a computer.' : 'Importing needs Chinese Brain in this browser.';
-  // Settings: readings follow the extension's own Settings when it's here.
-  const ext = fromExtension();
-  el('#d2-pron').hidden = ext;
-  el('#d2-pron').replaceChildren(...PRONS.map((p) => h('button', { type: 'button', 'data-pron': p, 'aria-pressed': String(p === sitePron()) }, PRON_LABEL[p])));
-  el('#d2-pronExt').replaceChildren(...(ext ? [h('b', null, PRON_LABEL[sitePron()]), ', as in Chinese Brain’s settings.'] : ['Shown with every word.']));
+  renderPrefs();
   el('#d2-resetInfo').textContent = empty ? (beforeReset ? 'Your list was reset.' : 'Your list is empty.') : `Delete all ${plural(data.words.length, 'word')} and their saved sentences.`;
   el('#d2-reset').hidden = empty;
   el('#d2-undoReset').hidden = !beforeReset;
+}
+
+type PrefKey = 'pron' | 'translation' | 'pageColors' | 'sounds';
+const ONOFF = [
+  { v: true, label: 'On' },
+  { v: false, label: 'Off' },
+];
+const PREF_ROWS: { k: PrefKey; label: string; note: string; opts: { v: string | boolean; label: string }[] }[] = [
+  { k: 'pron', label: 'Readings', note: 'Above words, here and on every website.', opts: PRONS.map((p) => ({ v: p, label: PRON_LABEL[p] })) },
+  { k: 'translation', label: 'English line', note: 'Under subtitles.', opts: [{ v: 'show', label: 'Show' }, { v: 'blur', label: 'Blur' }, { v: 'hide', label: 'Hide' }] },
+  { k: 'pageColors', label: 'Word colors', note: 'Your words tinted by status on every website.', opts: ONOFF },
+  { k: 'sounds', label: 'Stamp sound', note: 'A short thud when you stamp a word.', opts: ONOFF },
+];
+
+/**
+ * Settings that are the extension's own: shown as it has them now, and a change goes straight to it
+ * (the bridge's setPrefs). Without the extension, only the readings, kept in this browser.
+ */
+function renderPrefs() {
+  const now = src.setPrefs && src.prefs;
+  // changed in the extension's own Settings meanwhile: the page has already followed it
+  if (now && fromExtension()) now.pron = sitePron();
+  const rows = now ? PREF_ROWS.filter((r) => now[r.k] !== undefined) : PREF_ROWS.slice(0, 1);
+  const value = (k: PrefKey) => (now ? now[k] : sitePron());
+  el('#d2-prefs').replaceChildren(
+    ...rows.map((r) =>
+      h(
+        'div',
+        { class: 'pref' },
+        h('div', { class: 'pref-txt' }, h('p', { class: 'pref-name', id: `d2-pref-${r.k}` }, r.label), h('p', { class: 'pref-note' }, r.k === 'pron' && !now ? 'Above every word.' : r.note)),
+        h('div', { class: 'pron', role: 'group', 'aria-labelledby': `d2-pref-${r.k}` }, ...r.opts.map((o) => h('button', { type: 'button', 'data-pref': r.k, 'data-v': JSON.stringify(o.v), 'aria-pressed': String(value(r.k) === o.v) }, o.label))),
+      ),
+    ),
+  );
+  // An extension too old to take changes from the page: its readings, said, not offered.
+  el('#d2-prefsOld').hidden = !(fromExtension() && !now);
+  el('#d2-prefsOld').replaceChildren(h('b', null, PRON_LABEL[sitePron()]), ', as in Chinese Brain’s settings.');
+  el('#d2-prefs').hidden = fromExtension() && !now;
+}
+
+async function setPref(k: PrefKey, v: string | boolean) {
+  if (!src.setPrefs || !src.prefs) {
+    if (k === 'pron') setSitePron(v as 'zhuyin' | 'pinyin');
+    return;
+  }
+  const was = src.prefs[k];
+  (src.prefs as Record<string, unknown>)[k] = v;
+  renderPrefs();
+  if (k === 'sounds' && v === true) playStamp('known');
+  try {
+    await src.setPrefs({ [k]: v });
+  } catch (e) {
+    (src.prefs as Record<string, unknown>)[k] = was;
+    renderPrefs();
+    toast(e instanceof Error ? e.message : 'That didn’t save. Try again.');
+  }
 }
 
 async function exportNew(deliver: (text: string) => Promise<unknown> | unknown) {
@@ -592,10 +663,14 @@ async function load() {
 
 /** The milestone passed since the last visit, if any (the first visit only notes where you are). */
 function checkMilestone() {
-  const { got } = milestone(data.words.length);
-  const seen = pref('cb-dash-mile');
-  if (seen != null && got > Number(seen)) reached = got;
-  if (seen == null || got > Number(seen)) pref('cb-dash-mile', String(got));
+  const passed = (key: string, n: number) => {
+    const { got } = milestone(n);
+    const seen = pref(key);
+    if (seen == null || got > Number(seen)) pref(key, String(got));
+    return seen != null && got > Number(seen) ? got : 0;
+  };
+  reached = passed('cb-dash-mile', data.words.length);
+  reachedKnown = passed('cb-dash-mile-known', counts(data.words).known);
 }
 
 /** The page's three panes, built once. */
@@ -657,7 +732,7 @@ function frame(): HTMLElement {
       'div',
       { id: 'd2-settings', class: 'pane shelf', hidden: '' },
       h('h1', { class: 'pane-h' }, 'Settings'),
-      h('section', { class: 'shelf-tile' }, h('h2', null, 'Readings'), h('p', { id: 'd2-pronExt' }), h('div', { class: 'pron', id: 'd2-pron', role: 'group', 'aria-label': 'Readings' })),
+      h('section', { class: 'shelf-tile' }, h('h2', null, 'Preferences'), h('p', { id: 'd2-prefsOld', hidden: '' }), h('div', { class: 'prefs', id: 'd2-prefs' })),
       h(
         'section',
         { class: 'shelf-tile reset' },
@@ -732,8 +807,8 @@ function wire() {
     const t = e.target as HTMLElement;
     const f = t.closest<HTMLElement>('[data-f]');
     if (f) return setFilter(f.dataset.f as Filter);
-    const p = t.closest<HTMLElement>('[data-pron]');
-    if (p) return setSitePron(p.dataset.pron as 'zhuyin' | 'pinyin');
+    const p = t.closest<HTMLElement>('[data-pref]');
+    if (p) return void setPref(p.dataset.pref as PrefKey, JSON.parse(p.dataset.v!));
     const w = wordOf(t);
     if (!w) return;
     active = w.w;
