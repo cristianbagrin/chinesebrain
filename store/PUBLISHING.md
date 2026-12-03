@@ -357,6 +357,7 @@ Permissions:
 - commands: Alt+Shift+C / Alt+Shift+A toggle word colors.
 - alarms: syncs the word list every 20 min when signed in.
 - downloads: "Download new" saves a TSV built from the local list.
+- Netflix only: nfhook.js runs in the page (world MAIN) and wraps JSON.parse/stringify to read the subtitle track list and request text subtitles; the subtitle files are fetched only from Netflix's own servers and nothing is sent anywhere else.
 
 The Dashboard is on the developer's site (chinese.cristianbagrin.com/brain/dashboard, site/src/dashboard.ts). On that origin only, top frame only, the content script answers a fixed list of postMessage requests (read list, set status, import, account status), checked against e.origin and e.source (src/content/bridge.ts). It marks the page with the pronunciation choice (data-cb-pron) and posts which demo step the user just did. Nothing is uploaded by this.
 

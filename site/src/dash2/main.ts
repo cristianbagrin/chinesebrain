@@ -242,9 +242,11 @@ function metLine(w: WordRecord, max = 40): HTMLElement | null {
   if (!s) return null;
   return h('p', { class: 'met', lang: 'zh-Hant' }, ...marked(s.text.split(' — ')[0], w.w, s.c.q));
 }
-function sourceLink(c: { url: string; t?: number; src: 'yt' | 'web'; title?: string }, long = false): HTMLElement {
-  const line = c.src === 'yt' && c.t != null;
-  return h('a', { class: 'src', href: line ? `${c.url}${c.url.includes('?') ? '&' : '?'}t=${c.t}s` : c.url, target: '_blank', rel: 'noopener' }, line ? `▶ ${clock(c.t!)}` : sourceName(c.url), long && c.title ? h('span', { class: 'src-title' }, c.title) : null);
+function sourceLink(c: { url: string; t?: number; src: 'yt' | 'nf' | 'web'; title?: string }, long = false): HTMLElement {
+  const line = c.src !== 'web' && c.t != null;
+  // YouTube takes t=83s, Netflix t=83 (seconds)
+  const at = c.src === 'nf' ? `t=${Math.floor(c.t ?? 0)}` : `t=${c.t}s`;
+  return h('a', { class: 'src', href: line ? `${c.url}${c.url.includes('?') ? '&' : '?'}${at}` : c.url, target: '_blank', rel: 'noopener' }, line ? `▶ ${clock(c.t!)}` : sourceName(c.url), long && c.title ? h('span', { class: 'src-title' }, c.title) : null);
 }
 
 /** Look A: a notebook page of word boxes. */

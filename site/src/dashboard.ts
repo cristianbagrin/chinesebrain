@@ -312,8 +312,9 @@ function row(w: WordRecord) {
   let from: HTMLElement | null = null;
   if (met) {
     const c = met.c;
-    const line = c.src === 'yt' && c.t != null;
-    from = h('a', { class: 'src', href: line ? `${c.url}&t=${c.t}s` : c.url, target: '_blank', rel: 'noopener', title: c.title || c.url }, line ? `▶ ${clock(c.t!)}` : sourceName(c.url));
+    const line = c.src !== 'web' && c.t != null;
+    const href = !line ? c.url : c.src === 'nf' ? `${c.url}${c.url.includes('?') ? '&' : '?'}t=${Math.floor(c.t!)}` : `${c.url}&t=${c.t}s`;
+    from = h('a', { class: 'src', href, target: '_blank', rel: 'noopener', title: c.title || c.url }, line ? `▶ ${clock(c.t!)}` : sourceName(c.url));
   }
   const stamps = h(
     'div',

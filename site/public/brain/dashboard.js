@@ -767,8 +767,8 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
   function row(w) {
     let gone = removed.has(w.w) && !words.some((x) => x.w === w.w), sentence = shownSentence(w.ctx ?? [], w.w, saved[w.w], 36), met = sentence && { c: sentence.c, text: sentence.text.split(" \u2014 ")[0] }, from = null;
     if (met) {
-      let c = met.c, line = c.src === "yt" && c.t != null;
-      from = h("a", { class: "src", href: line ? `${c.url}&t=${c.t}s` : c.url, target: "_blank", rel: "noopener", title: c.title || c.url }, line ? `\u25B6 ${clock(c.t)}` : sourceName(c.url));
+      let c = met.c, line = c.src !== "web" && c.t != null, href = line ? c.src === "nf" ? `${c.url}${c.url.includes("?") ? "&" : "?"}t=${Math.floor(c.t)}` : `${c.url}&t=${c.t}s` : c.url;
+      from = h("a", { class: "src", href, target: "_blank", rel: "noopener", title: c.title || c.url }, line ? `\u25B6 ${clock(c.t)}` : sourceName(c.url));
     }
     let stamps = h(
       "div",

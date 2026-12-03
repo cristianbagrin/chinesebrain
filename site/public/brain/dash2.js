@@ -115,7 +115,10 @@
   function shortSource(url, t) {
     try {
       let u = new URL(url);
-      return u.hostname.endsWith("youtube.com") && u.searchParams.get("v") ? `youtu.be/${u.searchParams.get("v")}${t != null ? `?t=${Math.floor(t)}` : ""}` : u.hostname.replace(/^www\./, "");
+      if (u.hostname.endsWith("youtube.com") && u.searchParams.get("v"))
+        return `youtu.be/${u.searchParams.get("v")}${t != null ? `?t=${Math.floor(t)}` : ""}`;
+      let nf = /^\/watch\/(\d+)/.exec(u.pathname);
+      return u.hostname.endsWith("netflix.com") && nf ? `netflix.com/watch/${nf[1]}${t != null ? `?t=${Math.floor(t)}` : ""}` : u.hostname.replace(/^www\./, "");
     } catch {
       return "";
     }
@@ -933,8 +936,8 @@
     return s ? h("p", { class: "met", lang: "zh-Hant" }, ...marked(s.text.split(" \u2014 ")[0], w.w, s.c.q)) : null;
   }
   function sourceLink(c, long = !1) {
-    let line = c.src === "yt" && c.t != null;
-    return h("a", { class: "src", href: line ? `${c.url}${c.url.includes("?") ? "&" : "?"}t=${c.t}s` : c.url, target: "_blank", rel: "noopener" }, line ? `\u25B6 ${clock(c.t)}` : sourceName(c.url), long && c.title ? h("span", { class: "src-title" }, c.title) : null);
+    let line = c.src !== "web" && c.t != null, at = c.src === "nf" ? `t=${Math.floor(c.t ?? 0)}` : `t=${c.t}s`;
+    return h("a", { class: "src", href: line ? `${c.url}${c.url.includes("?") ? "&" : "?"}${at}` : c.url, target: "_blank", rel: "noopener" }, line ? `\u25B6 ${clock(c.t)}` : sourceName(c.url), long && c.title ? h("span", { class: "src-title" }, c.title) : null);
   }
   function cardA(w) {
     return h(
