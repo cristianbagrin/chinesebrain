@@ -1936,7 +1936,12 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
       let reply = (result, error) => window.postMessage({ cb: "res", id: d.id, result, error }, location.origin);
       try {
         let m = d.msg;
-        m?.type === "prefs" ? reply({ sounds: state.settings.sounds, pron: state.settings.pron, version: browser.runtime.getManifest().version }) : m?.type === "mark" ? (typeof m.at == "number" && await browser.storage.local.set({ lastExportAt: m.at }), reply((await browser.storage.local.get("lastExportAt")).lastExportAt ?? 0)) : m?.type && PASSED.has(m.type) ? reply(await browser.runtime.sendMessage(m)) : reply(void 0, "Not something the page can ask for.");
+        if (m?.type === "prefs") reply({ sounds: state.settings.sounds, pron: state.settings.pron, version: browser.runtime.getManifest().version, can: ["pron"] });
+        else if (m?.type === "setPron") {
+          let pron3 = m.pron;
+          if (pron3 !== "zhuyin" && pron3 !== "pinyin") return reply(void 0, "Not something the page can ask for.");
+          reply(await browser.runtime.sendMessage({ type: "saveSettings", settings: { pron: pron3 } }));
+        } else m?.type === "mark" ? (typeof m.at == "number" && await browser.storage.local.set({ lastExportAt: m.at }), reply((await browser.storage.local.get("lastExportAt")).lastExportAt ?? 0)) : m?.type && PASSED.has(m.type) ? reply(await browser.runtime.sendMessage(m)) : reply(void 0, "Not something the page can ask for.");
       } catch (err) {
         reply(void 0, String(err instanceof Error ? err.message : err));
       }
