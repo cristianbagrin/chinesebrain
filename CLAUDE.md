@@ -42,9 +42,9 @@
   compared them), its data the CBP D1 (`files` incl. `chinese.md`, the system's rules; `docs`, `meta`, `history`; `site/src/cbp/plus.ts`).
   Jobs run on one half-hourly Cron Trigger (`scheduled` in worker.js runs the evening nudge, `push.ts`, in the device's time zone, every time and the
   night jobs only at 10 pm and 5 am Taipei; the free plan allows 5 triggers per account); nothing polls, and only work that needs
-  judging calls Claude. 10 pm: the nightly (`site/src/cbp/nightly.ts`): his Chinese Brain marks in from his account
+  judging calls Claude. Word statuses and carded cards sync within seconds, not at night (`site/src/cbp/live.ts`). 10 pm: the nightly (`site/src/cbp/nightly.ts`): his Chinese Brain marks in from his account
   (`Account.brainSince`) and CBP's K/L changes back out (`writeBack`, `Account.brainGet/brainPut`, newer change wins per word),
-  Todoist's "Chinese" project drained (TODOIST_TOKEN), the finished test and cards filed, the day's test (one a day, ~10 items:
+  Todoist's "Chinese" project drained (TODOIST_TOKEN), the finished test and cards filed. 5:30 am: the day's test (since Dec 3, after the essay; `nightly(…, {testOnly})`; one a day, ~10 items:
   `E.dailyPlan`; Sonnet writes it; listening drills `listen` with multi-voice `hear`, TOCFL items `tocfl` with four `choices`
   graded on the board; an untouched test is refreshed in place, 3+ missed days → a short comeback), a snapshot in R2. 5 am
   (`site/src/cbp/jobs.ts`): yesterday's essay marked with its bookkeeping (Opus), Mondays the weekly pass, the 1st the monthly

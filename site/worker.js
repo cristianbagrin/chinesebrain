@@ -1249,10 +1249,12 @@ export default {
     // (end Habit)
     const todo = [];
     // each job keeps in meta what it did, so trying it on several days runs it once (jobs.ts)
-    if (hour === 22) todo.push(['nightly', () => ownerBrain(env).then((b) => nightly.nightly(env, b))], ['monthly-test lessons', () => jobs.afterTest(env)]);
+    // the daily test is written at 5:30 am, after the essay is marked (his call, 2026-12-03: wake up to a new test)
+    if (hour === 22) todo.push(['nightly', () => ownerBrain(env).then((b) => nightly.nightly(env, b, { noTest: true }))], ['monthly-test lessons', () => jobs.afterTest(env)]);
     else if (t.getUTCMinutes() >= 30) {
       // the monthly test, after the month's pass at 5:00; while he's halfway through a test it waits a day (to the 7th)
       if (t.getUTCDate() <= 7) todo.push(['monthly-test', () => jobs.monthlyTest(env)]);
+      todo.push(['test', () => nightly.nightly(env, null, { testOnly: true })]);
     } else {
       todo.push(['essay', () => jobs.essays(env)]);
       if (t.getUTCDay() >= 1 && t.getUTCDay() <= 3) todo.push(['weekly', () => jobs.weekly(env)]);

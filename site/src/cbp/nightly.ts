@@ -513,7 +513,10 @@ export async function writeTest(env: Env, files: E.Files, today: string, said: s
 }
 
 // ---------- the night ----------
-export async function nightly(env: Env, brain: Brain | null, o: { day?: string; noTest?: boolean } = {}) {
+/** `testOnly` (5:30 am, his call 2026-12-03: "I wanna wake up to a new test"): the finished test filed and today's test
+ *  written, nothing else; the 10 pm run then passes `noTest`. */
+export async function nightly(env: Env, brain: Brain | null, o: { day?: string; noTest?: boolean; testOnly?: boolean } = {}) {
+  if (o.testOnly) brain = null;
   const day = o.day ?? taipeiToday();
   const said: string[] = [];
   const before = await loadFiles(env as never);
@@ -552,13 +555,13 @@ export async function nightly(env: Env, brain: Brain | null, o: { day?: string; 
   }
 
   // 2b. his Todoist capture inbox
-  const answers = await drainTodoist(env, files, day, said).catch((e) => (said.push(`! Todoist not read: ${(e as Error).message}`), []));
+  const answers = o.testOnly ? [] : await drainTodoist(env, files, day, said).catch((e) => (said.push(`! Todoist not read: ${(e as Error).message}`), []));
 
   // 3. cards, the kit, the numbers
   const docs = async (col: string) => Object.fromEntries((await listDocs(env as never, col)).map((d) => [d.id, d.data]));
-  said.push(...E.fileCards(files, await docs('cards'), await docs('notes'), day));
+  if (!o.testOnly) said.push(...E.fileCards(files, await docs('cards'), await docs('notes'), day));
   // the card rules live in chinese.md: without it, the kit stays as it is
-  const kit = files.has(E.MEMORY) ? E.kit(files, day) : null;
+  const kit = files.has(E.MEMORY) && !o.testOnly ? E.kit(files, day) : null;
 
   // 4. a test, when one is due
   const rows = E.readLog(files);
@@ -596,8 +599,8 @@ export async function nightly(env: Env, brain: Brain | null, o: { day?: string; 
     if (drop.length) said.push(...(await dropQueued(env, files, drop, day)));
   }
   said.push(`${changed} file(s) written`);
-  await snapshot(env, day).catch((e) => said.push(`! snapshot: ${(e as Error).message}`));
-  await env.CBP.batch([setMeta(env, 'nightly', JSON.stringify({ day, at: Date.now(), said }))]);
+  if (!o.testOnly) await snapshot(env, day).catch((e) => said.push(`! snapshot: ${(e as Error).message}`));
+  await env.CBP.batch([setMeta(env, o.testOnly ? 'job.test' : 'nightly', JSON.stringify({ day, at: Date.now(), said }))]);
   return said;
 }
 
