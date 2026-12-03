@@ -80,6 +80,27 @@ export function streak(words: WordRecord[], now = Date.now()): number {
   return n;
 }
 
+/** The longest run of days in a row with a stamp, ever (today's run included). */
+export function bestStreak(words: WordRecord[]): number {
+  const days = [...new Set(words.flatMap((w) => (w.hist ?? []).map((x) => dayOf(x.t))))].sort((a, b) => a - b);
+  let best = 0;
+  let run = 0;
+  for (let i = 0; i < days.length; i++) {
+    run = i && days[i] === days[i - 1] + 1 ? run + 1 : 1;
+    best = Math.max(best, run);
+  }
+  return best;
+}
+
+/** Word counts worth a moment: 10, 50, 100, 250, 500, then every 500 to 2,000, then every 1,000. */
+export const MILESTONES = [10, 50, 100, 250, 500, 1000, 1500, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000, 15000, 20000];
+
+/** The last milestone reached and the next one, for `n` words. */
+export function milestone(n: number): { got: number; next: number | null } {
+  const got = [...MILESTONES].reverse().find((m) => n >= m) ?? 0;
+  return { got, next: MILESTONES.find((m) => m > n) ?? null };
+}
+
 /** Heat levels 0–4, by quartiles of the busy days, so a quiet learner's good day still looks good. */
 export function levels(values: number[]): number[] {
   const busy = values.filter((v) => v > 0).sort((a, b) => a - b);

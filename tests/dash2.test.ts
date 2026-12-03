@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
-import { boxSize, chunks, counts, groupByWhen, heat, levels, matches, resetChanges, sorted, storedRecord, streak } from '../site/src/dash2/model.ts';
+import { bestStreak, boxSize, chunks, counts, groupByWhen, heat, levels, matches, resetChanges, sorted, storedRecord, streak, milestone } from '../site/src/dash2/model.ts';
 import type { Status, WordRecord } from '../src/shared/types.ts';
 
 // The new Dashboard (site/src/dash2/): its list logic, and a Reset end to end — the extension's store and sync
@@ -32,6 +32,18 @@ test('sorting: newest change first, a restamped word keeps its place, shortest f
   assert.deepEqual(sorted(list, 'updated', new Map([['一', 1]])).map((w) => w.w), ['三個字', '兩字', '一']);
   assert.deepEqual(sorted(list, 'stroke').map((w) => w.w), ['一', '兩字', '三個字']);
   assert.deepEqual(counts(list), { fresh: 1, learning: 1, known: 1, all: 3 });
+});
+
+test('best run and milestones', () => {
+  const now = new Date(2026, 11, 3, 15).getTime();
+  const at = (days: number[]) => [{ ...rec('a', 'fresh', now), hist: days.map((d) => ({ t: now - d * DAY, s: 'fresh' as Status })) }];
+  assert.equal(bestStreak(at([0, 1, 5, 6, 7, 8])), 4);
+  assert.equal(bestStreak(at([0, 0, 0])), 1);
+  assert.equal(bestStreak([]), 0);
+  assert.deepEqual(milestone(0), { got: 0, next: 10 });
+  assert.deepEqual(milestone(100), { got: 100, next: 250 });
+  assert.deepEqual(milestone(1234), { got: 1000, next: 1500 });
+  assert.deepEqual(milestone(25000), { got: 20000, next: null });
 });
 
 test('heat and streak count every stamp by local day, today last', () => {

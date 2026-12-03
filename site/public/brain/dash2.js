@@ -604,6 +604,13 @@
   // site/src/dash2/gate.ts
   var testHost = () => /(^|\.)localhost$|^127\.0\.0\.1$|^\[::1\]$|(^|[.-])staging[.-]/.test(location.hostname);
 
+  // site/src/dash2/keys.ts
+  var MAC2 = /Mac|iPhone|iPad/.test(navigator.platform), NAMES = {
+    Alt: ["Alt", "\u2325 Option"],
+    Ctrl: ["Ctrl", "\u2318"],
+    Shift: ["Shift", "\u21E7 Shift"]
+  }, keyName = (k) => NAMES[k]?.[MAC2 ? 1 : 0] ?? k;
+
   // site/src/dash2/model.ts
   var STATUSES = [
     { s: "fresh", zh: "\u65B0", en: "Fresh", code: "F" },
@@ -649,6 +656,16 @@
     for (; days.has(d); )
       n++, d--;
     return n;
+  }
+  function bestStreak(words) {
+    let days = [...new Set(words.flatMap((w) => (w.hist ?? []).map((x) => dayOf(x.t))))].sort((a, b) => a - b), best = 0, run = 0;
+    for (let i = 0; i < days.length; i++)
+      run = i && days[i] === days[i - 1] + 1 ? run + 1 : 1, best = Math.max(best, run);
+    return best;
+  }
+  var MILESTONES = [10, 50, 100, 250, 500, 1e3, 1500, 2e3, 3e3, 4e3, 5e3, 6e3, 7e3, 8e3, 9e3, 1e4, 15e3, 2e4];
+  function milestone(n) {
+    return { got: [...MILESTONES].reverse().find((m) => n >= m) ?? 0, next: MILESTONES.find((m) => m > n) ?? null };
   }
   function levels(values) {
     let busy = values.filter((v) => v > 0).sort((a2, b2) => a2 - b2);
@@ -820,11 +837,11 @@
   }
 
   // site/src/dash2/main.ts
-  var DIRS = [
-    { d: "a", name: "\u4F5C\u6587\u7C3F Notebook" },
-    { d: "b", name: "Board" },
-    { d: "c", name: "Ledger" }
-  ], FIRST = 60, MORE = 120, TSV = "text/tab-separated-values;charset=utf-8", TEST = testHost(), src, data = { words: [], logs: [], saved: {} }, filter = "fresh", query = "", sort = "updated", dir = "a", shown = FIRST, visible = [], active = "", kept = /* @__PURE__ */ new Map(), removing = /* @__PURE__ */ new Map(), beforeReset = null, el = (sel, root2 = document) => root2.querySelector(sel), zh = (text, cls = "") => h("span", { lang: "zh-Hant", class: cls }, text), STAMP2 = Object.fromEntries(STATUSES.map((x) => [x.s, x]));
+  var BASE = "/brain/dashboard", TABS = [
+    { t: "words", path: BASE, name: "Words", title: "Your words" },
+    { t: "io", path: `${BASE}/import`, name: "Import & export", title: "Import & export" },
+    { t: "settings", path: `${BASE}/settings`, name: "Settings", title: "Settings" }
+  ], FIRST = 60, MORE = 120, TSV = "text/tab-separated-values;charset=utf-8", TEST = testHost(), src, data = { words: [], logs: [], saved: {} }, tab = "words", filter = "all", query = "", sort = "updated", shown = FIRST, visible = [], active = "", kept = /* @__PURE__ */ new Map(), removing = /* @__PURE__ */ new Map(), beforeReset = null, reached = 0, el = (sel, root2 = document) => root2.querySelector(sel), zh = (text, cls = "") => h("span", { lang: "zh-Hant", class: cls }, text), STAMP2 = Object.fromEntries(STATUSES.map((x) => [x.s, x])), num = (x) => x.toLocaleString("en-US");
   function pref(k, v) {
     try {
       return v !== void 0 && localStorage.setItem(k, v), localStorage.getItem(k);
@@ -849,7 +866,7 @@
     let chars = [...w.w], syl = chars.length <= 4 ? syllables(w) : null, box = h(
       "div",
       { class: `hw${chars.length > 6 ? " long" : ""}`, lang: "zh-Hant" },
-      syl || !w.p ? null : h("div", { class: "hw-py", lang: "en" }, sitePron() === "zhuyin" ? readingOf(w.p, chars.length) : w.p),
+      syl || !w.p ? null : h("div", { class: "hw-py", lang: "en" }, reading(w)),
       h("div", { class: `hw-chars${syl ? "" : " bare"}${sitePron() === "zhuyin" ? " zy" : ""}` }, ...chars.map((ch, i) => h("span", { class: "ch", "data-py": syl?.[i] ?? "" }, h("b", null, ch))))
     );
     return box.style.setProperty("--box", `${boxSize(chars.length, roomy)}px`), box;
@@ -863,53 +880,77 @@
       out.push(text.slice(at, m.index), h("mark", null, m[0])), at = m.index + m[0].length;
     return out.push(text.slice(at)), out.filter((x) => x !== "");
   }
-  function stamps(w, big = !1) {
+  function stamps(w) {
     return h(
       "div",
-      { class: `stamps${big ? " big" : ""}`, role: "group", "aria-label": "Status" },
-      ...STATUSES.map(({ s, zh: c, en }) => h("button", { type: "button", class: `stamp ${s}`, "data-stamp": s, "aria-pressed": String(w.s === s), ...big ? {} : { tabindex: "-1" }, "aria-label": en }, zh(c), big ? h("span", { class: "stamp-en" }, en) : null))
+      { class: "stamps big", role: "group", "aria-label": "Status" },
+      ...STATUSES.map(({ s, zh: c, en }) => h("button", { type: "button", class: `stamp ${s}`, "data-stamp": s, "aria-pressed": String(w.s === s), "aria-label": en }, zh(c), h("span", { class: "stamp-en" }, en)))
     );
+  }
+  function appHeader() {
+    let tabs = h("nav", { class: "d2-tabs", "aria-label": "Dashboard" }, ...TABS.map(({ t, path, name }) => h("a", { href: path, "data-tab": t }, name))), email = src.email, me;
+    if (email) {
+      let out = token() ? h("button", { type: "button", class: "me-out" }, "Sign out") : null;
+      out?.addEventListener("click", async () => {
+        out.disabled = !0, await fetch("/api/logout", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}` }, body: "{}" }).catch(() => {
+        });
+        for (let k of ["cb-token", "cb-email"]) localStorage.removeItem(k);
+        location.href = "/brain";
+      }), me = h(
+        "details",
+        { class: "d2-me" },
+        h("summary", { "aria-label": `Signed in as ${email}` }, h("span", { class: "me-face", "aria-hidden": "true" }, email[0].toUpperCase())),
+        h("div", { class: "me-menu" }, h("p", { class: "me-who" }, email), h("a", { href: "/account" }, "Account"), h("a", { href: "/brain/guide" }, "How it works"), out)
+      ), document.addEventListener("click", (e) => {
+        me.contains(e.target) || me.removeAttribute("open");
+      });
+    } else me = h("a", { class: "btn2 d2-signin", href: `/account?next=${BASE}` }, "Sign in");
+    return h("header", { class: "d2-head" }, h("div", { class: "d2-head-in" }, h("a", { class: "d2-home", href: "/brain" }, h("img", { src: "/icon.png", alt: "" }), h("span", null, "Chinese Brain")), tabs, me));
+  }
+  function tabOf(path) {
+    let p = path.replace(/\/$/, "");
+    return TABS.find((x) => x.path === p)?.t ?? "words";
+  }
+  function go(t, push = !1) {
+    let was = tab;
+    tab = t;
+    let info = TABS.find((x) => x.t === t);
+    push && location.pathname !== info.path && history.pushState(null, "", info.path + location.search + (t === "words" && filter !== "all" ? `#${filter}` : "")), document.title = `${info.title} \xB7 Chinese Brain`;
+    for (let a of document.querySelectorAll(".d2-tabs [data-tab]"))
+      a.dataset.tab === t ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+    for (let x of TABS) el(`#d2-${x.t}`).hidden = x.t !== t;
+    t !== "words" && closeSheet(), t === "words" && was !== "words" && render(!1), t !== "words" && renderShelf(), push && scrollTo({ top: 0 });
   }
   function weeksShown() {
     return matchMedia("(max-width: 640px)").matches ? 17 : 26;
   }
-  function heatmap(words, weeks, status) {
-    let dow = ((/* @__PURE__ */ new Date()).getDay() + 6) % 7, days = (weeks - 1) * 7 + dow + 1, list = status ? words.map((w) => ({ ...w, hist: w.hist.filter((x) => x.s === status) })) : words, values = heat(list, days), lv = levels(values), total = values.reduce((a, b) => a + b, 0), grid = h("div", { class: `heat${status ? ` ${status}` : ""}`, role: "img", "aria-label": `${plural(total, "stamp")} in the last ${weeks} weeks` });
+  function heatmap(words, weeks) {
+    let dow = ((/* @__PURE__ */ new Date()).getDay() + 6) % 7, days = (weeks - 1) * 7 + dow + 1, values = heat(words, days), lv = levels(values), total = values.reduce((a, b) => a + b, 0), grid = h("div", { class: "heat", role: "img", "aria-label": `${plural(total, "stamp")} in the last ${weeks} weeks` });
     grid.style.setProperty("--weeks", String(weeks));
-    for (let i = 0; i < weeks * 7; i++) grid.append(h("i", { "data-l": i < days ? String(lv[i]) : "x" }));
+    for (let i = 0; i < weeks * 7; i++) grid.append(h("i", { "data-l": i < days ? String(lv[i]) : "x", class: i === days - 1 ? "today" : "" }));
     return grid;
   }
   function renderCover() {
-    let c = counts(data.words), cover = el("#d2-cover"), seals = h(
+    let c = counts(data.words), cover = el("#d2-cover");
+    if (!data.words.length) return cover.replaceChildren();
+    let run = streak(data.words), best = bestStreak(data.words), todayN = heat(data.words, 1)[0], week = heat(data.words, ((/* @__PURE__ */ new Date()).getDay() + 6) % 7 + 1).reduce((a, b) => a + b, 0), { got, next: next2 } = milestone(c.all), mile = next2 ? h(
       "div",
-      { class: "tally-seals" },
-      ...STATUSES.map(({ s, zh: ch, en }) => h("button", { type: "button", class: `tally-seal ${s}`, "data-f": s, "aria-pressed": String(filter === s) }, zh(ch, "seal"), h("span", { class: "tally-n" }, c[s].toLocaleString("en-US")), h("span", { class: "tally-en" }, en)))
-    ), run = streak(data.words), week = heat(data.words, ((/* @__PURE__ */ new Date()).getDay() + 6) % 7 + 1).reduce((a, b) => a + b, 0), where = src.kind === "account" ? `Account \xB7 ${src.email}` : src.email ? "This browser \xB7 synced" : "This browser", pulse = dir === "b" ? h(
-      "div",
-      { class: "boards" },
-      ...STATUSES.map(
-        ({ s, zh: ch, en }) => h("button", { type: "button", class: `board ${s}`, "data-f": s, "aria-pressed": String(filter === s) }, h("span", { class: "board-top" }, zh(ch, "seal"), h("span", { class: "board-en" }, en), h("b", { class: "board-n" }, c[s].toLocaleString("en-US"))), heatmap(data.words, 12, s))
-      )
-    ) : h(
-      "div",
-      { class: "pulse" },
-      heatmap(data.words, dir === "c" ? 12 : weeksShown()),
-      h("p", { class: "pulse-line" }, run > 1 ? h("span", { class: "streak" }, h("b", null, String(run)), " days in a row") : null, h("span", null, h("b", null, week.toLocaleString("en-US")), week === 1 ? " stamp this week" : " stamps this week"))
-    );
+      { class: "mile" },
+      h("div", { class: "mile-bar", role: "progressbar", "aria-valuemin": String(got), "aria-valuemax": String(next2), "aria-valuenow": String(c.all), "aria-label": `Next: ${num(next2)} words` }, h("i", { style: `width:${Math.max(3, Math.round((c.all - got) / (next2 - got) * 100))}%` })),
+      h("p", null, h("b", null, num(next2 - c.all)), ` more to ${num(next2)}`)
+    ) : null, hit = reached ? h("p", { class: "mile-hit" }, h("span", { class: "mile-seal", "aria-hidden": "true" }, num(reached)), h("span", null, h("b", null, "New milestone"), next2 ? ` \xB7 next at ${num(next2)}` : "")) : null, seal = h("span", { class: `run-seal${todayN ? " inked" : ""}`, id: "d2-run" }, h("b", null, String(run))), runLine = run ? h("div", { class: "run" }, seal, h("div", null, h("p", { class: "run-big" }, run === 1 ? "day in a row" : "days in a row"), h("p", { class: "run-sub" }, todayN ? best > run ? `Best ${num(best)}` : best > 1 ? "Your best yet" : "Stamp tomorrow to keep it going" : "Stamp a word today to keep it"))) : h("div", { class: "run" }, seal, h("div", null, h("p", { class: "run-big" }, "Start a run"), h("p", { class: "run-sub" }, best > 1 ? `Stamp a word today \xB7 best ${num(best)}` : "Stamp a word today")));
     cover.replaceChildren(
-      h("div", { class: "tally" }, h("p", { class: "where" }, where), h("p", { class: "tally-big" }, h("b", null, c.all.toLocaleString("en-US")), c.all === 1 ? " word" : " words"), dir === "b" ? null : seals),
-      ...data.words.length ? [pulse] : []
+      h("div", { class: "tally" }, h("p", { class: "tally-big" }, h("b", null, num(c.all)), c.all === 1 ? " word" : " words"), hit ?? mile),
+      h("div", { class: "pulse" }, heatmap(data.words, weeksShown()), h("div", { class: "pulse-foot" }, runLine, h("p", { class: "week" }, h("b", null, num(week)), week === 1 ? " stamp this week" : " stamps this week")))
     );
   }
   function renderBar() {
     let c = counts(data.words);
     el("#d2-filter").replaceChildren(
-      ...[...STATUSES, { s: "all", zh: "", en: "All" }].map(
-        ({ s, zh: ch, en }) => h("button", { type: "button", class: `seg ${s}`, "data-f": s, "aria-pressed": String(filter === s) }, ch ? zh(ch, "seal") : null, h("span", { class: "seg-en" }, en), h("span", { class: "seg-n" }, c[s].toLocaleString("en-US")))
+      ...[{ s: "all", zh: "", en: "All" }, ...STATUSES].map(
+        ({ s, zh: ch, en }) => h("button", { type: "button", class: `seg ${s}`, "data-f": s, "aria-pressed": String(filter === s), "aria-label": s === "all" ? "All" : `${en}: ${num(c[s])}` }, ch ? zh(ch, "seal") : null, h("span", { class: "seg-en" }, en), s === "all" ? null : h("span", { class: "seg-n" }, num(c[s])))
       )
     );
-    let pron = el("#d2-pron");
-    pron.hidden = fromExtension(), pron.replaceChildren(...PRONS.map((p) => h("button", { type: "button", "data-pron": p, "aria-pressed": String(p === sitePron()) }, PRON_LABEL[p])));
   }
   function computeVisible() {
     let list = data.words.filter((w) => (filter === "all" || w.s === filter || kept.has(w.w)) && matches(w, query, zhuyinOf));
@@ -919,11 +960,11 @@
     let had = keepFocus && document.activeElement?.closest?.("#d2-list") ? active : "";
     renderCover(), renderBar(), visible = computeVisible();
     let list = el("#d2-list");
-    list.dataset.dir = dir, el("#d2-bar").hidden = !data.words.length;
+    el("#d2-bar").hidden = !data.words.length;
     let page = visible.slice(0, shown);
-    data.words.length ? visible.length ? dir === "a" ? list.replaceChildren(h("div", { class: "grid", role: "list" }, ...page.map(cardA))) : dir === "b" ? list.replaceChildren(...groupByWhen(page, Date.now(), (w) => kept.get(w.w) ?? (sort === "added" ? w.added : w.updated)).map((g) => h("section", { class: "group" }, h("h3", { class: "eyebrow" }, g.label), h("div", { class: "rows", role: "list" }, ...g.words.map(rowB))))) : list.replaceChildren(tableC(page)) : list.replaceChildren(emptyFilter()) : list.replaceChildren(emptyNotebook());
+    data.words.length ? visible.length ? sort === "updated" || sort === "added" ? list.replaceChildren(...groupByWhen(page, Date.now(), (w) => kept.get(w.w) ?? (sort === "added" ? w.added : w.updated)).map((g) => h("section", { class: "group" }, h("h3", { class: "eyebrow" }, g.label), h("div", { class: "rows", role: "list" }, ...g.words.map(row))))) : list.replaceChildren(h("section", { class: "group" }, h("div", { class: "rows", role: "list" }, ...page.map(row)))) : list.replaceChildren(emptyFilter()) : list.replaceChildren(emptyNotebook());
     let total = visible.length;
-    el("#d2-more").textContent = total > shown ? `${shown.toLocaleString("en-US")} of ${total.toLocaleString("en-US")}` : "", el("#d2-sentinel").hidden = total <= shown, visible.some((w) => w.w === active) || (active = visible[0]?.w ?? ""), roving(), had && itemEl(active)?.focus({ preventScroll: !0 });
+    el("#d2-more").textContent = total > shown ? `${num(shown)} of ${num(total)}` : "", el("#d2-sentinel").hidden = total <= shown, visible.some((w) => w.w === active) || (active = visible[0]?.w ?? ""), roving(), had && itemEl(active)?.focus({ preventScroll: !0 });
   }
   function itemEl(word2) {
     return word2 ? document.querySelector(`#d2-list [data-w="${CSS.escape(word2)}"]`) : null;
@@ -931,53 +972,17 @@
   function roving() {
     for (let it of document.querySelectorAll("#d2-list [data-w]")) it.tabIndex = it.dataset.w === active ? 0 : -1;
   }
-  function metLine(w, max = 40) {
-    let s = shownSentence(w.ctx ?? [], w.w, data.saved[w.w], max);
-    return s ? h("p", { class: "met", lang: "zh-Hant" }, ...marked(s.text.split(" \u2014 ")[0], w.w, s.c.q)) : null;
-  }
-  function sourceLink(c, long = !1) {
+  function sourceLink(c) {
     let line = c.src !== "web" && c.t != null, at = c.src === "nf" ? `t=${Math.floor(c.t ?? 0)}` : `t=${c.t}s`;
-    return h("a", { class: "src", href: line ? `${c.url}${c.url.includes("?") ? "&" : "?"}${at}` : c.url, target: "_blank", rel: "noopener" }, line ? `\u25B6 ${clock(c.t)}` : sourceName(c.url), long && c.title ? h("span", { class: "src-title" }, c.title) : null);
+    return h("a", { class: "src", href: line ? `${c.url}${c.url.includes("?") ? "&" : "?"}${at}` : c.url, target: "_blank", rel: "noopener" }, line ? `\u25B6 ${clock(c.t)}` : sourceName(c.url), c.title ? h("span", { class: "src-title" }, c.title) : null);
   }
-  function cardA(w) {
-    return h(
-      "article",
-      { class: `box ${w.s}`, "data-w": w.w, role: "listitem", "aria-label": `${w.w}, ${STAMP2[w.s].en}` },
-      headword(w, 56),
-      w.g ? h("p", { class: "gl" }, w.g) : h("p", { class: "gl none" }, "No meaning saved"),
-      h("div", { class: "box-foot" }, stamps(w), h("span", { class: "when" }, ago(w.updated)))
-    );
-  }
-  function rowB(w) {
+  function row(w) {
     return h(
       "article",
       { class: `row ${w.s}`, "data-w": w.w, role: "listitem", "aria-label": `${w.w}, ${STAMP2[w.s].en}` },
-      h("span", { class: "row-zh", lang: "zh-Hant" }, w.w),
+      h("span", { class: `row-zh${[...w.w].length > 6 ? " long" : ""}`, lang: "zh-Hant" }, w.w),
       h("span", { class: "row-txt" }, h("span", { class: "row-py" }, reading(w)), w.g ? h("span", { class: "row-gl" }, w.g) : h("span", { class: "row-gl none" }, "No meaning saved")),
-      h("button", { type: "button", class: `pill ${w.s}`, "data-cycle": "", tabindex: "-1", "aria-label": `${STAMP2[w.s].en}: change` }, zh(STAMP2[w.s].zh), h("span", null, STAMP2[w.s].en))
-    );
-  }
-  function tableC(page) {
-    let col = (label, s, cls = "") => h("th", { class: cls, scope: "col", ...s ? { "aria-sort": sort === s ? s === "stroke" ? "ascending" : "descending" : "none" } : {} }, s ? h("button", { type: "button", "data-sort": s }, label) : label);
-    return h(
-      "table",
-      { class: "ledger" },
-      h("thead", null, h("tr", null, col("Word", "stroke"), col("Meaning", void 0, "c-gl"), col("Status", "updated"), col("Looked up", "looks", "c-n"), col("Added", "added", "c-d"))),
-      h(
-        "tbody",
-        null,
-        ...page.map(
-          (w) => h(
-            "tr",
-            { class: w.s, "data-w": w.w, "aria-label": `${w.w}, ${STAMP2[w.s].en}` },
-            h("td", { class: "c-w" }, headword(w, 34)),
-            h("td", { class: "c-gl" }, w.g ? h("span", null, w.g) : h("span", { class: "none" }, "\u2014"), metLine(w, 28)),
-            h("td", { class: "c-s" }, stamps(w)),
-            h("td", { class: "c-n" }, w.looks ? String(w.looks) : ""),
-            h("td", { class: "c-d" }, new Date(w.added).toLocaleDateString("en-US", { month: "short", day: "numeric" }))
-          )
-        )
-      )
+      h("button", { type: "button", class: `pill ${w.s}`, "data-cycle": "", tabindex: "-1", "aria-label": `${STAMP2[w.s].en}: change` }, zh(STAMP2[w.s].zh, "pill-zh"), h("span", { class: "pill-en" }, STAMP2[w.s].en))
     );
   }
   var ENCOURAGE = {
@@ -996,18 +1001,20 @@
     return p;
   }
   function emptyNotebook() {
-    let blank = h("div", { class: "blank", "aria-hidden": "true" }, ...Array.from({ length: 8 }, () => h("i", null))), imp = h("a", { class: "btn2 primary", href: "#d2-import" }, "Import a list"), guide = h("a", { class: "btn2", href: "/brain/guide" }, "How it works");
-    return h("div", { class: "empty first" }, blank, h("h2", null, "An empty notebook"), h("p", null, "Stamp \u65B0, \u5B78 or \u719F on any word\u2019s card and it lands here."), h("div", { class: "acts" }, imp, guide));
+    let blank = h("div", { class: "blank", "aria-hidden": "true" }, ...Array.from({ length: 8 }, () => h("i", null))), imp = h("a", { class: "btn2 primary", href: `${BASE}/import`, "data-tab": "io" }, "Import a list"), guide = h("a", { class: "btn2", href: "/brain/guide" }, "How it works"), how = matchMedia("(pointer: coarse)").matches ? h("p", null, "On a computer, hover any Chinese word and stamp \u65B0, \u5B78 or \u719F on its card. It lands here.") : h("p", null, "Hover any Chinese word, or select a phrase and tap ", h("kbd", null, keyName("Alt")), ". Stamp \u65B0, \u5B78 or \u719F on its card and it lands here.");
+    return h("div", { class: "empty first" }, blank, h("h2", null, "An empty notebook"), how, h("div", { class: "acts" }, imp, guide));
   }
   function failed(e) {
     toast(e instanceof Error ? e.message : "That didn\u2019t save. Try again."), load();
   }
   async function setStatus(w, s) {
-    if (w.s !== s) {
-      kept.has(w.w) || kept.set(w.w, w.updated), src.sounds && playStamp(s), w.s = s, w.updated = Date.now(), w.hist = [...w.hist ?? [], { t: w.updated, s }], active = w.w, render(), sheetWord === w.w && renderSheet(w);
-      for (let b of document.querySelectorAll(`[data-w="${CSS.escape(w.w)}"] .stamp.${s}, .sheet .stamp.${s}, [data-w="${CSS.escape(w.w)}"] .pill`)) b.classList.add("press");
-      await src.setStatus(w, s).catch(failed), renderShelf();
-    }
+    if (w.s === s) return;
+    let runBefore = streak(data.words), firstToday = !heat(data.words, 1)[0];
+    kept.has(w.w) || kept.set(w.w, w.updated), src.sounds && playStamp(s), w.s = s, w.updated = Date.now(), w.hist = [...w.hist ?? [], { t: w.updated, s }], active = w.w, render(), sheetWord === w.w && renderSheet(w);
+    for (let b of document.querySelectorAll(`[data-w="${CSS.escape(w.w)}"] .pill, .sheet .stamp.${s}`)) b.classList.add("press");
+    el("#d2-cover .heat i.today")?.classList.add("press"), firstToday && el("#d2-run")?.classList.add("press");
+    let runNow = streak(data.words);
+    firstToday && runNow > 1 && runNow > runBefore && toast(runNow >= bestStreak(data.words) && runNow > 2 ? `${runNow} days in a row. Your best yet.` : `${runNow} days in a row.`), await src.setStatus(w, s).catch(failed);
   }
   async function remove(w) {
     src.sounds && playStamp(null);
@@ -1017,7 +1024,7 @@
       let stored = await src.stored(w.w);
       return await src.setStatus(w, null), stored;
     })();
-    removing.set(w.w, done), toast(h("span", null, "Removed ", zh(w.w)), "Undo", () => restore(w)), await done.catch(failed), renderShelf();
+    removing.set(w.w, done), toast(h("span", null, "Removed ", zh(w.w)), "Undo", () => restore(w)), await done.catch(failed);
   }
   async function restore(w) {
     data.words = [...data.words, w], active = w.w, render(), itemEl(w.w)?.focus();
@@ -1025,7 +1032,7 @@
     removing.delete(w.w), await src.restore(stored).catch(failed);
   }
   function setFilter(f) {
-    filter = f, kept.clear(), shown = FIRST, history.replaceState(null, "", `${location.search}#${f}`), render(!1);
+    filter = f, kept.clear(), shown = FIRST, history.replaceState(null, "", `${location.pathname}${location.search}${f === "all" ? "" : `#${f}`}`), render(!1);
   }
   var sheetWord = "";
   function openSheet(w) {
@@ -1035,10 +1042,10 @@
   }
   function closeSheet() {
     let d = el("#d2-sheet");
-    d.open && d.close();
+    d?.open && d.close();
   }
   function renderSheet(w) {
-    let d = el("#d2-sheet"), saved = data.saved[w.w] ?? [], when = (t) => new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: new Date(t).getFullYear() === (/* @__PURE__ */ new Date()).getFullYear() ? void 0 : "numeric" }), rm = h("button", { type: "button", class: "btn2 danger", "data-remove": "" }, "Remove from list");
+    let d = el("#d2-sheet"), saved = data.saved[w.w] ?? [], when = (t) => new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: new Date(t).getFullYear() === (/* @__PURE__ */ new Date()).getFullYear() ? void 0 : "numeric" });
     d.replaceChildren(
       h(
         "div",
@@ -1048,22 +1055,12 @@
         // the reading once: over the squares when it pairs up with them, else on its own line
         w.p && !([...w.w].length <= 4 && syllables(w)) ? h("p", { class: "sheet-py" }, reading(w)) : null,
         h("p", { class: `sheet-gl${w.g ? "" : " none"}`, id: "d2-sheet-title" }, w.g || "No meaning saved"),
-        stamps(w, !0),
-        w.ctx?.length ? h(
-          "section",
-          null,
-          h("h3", { class: "eyebrow" }, "Met in"),
-          h("ul", { class: "mets" }, ...w.ctx.map((c) => h("li", null, h("p", { lang: "zh-Hant" }, ...marked(c.text, w.w, c.q)), sourceLink(c, !0))))
-        ) : null,
+        stamps(w),
+        w.ctx?.length ? h("section", null, h("h3", { class: "eyebrow" }, "Met in"), h("ul", { class: "mets" }, ...w.ctx.map((c) => h("li", null, h("p", { lang: "zh-Hant" }, ...marked(c.text, w.w, c.q)), sourceLink(c))))) : null,
         saved.length ? h("section", null, h("h3", { class: "eyebrow" }, "Saved for a card"), h("ul", { class: "mets" }, ...saved.map((s) => h("li", null, h("p", { lang: "zh-Hant" }, s.zh), s.en ? h("p", { class: "en" }, s.en) : null)))) : null,
-        w.hist?.length ? h(
-          "section",
-          null,
-          h("h3", { class: "eyebrow" }, "History"),
-          h("ol", { class: "hist" }, ...[...w.hist].reverse().map((x) => h("li", { class: x.s }, zh(STAMP2[x.s]?.zh ?? "?", "seal"), h("span", null, `${STAMP2[x.s]?.en ?? x.s} \xB7 ${when(x.t)}`))))
-        ) : null,
+        w.hist?.length ? h("section", null, h("h3", { class: "eyebrow" }, "History"), h("ol", { class: "hist" }, ...[...w.hist].reverse().map((x) => h("li", { class: x.s }, zh(STAMP2[x.s]?.zh ?? "?", "seal"), h("span", null, `${STAMP2[x.s]?.en ?? x.s} \xB7 ${when(x.t)}`))))) : null,
         h("p", { class: "facts" }, w.looks ? `Looked up ${plural(w.looks, "time")} \xB7 ` : "", `Added ${when(w.added)}`),
-        rm
+        h("button", { type: "button", class: "btn2 danger", "data-remove": "" }, "Remove from list")
       )
     ), d.setAttribute("aria-labelledby", "d2-sheet-title");
   }
@@ -1074,25 +1071,28 @@
       t.classList.remove("on"), fn?.();
     }), t.replaceChildren(h("span", null, msg), ...b ? [b] : []), t.classList.add("on"), clearTimeout(toastTimer), toastTimer = setTimeout(() => t.classList.remove("on"), ms);
   }
+  var phone = () => matchMedia("(pointer: coarse)").matches;
   async function renderShelf() {
     let whole = src.kind === "account";
     el("#d2-exportNew").textContent = whole ? "Download" : "Download new", el("#d2-exportAll").hidden = whole;
-    let info = el("#d2-exportInfo");
-    if (whole) info.textContent = "Your whole list as a small file (TSV), for a spreadsheet, Anki or an AI tutor.";
+    let info = el("#d2-exportInfo"), empty = !data.words.length;
+    if (empty) info.textContent = "Nothing to export yet.";
+    else if (whole) info.textContent = "Your whole list as one small file (TSV), for a spreadsheet, Anki or an AI tutor.";
     else {
-      let since = await src.mark(), n = exportCount(data.words, data.logs, since, data.saved), waiting2 = n ? `${plural(n, "word")} to send` : "Nothing new to send";
+      let since = await src.mark(), k = exportCount(data.words, data.logs, since, data.saved), waiting2 = k ? `${plural(k, "word")} to send` : "Nothing new to send";
       info.textContent = since ? `Last export ${ago(since)}. ${waiting2}.` : `${waiting2}.`;
     }
+    for (let b of el("#d2-export").querySelectorAll("button")) b.disabled = empty;
     let can = !!src.importList;
-    el("#d2-importText").disabled = !can, el("#d2-importGo").disabled = !can, el("#d2-importFile").closest("label").toggleAttribute("data-off", !can), el("#d2-importNeeds").hidden = can;
-    let empty = !data.words.length;
-    el("#d2-export").hidden = empty, el("#d2-reset").hidden = empty, el("#d2-reset").closest(".shelf-tile").hidden = empty && !beforeReset, el("#d2-shelf").classList.toggle("solo", empty && !beforeReset), el("#d2-undoReset").hidden = !beforeReset;
+    el("#d2-import").classList.toggle("off", !can), el("#d2-importText").disabled = !can, el("#d2-importGo").disabled = !can, el("#d2-copyPrompt").disabled = !can, el("#d2-importFile").closest("label").toggleAttribute("data-off", !can), el("#d2-importNeeds").hidden = can, el("#d2-importNeeds").textContent = phone() ? "Import from a computer." : "Importing needs Chinese Brain in this browser.";
+    let ext = fromExtension();
+    el("#d2-pron").hidden = ext, el("#d2-pron").replaceChildren(...PRONS.map((p) => h("button", { type: "button", "data-pron": p, "aria-pressed": String(p === sitePron()) }, PRON_LABEL[p]))), el("#d2-pronExt").replaceChildren(...ext ? [h("b", null, PRON_LABEL[sitePron()]), ", as in Chinese Brain\u2019s settings."] : ["Shown with every word."]), el("#d2-resetInfo").textContent = empty ? beforeReset ? "Your list was reset." : "Your list is empty." : `Delete all ${plural(data.words.length, "word")} and their saved sentences.`, el("#d2-reset").hidden = empty, el("#d2-undoReset").hidden = !beforeReset;
   }
   async function exportNew(deliver) {
     let at = Date.now();
     data = await src.load();
     let since = src.kind === "account" ? 0 : await src.mark();
-    await deliver(buildClaudeExport(data.words, data.logs, since, data.saved)), await src.mark(at), render(), renderShelf();
+    await deliver(buildClaudeExport(data.words, data.logs, since, data.saved)), await src.mark(at), renderShelf();
   }
   async function backup() {
     data = await src.load();
@@ -1100,35 +1100,35 @@
     return download(name, buildClaudeExport(data.words, data.logs, 0, data.saved), TSV), name;
   }
   function openReset() {
-    let d = el("#d2-reset-dlg"), n = data.words.length, where = src.kind === "account" ? h("span", null, "from your account (", h("b", null, src.email), "), on every device it syncs with") : src.email ? h("span", null, "from this browser and your account (", h("b", null, src.email), "), on every device it syncs with") : h("span", null, "from this browser"), step1 = () => {
+    let d = el("#d2-reset-dlg"), count = data.words.length, where = src.kind === "account" ? h("span", null, "from your account (", h("b", null, src.email), "), on every device it syncs with") : src.email ? h("span", null, "from this browser and your account (", h("b", null, src.email), "), on every device it syncs with") : h("span", null, "from this browser"), step1 = () => {
       let keep = h("button", { type: "button", class: "btn2" }, "Download a copy"), note2 = h("p", { class: "kept", role: "status" });
       keep.addEventListener("click", async () => {
         let name = await backup();
-        note2.textContent = `Saved ${name}. Import it here any time to get the list back.`, keep.textContent = "Downloaded";
+        note2.textContent = `Saved ${name}. Import it any time to get the list back.`, keep.textContent = "Downloaded";
       });
-      let go = h("button", { type: "button", class: "btn2 primary" }, "Continue");
-      go.addEventListener("click", step2), d.replaceChildren(
+      let goOn = h("button", { type: "button", class: "btn2 primary" }, "Continue");
+      goOn.addEventListener("click", step2), d.replaceChildren(
         h(
           "form",
           { method: "dialog", class: "dlg" },
           h("h2", null, "Reset your word list?"),
-          h("p", null, `All ${plural(n, "word")} and their saved sentences will be deleted `, where, "."),
+          h("p", null, `All ${plural(count, "word")} and their saved sentences will be deleted `, where, "."),
           h("div", { class: "keep" }, h("p", null, h("b", null, "Keep a copy first?"), " It\u2019s one file you can import again."), keep, note2),
-          h("div", { class: "acts" }, h("button", { class: "btn2", value: "cancel" }, "Cancel"), go)
+          h("div", { class: "acts" }, h("button", { class: "btn2", value: "cancel" }, "Cancel"), goOn)
         )
-      ), go.focus();
+      ), goOn.focus();
     }, step2 = () => {
-      let del = h("button", { type: "button", class: "btn2 danger solid" }, `Delete ${plural(n, "word")}`);
+      let del = h("button", { type: "button", class: "btn2 danger solid" }, `Delete ${plural(count, "word")}`);
       del.addEventListener("click", () => void run());
       let no = h("button", { class: "btn2", value: "cancel" }, "Keep my list");
-      d.replaceChildren(h("form", { method: "dialog", class: "dlg" }, h("h2", null, `Delete ${plural(n, "word")}?`), h("p", null, "Once you leave this page, there\u2019s no getting them back without a copy."), h("div", { class: "acts" }, no, del))), no.focus();
+      d.replaceChildren(h("form", { method: "dialog", class: "dlg" }, h("h2", null, `Delete ${plural(count, "word")}?`), h("p", null, "Once you leave this page, there\u2019s no getting them back without a copy."), h("div", { class: "acts" }, no, del))), no.focus();
     }, run = async () => {
       let bar = h("i", null), msg = h("p", { role: "status" }, "Deleting\u2026");
       d.replaceChildren(h("div", { class: "dlg" }, h("h2", null, "Resetting"), h("div", { class: "progress" }, bar), msg)), d.addEventListener("cancel", (e) => e.preventDefault(), { once: !0 });
       let before = { words: data.words.map(storedRecord), saved: { ...data.saved } };
       try {
         await src.reset((done, of) => {
-          bar.style.width = `${of ? Math.round(done / of * 100) : 100}%`, msg.textContent = `Deleting\u2026 ${done.toLocaleString("en-US")} of ${of.toLocaleString("en-US")}`;
+          bar.style.width = `${of ? Math.round(done / of * 100) : 100}%`, msg.textContent = `Deleting\u2026 ${num(done)} of ${num(of)}`;
         });
       } catch (e) {
         return d.close(), failed(e);
@@ -1151,77 +1151,75 @@
   async function load() {
     data = await src.load(), render(), renderShelf();
   }
-  function keyIcon() {
-    let NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("viewBox", "0 0 24 24"), svg.setAttribute("width", "20"), svg.setAttribute("height", "20"), svg.setAttribute("aria-hidden", "true");
-    let path = document.createElementNS(NS, "path");
-    return path.setAttribute("d", "M3.5 6.5h17v11h-17zM7 10h.01M10.5 10h.01M14 10h.01M17.5 10h.01M8 14h8"), path.setAttribute("fill", "none"), path.setAttribute("stroke", "currentColor"), path.setAttribute("stroke-width", "1.6"), path.setAttribute("stroke-linecap", "round"), path.setAttribute("stroke-linejoin", "round"), svg.append(path), svg;
+  function checkMilestone() {
+    let { got } = milestone(data.words.length), seen = pref("cb-dash-mile");
+    seen != null && got > Number(seen) && (reached = got), (seen == null || got > Number(seen)) && pref("cb-dash-mile", String(got));
   }
   function frame() {
     let sortSel = h(
       "select",
       { id: "d2-sort", "aria-label": "Sort" },
       ...[
-        ["updated", "Recently changed"],
-        ["added", "Recently added"],
+        ["updated", "Last changed"],
+        ["added", "Last added"],
         ["looks", "Most looked up"],
-        ["stroke", "Shortest first"]
+        ["stroke", "Shortest"]
       ].map(([v, l]) => h("option", { value: v }, l))
-    ), keys = h(
-      "div",
-      { id: "d2-keys", class: "keys", popover: "" },
-      h("h3", { class: "eyebrow" }, "Keys"),
-      h("dl", null, ...[["/", "Search"], ["\u2191 \u2193 \u2190 \u2192", "Move"], ["1 2 3", "Stamp \u65B0 \u5B78 \u719F"], ["Enter", "Open"], ["Delete", "Remove"], ["Esc", "Close"]].flatMap(([k, v]) => [h("dt", null, h("kbd", null, k)), h("dd", null, v)]))
-    );
+    ), file = h("input", { type: "file", id: "d2-importFile", accept: ".txt,.tsv,.csv" });
     return h(
       "div",
       { class: "d2", id: "d2" },
-      h("section", { class: "cover", id: "d2-cover" }),
       h(
         "div",
-        { class: "bar", id: "d2-bar" },
-        h("div", { class: "segs", id: "d2-filter", role: "group", "aria-label": "Show" }),
-        h("div", { class: "find" }, h("input", { type: "search", id: "d2-q", placeholder: "Search", "aria-label": "Search words, readings or meanings", autocomplete: "off", spellcheck: "false" }), h("kbd", { class: "slash", "aria-hidden": "true" }, "/")),
-        sortSel,
-        h("div", { class: "pron", id: "d2-pron", role: "group", "aria-label": "Readings" }),
-        h("button", { type: "button", class: "keys-btn", popovertarget: "d2-keys", "aria-label": "Keyboard keys" }, keyIcon()),
-        keys
-      ),
-      h("div", { id: "d2-list", class: "listing", "aria-live": "off" }),
-      h("div", { class: "morebar" }, h("span", { id: "d2-more" }), h("div", { id: "d2-sentinel", class: "sentinel" })),
-      shelf()
-    );
-  }
-  function shelf() {
-    let file = h("input", { type: "file", id: "d2-importFile", accept: ".txt,.tsv,.csv" });
-    return h(
-      "section",
-      { class: "shelf", id: "d2-shelf", "aria-label": "Your list" },
-      h(
-        "div",
-        { class: "shelf-tile", id: "d2-export" },
-        h("h2", null, "Export"),
-        h("p", { id: "d2-exportInfo" }),
-        h("div", { class: "acts" }, h("button", { type: "button", class: "btn2 primary", id: "d2-exportNew" }, "Download new"), h("button", { type: "button", class: "btn2", id: "d2-copyNew" }, "Copy"), h("button", { type: "button", class: "btn2 quiet", id: "d2-exportAll" }, "Everything"))
+        { id: "d2-words", class: "pane" },
+        h("h1", { class: "sr" }, "Your words"),
+        h("section", { class: "cover", id: "d2-cover" }),
+        h(
+          "div",
+          { class: "bar", id: "d2-bar" },
+          h("div", { class: "segs", id: "d2-filter", role: "group", "aria-label": "Show" }),
+          h("div", { class: "find" }, h("input", { type: "search", id: "d2-q", placeholder: "Search", "aria-label": "Search words, readings or meanings", autocomplete: "off", spellcheck: "false" })),
+          sortSel
+        ),
+        h("div", { id: "d2-list", class: "listing", "aria-live": "off" }),
+        h("div", { class: "morebar" }, h("span", { id: "d2-more" }), h("div", { id: "d2-sentinel", class: "sentinel" }))
       ),
       h(
         "div",
-        { class: "shelf-tile wide", id: "d2-import" },
-        h("h2", null, "Import"),
-        h("p", null, "If you have an existing word list, ask your AI to convert it into the following format. Your list can be anything: a spreadsheet, photo, Anki deck, etc. Paste it here when you\u2019re done."),
-        h("div", { class: "format" }, h("pre", { lang: "zh-Hant" }, `\u81FA\u5317,K
+        { id: "d2-io", class: "pane shelf", hidden: "" },
+        h("h1", { class: "pane-h" }, "Import & export"),
+        h(
+          "section",
+          { class: "shelf-tile", id: "d2-import" },
+          h("h2", null, "Import"),
+          h("p", null, "If you have an existing word list, ask your AI to convert it into the following format. Your list can be anything: a spreadsheet, photo, Anki deck, etc. Paste it here when you\u2019re done."),
+          h("p", { class: "needs", id: "d2-importNeeds" }),
+          h("div", { class: "format" }, h("pre", { lang: "zh-Hant" }, `\u81FA\u5317,K
 \u6377\u904B,L
 \u591C\u5E02,F`), h("p", { class: "format-key" }, h("b", null, "K"), " known \xB7 ", h("b", null, "L"), " learning \xB7 ", h("b", null, "F"), " fresh"), h("button", { type: "button", class: "btn2", id: "d2-copyPrompt" }, "Copy for your AI")),
-        h("textarea", { id: "d2-importText", rows: "4", placeholder: "Paste it here", "aria-label": "Your word list", lang: "zh-Hant" }),
-        h("p", { class: "needs", id: "d2-importNeeds" }, "Importing needs Chinese Brain in this browser."),
-        h("div", { class: "acts" }, h("button", { type: "button", class: "btn2 primary", id: "d2-importGo" }, "Import"), h("label", { class: "btn2 file" }, "Choose file", file), h("span", { class: "ok", id: "d2-importOk", role: "status" }))
+          h("textarea", { id: "d2-importText", rows: "4", placeholder: "Paste it here", "aria-label": "Your word list", lang: "zh-Hant" }),
+          h("div", { class: "acts" }, h("button", { type: "button", class: "btn2 primary", id: "d2-importGo" }, "Import"), h("label", { class: "btn2 file" }, "Choose file", file), h("span", { class: "ok", id: "d2-importOk", role: "status" }))
+        ),
+        h(
+          "section",
+          { class: "shelf-tile", id: "d2-export" },
+          h("h2", null, "Export"),
+          h("p", { id: "d2-exportInfo" }),
+          h("div", { class: "acts" }, h("button", { type: "button", class: "btn2 primary", id: "d2-exportNew" }, "Download new"), h("button", { type: "button", class: "btn2", id: "d2-copyNew" }, "Copy"), h("button", { type: "button", class: "btn2 quiet", id: "d2-exportAll" }, "Everything"))
+        )
       ),
       h(
         "div",
-        { class: "shelf-tile reset" },
-        h("h2", null, "Start over"),
-        h("p", null, "Delete every word and saved sentence."),
-        h("div", { class: "acts" }, h("button", { type: "button", class: "btn2 danger", id: "d2-reset" }, "Reset word list"), h("button", { type: "button", class: "btn2", id: "d2-undoReset", hidden: "" }, "Undo reset"))
+        { id: "d2-settings", class: "pane shelf", hidden: "" },
+        h("h1", { class: "pane-h" }, "Settings"),
+        h("section", { class: "shelf-tile" }, h("h2", null, "Readings"), h("p", { id: "d2-pronExt" }), h("div", { class: "pron", id: "d2-pron", role: "group", "aria-label": "Readings" })),
+        h(
+          "section",
+          { class: "shelf-tile reset" },
+          h("h2", null, "Start over"),
+          h("p", { id: "d2-resetInfo" }),
+          h("div", { class: "acts" }, h("button", { type: "button", class: "btn2 danger", id: "d2-reset" }, "Reset word list"), h("button", { type: "button", class: "btn2", id: "d2-undoReset", hidden: "" }, "Undo reset"))
+        )
       )
     );
   }
@@ -1234,52 +1232,37 @@
         return o.selected = (q.get("fixture") ?? "") === f, o;
       })
     );
-    fx.addEventListener("change", () => {
+    return fx.addEventListener("change", () => {
       let v = fx.value;
       v ? q.set("fixture", v) : q.delete("fixture"), location.search = q.toString();
-    });
-    let box = h("div", { class: "picker", role: "group", "aria-label": "Look" }, ...DIRS.map(({ d, name }) => h("button", { type: "button", "data-dir": d, "aria-pressed": String(dir === d) }, h("b", null, d.toUpperCase()), h("span", { class: "pk-name" }, name))), fx);
-    return box.addEventListener("click", (e) => {
-      let b = e.target.closest("[data-dir]");
-      if (b) {
-        dir = b.dataset.dir, pref("cb-dash-dir", dir), document.body.dataset.dir = dir;
-        for (let x of box.querySelectorAll("[data-dir]")) x.setAttribute("aria-pressed", String(x === b));
-        render(!1);
-      }
-    }), box;
+    }), h("div", { class: "picker" }, h("span", null, "Staging"), fx);
   }
   function wordOf(target) {
     let it = target?.closest?.("[data-w]");
     return it ? data.words.find((w) => w.w === it.dataset.w) : void 0;
   }
-  function move(key) {
-    let items = [...document.querySelectorAll("#d2-list [data-w]")], i = Math.max(0, items.findIndex((x) => x.dataset.w === active)), j = i, grid = dir === "a";
-    if (key === "ArrowRight" || !grid && key === "ArrowDown" || key === "j") j = i + 1;
-    else if (key === "ArrowLeft" || !grid && key === "ArrowUp" || key === "k") j = i - 1;
-    else if (key === "Home") j = 0;
-    else if (key === "End") j = items.length - 1;
-    else if (grid) {
-      let cols = Math.max(1, items.filter((x) => x.offsetTop === items[0].offsetTop).length);
-      j = i + (key === "ArrowDown" ? cols : -cols);
-    }
+  function moveBy(key) {
+    let items = [...document.querySelectorAll("#d2-list [data-w]")], i = Math.max(0, items.findIndex((x) => x.dataset.w === active)), j = key === "Home" ? 0 : key === "End" ? items.length - 1 : key === "ArrowUp" || key === "k" ? i - 1 : i + 1;
     j = Math.min(items.length - 1, Math.max(0, j)), j >= items.length - 1 && visible.length > shown && (shown += MORE, render()), active = items[j]?.dataset.w ?? active, roving(), itemEl(active)?.focus(), itemEl(active)?.scrollIntoView({ block: "nearest" });
   }
+  var next = (s) => s === "fresh" ? "learning" : s === "learning" ? "known" : "fresh";
   function wire() {
-    el("#d2").addEventListener("click", (e) => {
+    document.addEventListener("click", (e) => {
+      let a = e.target.closest("a[data-tab]");
+      !a || e.metaKey || e.ctrlKey || e.shiftKey || e.button || (e.preventDefault(), a.closest("details")?.removeAttribute("open"), go(a.dataset.tab, !0));
+    }), addEventListener("popstate", () => {
+      let f = location.hash.slice(1);
+      ["fresh", "learning", "known"].includes(f) && filter !== f && setFilter(f), go(tabOf(location.pathname));
+    }), el("#d2").addEventListener("click", (e) => {
       let t = e.target, f = t.closest("[data-f]");
       if (f) return setFilter(f.dataset.f);
       let p = t.closest("[data-pron]");
       if (p) return setSitePron(p.dataset.pron);
-      let so = t.closest("[data-sort]");
-      if (so)
-        return sort = so.dataset.sort, el("#d2-sort").value = sort, shown = FIRST, render(!1);
       let w = wordOf(t);
-      if (!w) return;
-      active = w.w, roving();
-      let st = t.closest("[data-stamp]");
-      if (st) return void setStatus(w, st.dataset.stamp);
-      if (t.closest("[data-cycle]")) return void setStatus(w, w.s === "fresh" ? "learning" : w.s === "learning" ? "known" : "fresh");
-      t.closest("a, button") || openSheet(w);
+      if (w) {
+        if (active = w.w, roving(), t.closest("[data-cycle]")) return void setStatus(w, next(w.s));
+        t.closest("a, button") || openSheet(w);
+      }
     });
     let q = el("#d2-q");
     q.addEventListener("input", () => {
@@ -1288,11 +1271,11 @@
       sort = e.target.value, shown = FIRST, render(!1);
     }), new IntersectionObserver(
       (es) => {
-        es.some((x) => x.isIntersecting) && visible.length > shown && (shown += MORE, render());
+        tab === "words" && es.some((x) => x.isIntersecting) && visible.length > shown && (shown += MORE, render());
       },
       { rootMargin: "600px" }
     ).observe(el("#d2-sentinel")), document.addEventListener("keydown", (e) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (tab !== "words" || e.metaKey || e.ctrlKey || e.altKey) return;
       let t = e.target, typing = t.closest("input, textarea, select, [contenteditable]");
       if (document.querySelector("dialog[open]:not(#d2-sheet)")) return;
       let sheet2 = el("#d2-sheet").open;
@@ -1306,15 +1289,15 @@
       }
       let w = sheet2 ? data.words.find((x) => x.w === sheetWord) : t.closest("#d2-list [data-w]") ? wordOf(t) : void 0;
       if (!w) return;
-      let n = ["1", "2", "3"].indexOf(e.key);
-      if (n >= 0)
-        return e.preventDefault(), void setStatus(w, STATUSES[n].s);
+      let k = ["1", "2", "3"].indexOf(e.key);
+      if (k >= 0)
+        return e.preventDefault(), void setStatus(w, STATUSES[k].s);
       if (e.key === "Delete" || e.key === "Backspace")
         return e.preventDefault(), void remove(w);
       if (!sheet2) {
         if ((e.key === "Enter" || e.key === " ") && !t.closest("button, a"))
           return e.preventDefault(), openSheet(w);
-        /^(Arrow(Up|Down|Left|Right)|Home|End|j|k)$/.test(e.key) && (e.preventDefault(), move(e.key));
+        /^(ArrowUp|ArrowDown|Home|End|j|k)$/.test(e.key) && (e.preventDefault(), moveBy(e.key));
       }
     });
     let sheet = el("#d2-sheet");
@@ -1329,10 +1312,10 @@
     }), sheet.addEventListener("close", () => {
       sheetWord = "", itemEl(active)?.focus({ preventScroll: !0 });
     }), onPron(() => {
-      render();
+      render(), renderShelf();
       let w = data.words.find((x) => x.w === sheetWord);
       w && renderSheet(w);
-    }), addEventListener("resize", () => dir !== "b" && renderCover()), el("#d2-exportNew").addEventListener("click", () => exportNew((text) => download(`chinese-brain-${today()}.tsv`, text, TSV))), el("#d2-copyNew").addEventListener(
+    }), addEventListener("resize", () => tab === "words" && renderCover()), el("#d2-exportNew").addEventListener("click", () => exportNew((text) => download(`chinese-brain-${today()}.tsv`, text, TSV))), el("#d2-copyNew").addEventListener(
       "click",
       () => exportNew(async (text) => {
         await navigator.clipboard.writeText(text), toast("Copied.");
@@ -1347,8 +1330,8 @@
       if (!items.length) return void (ok.textContent = box.value.trim() ? "No Chinese words in it." : "Paste your list first.");
       ok.textContent = "Importing\u2026";
       try {
-        let n = await src.importList(items);
-        await src.mark() || await src.mark(Date.now()), ok.textContent = `${plural(n, "word")} added or updated.`, box.value = "", await load();
+        let k = await src.importList(items);
+        await src.mark() || await src.mark(Date.now()), ok.textContent = `${plural(k, "word")} added or updated.`, box.value = "", await load();
       } catch (e) {
         ok.textContent = e instanceof Error ? e.message : "That didn\u2019t import. Try again.";
       }
@@ -1368,13 +1351,13 @@
   }
   async function start() {
     let main = document.querySelector("main");
-    main.className = "d2-main", document.body.classList.add("d2-page"), dir = TEST && new URLSearchParams(location.search).get("dir") || (TEST ? pref("cb-dash-dir") : null) || "a", DIRS.some((x) => x.d === dir) || (dir = "a"), document.body.dataset.dir = dir;
+    main.className = "d2-main", document.body.classList.add("d2-page"), (location.hash === "#export" || location.hash === "#import") && history.replaceState(null, "", `${BASE}/import${location.search}`);
     let picked;
     try {
       picked = await pickSource();
     } catch (e) {
       if (e.code === "signed_out")
-        return localStorage.removeItem("cb-token"), location.replace("/account?next=/brain/dashboard");
+        return localStorage.removeItem("cb-token"), location.replace(`/account?next=${BASE}`);
       el("#loading").hidden = !0, el("#troubleMsg").textContent = e instanceof Error ? e.message : "Something went wrong. Try again in a moment.", el("#trouble").hidden = !1;
       return;
     }
@@ -1382,14 +1365,9 @@
       el("#welcome").hidden = !1;
       return;
     }
-    src = picked;
+    src = picked, document.querySelector("body > header")?.replaceWith(appHeader()), document.body.classList.add("d2-app");
     let f = location.hash.slice(1);
-    ["all", "fresh", "learning", "known"].includes(f) && (filter = f), main.append(
-      frame(),
-      h("dialog", { id: "d2-sheet", class: "sheet" }),
-      h("dialog", { id: "d2-reset-dlg", class: "modal" }),
-      h("div", { id: "d2-toast", class: "toast", role: "status", "aria-live": "polite" })
-    ), wire(), data = await src.load(), !location.hash && !data.words.some((w) => w.s === "fresh") && data.words.length && (filter = "all"), render(!1), renderShelf();
+    ["fresh", "learning", "known"].includes(f) && (filter = f), main.append(frame(), h("dialog", { id: "d2-sheet", class: "sheet" }), h("dialog", { id: "d2-reset-dlg", class: "modal" }), h("div", { id: "d2-toast", class: "toast", role: "status", "aria-live": "polite" })), wire(), data = await src.load(), checkMilestone(), render(!1), go(tabOf(location.pathname)), renderShelf();
   }
   start();
 })();
