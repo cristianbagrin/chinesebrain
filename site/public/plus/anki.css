@@ -293,13 +293,8 @@
   .tg-w{flex-basis:100%}
   .tg-a{margin-left:calc(-1 * var(--s3))}
 }
-/* five pages on a phone: the tabs scroll sideways, the countdown and buttons stay where they are */
-@media (max-width:520px){
-  .bar-in>#tabs{flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-mask:linear-gradient(to right,#000 calc(100% - 18px),transparent);mask:linear-gradient(to right,#000 calc(100% - 18px),transparent)}
-  .bar-in>#tabs::-webkit-scrollbar{display:none}
-  .bar-in>#tabs button{flex:none}
-  .bar-in>.bar-r{flex:none}
-}
+/* five pages on a phone: one tab and a menu (board base.css .tabmenu); the countdown and buttons stay where they are */
+@media (max-width:520px){.bar-in>.bar-r{flex:none}}
 
 /* text rhythm (base.css tokens): paragraph gap larger than the line gap */
 .br-none p+p,.deeper p+p{margin-top:var(--para)}

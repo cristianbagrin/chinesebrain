@@ -227,6 +227,36 @@ TABS.addEventListener('keydown',e=>{
   if(e.key==='ArrowRight') n=(i+1)%L; else if(e.key==='ArrowLeft') n=(i+L-1)%L; else if(e.key==='Home') n=0; else if(e.key==='End') n=L-1;
   if(n!==null){e.preventDefault();setView(VIEWS[n]);document.getElementById('tab-'+VIEWS[n]).focus();}
 });
+/* a phone shows only the open page's tab; a tap on it opens the menu of all of them (his call, 2026-12-03). The menu's
+   items click the real tabs, so tabs added later (Reviews, anki.js) come along. */
+const TABMQ=matchMedia('(max-width:520px)');
+let TABMENU=null;
+function tabMenuClose(back){if(!TABMENU)return;const m=TABMENU;TABMENU=null;TABS.classList.remove('open');m.classList.add('out');setTimeout(()=>m.remove(),160);if(back){const t=TABS.querySelector('[aria-selected="true"]');t&&t.focus();}}
+function tabMenuOpen(){
+  if(TABMENU) return tabMenuClose();
+  const m=document.createElement('div');m.className='tabmenu';m.setAttribute('role','menu');
+  TABS.querySelectorAll('[role="tab"]').forEach(t=>{
+    const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');
+    b.textContent=t.firstChild&&t.firstChild.nodeType===3?t.firstChild.textContent:t.textContent;
+    if(t.getAttribute('aria-selected')==='true') b.setAttribute('aria-current','page');
+    const d=t.querySelector('.dot');if(d&&!d.hidden){const i=document.createElement('i');i.className=d.className;b.append(i);}
+    b.onclick=()=>{tabMenuClose();if(t.getAttribute('aria-selected')!=='true')t.click();};
+    m.append(b);
+  });
+  const r=TABS.getBoundingClientRect();
+  m.style.left=Math.max(8,r.left-12)+'px';
+  document.body.append(m);TABMENU=m;TABS.classList.add('open');
+  (m.querySelector('[aria-current]')||m.firstChild).focus();
+}
+TABS.addEventListener('click',e=>{const b=e.target.closest('[role="tab"]');if(b&&TABMQ.matches&&b.getAttribute('aria-selected')==='true'){e.stopPropagation();tabMenuOpen();}},true);
+document.addEventListener('pointerdown',e=>{if(TABMENU&&!TABMENU.contains(e.target)&&!TABS.contains(e.target))tabMenuClose();});
+document.addEventListener('keydown',e=>{
+  if(!TABMENU)return;
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();tabMenuClose(true);return;}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const it=[...TABMENU.children],i=it.indexOf(document.activeElement);it[(i+(e.key==='ArrowDown'?1:it.length-1))%it.length].focus();}
+},true);
+TABMQ.addEventListener('change',()=>tabMenuClose());
+addEventListener('scroll',()=>TABMENU&&tabMenuClose(),{passive:true});
 const BAR=document.getElementById('bar');
 addEventListener('scroll',()=>BAR.classList.toggle('lift',scrollY>4),{passive:true});
 addEventListener('resize',moveThumb);

@@ -114,9 +114,14 @@ export async function writeBack(env: Env, brain: Brain, files: E.Files, day: str
     return { w: newForm(w, (f) => !!lex?.has(f)), s: status, ...(e?.pinyin ? { p: e.pinyin } : {}), ...(e?.gloss ? { g: e.gloss } : {}), added: now, updated: now, hist: [{ t: now, s: status }], looks: 0, ctx: [] };
   });
   if (full) {
-    // the other way round: the extension changed it later than Plus did; the nightly merge brings those in, listed here to check
+    // the other way round: the extension changed it later than Plus did. Plus keeps only the day, so a change the same
+    // Taipei day is a tie and Plus's status goes out (a lookup's 新 beside a K, Nov 2026); a later day is his own change
+    // in the extension, which the nightly merge brings in (listed here to check)
+    const day = (t: number) => new Date(t + 8 * 3600e3).toISOString().slice(0, 10);
     const later = want.filter(([w]) => !plan.some((x) => x.w === w)).map(([w, [s, d]]) => [w, s, pickRecord(w, recs), d] as const).filter(([, s, r]) => r && code(r.s) !== s);
-    said.push(`full: ${want.length} K/L checked, ${out.length} to write, ${later.length} newer in the extension (${later.slice(0, 30).map(([w, s, r, d]) => `${w} ${s}@${d}→${code(r!.s)}@${new Date(statusAt(r!)).toISOString().slice(0, 10)} hist ${(r!.hist ?? []).slice(-3).map((h) => `${code(h.s as never)}${new Date(h.t).toISOString().slice(5, 10)}`).join('/')}`).join(', ')})`);
+    const ties = later.filter(([, , r, d]) => day(statusAt(r!)) <= d), real = later.filter((x) => !ties.includes(x));
+    for (const [, s, r] of ties) { const status = s === 'K' ? 'known' : 'learning'; out.push({ ...r!, s: status, updated: now, hist: [...(r!.hist ?? []), { t: now, s: status }] } as BrainWord); }
+    said.push(`full: ${want.length} K/L checked, ${out.length} to write (${ties.length} same-day ties), ${real.length} changed later in the extension (${real.map(([w, s, r, d]) => `${w} ${s}@${d}→${code(r!.s)}@${day(statusAt(r!))}`).join(', ')})`);
   }
   if (dry) return void said.push(...out.slice(0, 300).map((x) => `${x.w} → ${x.s}${recs[x.w] ? ` (was ${recs[x.w]!.s}, set ${new Date(recs[x.w]!.updated).toISOString().slice(0, 10)})` : ' (new)'}`));
   for (let i = 0; i < out.length; i += 400) {
