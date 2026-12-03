@@ -10,7 +10,7 @@
 import * as E from './engine.ts';
 import * as ai from './ai.ts';
 import { modelFor } from './settings.ts';
-import { exportText, backPlan, freshPlan, taiForms, newForm, pickRecord, code, type Item } from './brain.ts';
+import { exportText, backPlan, freshPlan, taiForms, newForm, pickRecord, code, statusAt, type Item } from './brain.ts';
 import { plan as marksPlan, essayToday, norm } from './essays.ts';
 import { loadFiles, listDocs, getDoc, hex, today as taipeiToday } from './plus.ts';
 import { keepMedia, lexicon } from './cards.ts';
@@ -115,8 +115,8 @@ export async function writeBack(env: Env, brain: Brain, files: E.Files, day: str
   });
   if (full) {
     // the other way round: the extension changed it later than Plus did; the nightly merge brings those in, listed here to check
-    const later = want.filter(([w]) => !plan.some((x) => x.w === w)).map(([w, [s]]) => [w, s, pickRecord(w, recs)] as const).filter(([, s, r]) => r && code(r.s) !== s);
-    said.push(`full: ${want.length} K/L checked, ${out.length} to write, ${later.length} newer in the extension (${later.slice(0, 15).map(([w, s, r]) => `${w} ${s}→${code(r!.s)}`).join(', ')})`);
+    const later = want.filter(([w]) => !plan.some((x) => x.w === w)).map(([w, [s, d]]) => [w, s, pickRecord(w, recs), d] as const).filter(([, s, r]) => r && code(r.s) !== s);
+    said.push(`full: ${want.length} K/L checked, ${out.length} to write, ${later.length} newer in the extension (${later.slice(0, 30).map(([w, s, r, d]) => `${w} ${s}@${d}→${code(r!.s)}@${new Date(statusAt(r!)).toISOString().slice(0, 10)} hist ${(r!.hist ?? []).slice(-3).map((h) => `${code(h.s)}${new Date(h.t).toISOString().slice(5, 10)}`).join('/')}`).join(', ')})`);
   }
   if (dry) return void said.push(...out.slice(0, 300).map((x) => `${x.w} → ${x.s}${recs[x.w] ? ` (was ${recs[x.w]!.s}, set ${new Date(recs[x.w]!.updated).toISOString().slice(0, 10)})` : ' (new)'}`));
   for (let i = 0; i < out.length; i += 400) {
