@@ -21,7 +21,14 @@ export function startBridge() {
     const reply = (result: unknown, error?: string) => window.postMessage({ cb: 'res', id: d.id, result, error }, location.origin);
     try {
       const m = d.msg;
-      if (m?.type === 'prefs') reply({ sounds: state.settings.sounds, pron: state.settings.pron, version: browser.runtime.getManifest().version });
+      // `can`: the settings the page may change (the first run's 注音 / pinyin choice).
+      if (m?.type === 'prefs') reply({ sounds: state.settings.sounds, pron: state.settings.pron, version: browser.runtime.getManifest().version, can: ['pron'] });
+      // One setting only, and only to one of its two values: never anything else in Settings.
+      else if (m?.type === 'setPron') {
+        const pron = (m as { pron?: unknown }).pron;
+        if (pron !== 'zhuyin' && pron !== 'pinyin') return reply(undefined, 'Not something the page can ask for.');
+        reply(await browser.runtime.sendMessage({ type: 'saveSettings', settings: { pron } }));
+      }
       // When "Download new" last ran: the export picks up from there.
       else if (m?.type === 'mark') {
         if (typeof m.at === 'number') await browser.storage.local.set({ lastExportAt: m.at });

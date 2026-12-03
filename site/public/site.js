@@ -312,6 +312,43 @@
     return n ? zhuyinWord(word, n) : null;
   }
 
+  // site/src/dash2/gate.ts
+  var testHost = () => /(^|\.)localhost$|^127\.0\.0\.1$|^\[::1\]$|(^|[.-])staging[.-]/.test(location.hostname);
+
+  // site/src/onboard/gate.ts
+  var isLook = (v) => v === "a" || v === "b" || v === "c";
+  function get(store, k) {
+    try {
+      return (store === "session" ? sessionStorage : localStorage).getItem(k);
+    } catch {
+      return null;
+    }
+  }
+  function put(store, k, v) {
+    try {
+      let s = store === "session" ? sessionStorage : localStorage;
+      v == null ? s.removeItem(k) : s.setItem(k, v);
+    } catch {
+    }
+  }
+  async function onboardLook() {
+    if (testHost()) {
+      let q = new URLSearchParams(location.search).get("onboard");
+      q === "0" ? put("session", "cb-onboard", "0") : isLook(q) && put("session", "cb-onboard", q);
+      let tab = get("session", "cb-onboard");
+      if (tab) return isLook(tab) ? tab : null;
+    }
+    let token = get("local", "cb-token") ?? "";
+    try {
+      let ctl = new AbortController(), stop = setTimeout(() => ctl.abort(), 2500), res = await fetch("/api/brain/flags", { headers: token ? { Authorization: `Bearer ${token}` } : {}, signal: ctl.signal });
+      if (clearTimeout(stop), !res.ok || !(await res.json()).flags?.includes("brain.onboard")) return null;
+    } catch {
+      return null;
+    }
+    let tried = testHost() ? get("local", "cb-onboard-look") : null;
+    return isLook(tried) ? tried : "a";
+  }
+
   // site/src/site.ts
   var root2 = document.documentElement, ext = () => !!root2.dataset.cbExt, mac = /Mac|iPhone|iPad/.test(navigator.platform), $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
   function h(tag, cls, ...kids) {
@@ -335,8 +372,12 @@
   if (location.hash === "#welcome") {
     root2.classList.add("welcome");
     for (let el of $$("[data-welcome]")) el.textContent = el.dataset.welcome;
+    location.pathname.replace(/\/$/, "") === "/brain/guide" && (root2.classList.add("deciding"), onboardLook().then((look) => {
+      look ? location.replace(`/brain/start${testHost() ? `?onboard=${look}` : ""}`) : root2.classList.remove("deciding");
+    }));
   }
-  function did(what) {
+  function did(what, word) {
+    dispatchEvent(new CustomEvent("cb-did", { detail: { did: what, word } }));
     for (let box of $$("[data-quests]")) {
       let step = box.querySelector(`[data-q="${what}"]`);
       !step || step.classList.contains("done") || (step.classList.add("done"), $$("[data-q]", box).every((s) => s.classList.contains("done") || !s.offsetParent) && setTimeout(() => {
@@ -412,7 +453,7 @@
             "stamps",
             ...STAMPS.map(([s, zh, key]) => {
               let b = h("button", `seal ${s}${st === s ? " on" : ""}`, zh, h("small", null, key));
-              return b.title = `${s[0].toUpperCase()}${s.slice(1)} (${key})`, b.addEventListener("click", () => stamp(s)), b;
+              return b.setAttribute("aria-label", `${s[0].toUpperCase()}${s.slice(1)} (${key})`), b.addEventListener("click", () => stamp(s)), b;
             })
           ),
           pronSwitch()
@@ -460,7 +501,7 @@
       stamps.delete(word), next && stamps.set(word, next), playStamp(next);
       for (let el of $$(`.w[data-w="${word}"]`))
         el.classList.remove("st-fresh", "st-learning", "st-known"), next && el.classList.add(`st-${next}`);
-      render(), card.querySelector(`.seal.${next}`)?.classList.add("press"), mine(), next && did("stamp");
+      render(), card.querySelector(`.seal.${next}`)?.classList.add("press"), mine(), next && did("stamp", word);
     }
   }
   var later = $$("[data-more]"), demos = $$("[data-demo]");

@@ -10,6 +10,8 @@ import type { Status } from '../../src/shared/types.ts';
 import { numberedToZhuyin, PRON_LABEL, PRONS } from '../../src/shared/zhuyin.ts';
 import { PHRASES, WORDS } from './demo-words.ts';
 import { fromExtension, numbered, onPron, readingOf, setSitePron, sitePron, zhuyinHead } from './pron.ts';
+import { testHost } from './dash2/gate.ts';
+import { onboardLook } from './onboard/gate.ts';
 
 const root = document.documentElement;
 const ext = () => !!root.dataset.cbExt;
@@ -42,16 +44,26 @@ for (const b of $$<HTMLButtonElement>('button.video[data-video]')) {
   );
 }
 
-// Just installed: the extension opens How it works with #welcome.
+// Just installed: the extension opens How it works with #welcome. With the `brain.onboard` switch, the new first
+// run takes over (/brain/start, site/src/onboard/); the page stays hidden the moment that takes to decide.
 if (location.hash === '#welcome') {
   root.classList.add('welcome');
   for (const el of $$('[data-welcome]')) el.textContent = el.dataset.welcome!;
+  if (location.pathname.replace(/\/$/, '') === '/brain/guide') {
+    root.classList.add('deciding');
+    void onboardLook().then((look) => {
+      if (look) location.replace(`/brain/start${testHost() ? `?onboard=${look}` : ''}`);
+      else root.classList.remove('deciding');
+    });
+  }
 }
 
 // ---------- Steps that tick as you do them ----------
 
 type Did = 'card' | 'stamp' | 'select';
-function did(what: Did) {
+function did(what: Did, word?: string) {
+  // The first run (site/src/onboard/) follows along.
+  dispatchEvent(new CustomEvent('cb-did', { detail: { did: what, word } }));
   for (const box of $$('[data-quests]')) {
     const step = box.querySelector(`[data-q="${what}"]`);
     if (!step || step.classList.contains('done')) continue;
@@ -165,7 +177,7 @@ function render() {
           'stamps',
           ...STAMPS.map(([s, zh, key]) => {
             const b = h('button', `seal ${s}${st === s ? ' on' : ''}`, zh, h('small', null, key));
-            b.title = `${s[0].toUpperCase()}${s.slice(1)} (${key})`;
+            b.setAttribute('aria-label', `${s[0].toUpperCase()}${s.slice(1)} (${key})`);
             b.addEventListener('click', () => stamp(s));
             return b;
           }),
@@ -245,7 +257,7 @@ function stamp(s: Status | null) {
   render();
   card.querySelector(`.seal.${next}`)?.classList.add('press');
   mine();
-  if (next) did('stamp');
+  if (next) did('stamp', word);
 }
 
 // The home page's player and paragraph use the real dictionary's words (brain/demo.json, made by
