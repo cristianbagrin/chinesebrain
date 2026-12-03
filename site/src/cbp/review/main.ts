@@ -34,7 +34,8 @@ declare const FUN: { celebrate(kind: string, o?: { x?: number; y?: number }): vo
 // the Cards page's (board/js/cards.js), for a combined card
 declare const CD: { docs: Record<string, { dropped?: unknown; carded?: unknown } | undefined> } | undefined;
 declare function cardId(w: string): string;
-declare let cardPrompt: ((kit: unknown, word: string) => string) | undefined;
+type PBlock = { type: 'text'; text: string; cache?: boolean };
+declare let cardPrompt: ((kit: unknown, word: string) => PBlock[]) | undefined;
 
 const $ = <T extends Element = HTMLElement>(s: string, el: ParentNode = document) => el.querySelector(s) as T;
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -779,9 +780,10 @@ if (typeof cardPrompt === 'function') {
   cardPrompt = (kit, word) => {
     const p = pairs().find((x) => x.words === word);
     if (!p) return base(kit, word);
-    if (p.kind) return `${base(kit, word)}\n\n${remakePrompt(p)}`;
+    // the cards page's blocks (its kit cached), this pair's part after them
+    if (p.kind) return [...base(kit, word), { type: 'text', text: remakePrompt(p) }];
     const [a, b] = p.words.split('、');
-    return `${base(kit, word)}\n\n${pairPrompt(a, b, p.why, learnOf(p))}`;
+    return [...base(kit, word), { type: 'text', text: pairPrompt(a, b, p.why, learnOf(p)) }];
   };
 }
 

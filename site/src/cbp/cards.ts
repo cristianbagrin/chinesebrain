@@ -58,8 +58,11 @@ export async function sample(env: Env, body: { input?: unknown; effort?: unknown
   else if (Array.isArray(input) && input.length && input.length <= 60) {
     msgs = input.map((m) => {
       const role = (m as { role?: unknown })?.role, content = (m as { content?: unknown })?.content;
-      if ((role !== 'user' && role !== 'assistant') || typeof content !== 'string') throw new Bad('Bad message.');
-      return { role, content };
+      if (role !== 'user' && role !== 'assistant') throw new Bad('Bad message.');
+      if (typeof content === 'string') return { role, content };
+      // text blocks only (the card prompt: its kit marked `cache`)
+      if (!Array.isArray(content) || !content.length || content.length > 4 || !content.every((b) => b && b.type === 'text' && typeof b.text === 'string')) throw new Bad('Bad message.');
+      return { role, content: content.map((b: { text: string; cache?: unknown }) => ({ type: 'text' as const, text: b.text, ...(b.cache === true ? { cache: true } : {}) })) };
     });
   } else throw new Bad('Nothing to send.');
   if (JSON.stringify(msgs).length > 400_000) throw new Bad('Too long.');

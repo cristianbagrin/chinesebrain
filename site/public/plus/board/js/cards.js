@@ -69,28 +69,33 @@ function cardPrompt(kit,word){
   const chars=[...word].filter(c=>CD_HAN.test(c));
   const recent=Object.values(CD.docs).filter(d=>d.word&&d.word!==word&&(d.carded||d.text)).sort((a,b)=>String(b.made||'').localeCompare(String(a.made||''))).slice(0,15).map(d=>d.word);
   const queue=(STATE&&STATE.nextUp||[]).map(r=>r[0]).filter(w=>w!==word);
-  return `You are Chris's Taiwan Mandarin tutor. He is high A2, learns Traditional characters and Taiwan usage, and makes his Anki cards by hand from what you write. Write ONE card for: ${word}${nu?` (his queue says: ${nu[1]}, ${nu[2]})`:''}
+  // two blocks: the kit (the same for every card, cached on the server for five minutes: the first card pays for it, the
+  // next ones read it back at a tenth of the price), then what belongs to this word
+  const kitPart=`You are Chris's Taiwan Mandarin tutor. He is high A2, learns Traditional characters and Taiwan usage, and makes his Anki cards by hand from what you write. You write ONE card at a time; the word comes after his rules and what he knows.
 
 === HIS CARD RULES (his words; they decide what goes in a card) ===
 ${kit.spec}
-${kit.sprint?`\nRight now: ${kit.sprint}${nu?'':` This applies only to his queue's words, and ${word} isn't one: its examples are everyday Taiwan Chinese.`}\n`:''}
+${kit.sprint?`\nRight now: ${kit.sprint} This applies only to his queue's words; any other word's examples are everyday Taiwan Chinese.\n`:''}
 The layout these rules describe is replaced by the line format at the end. Everything else in them holds. "Companion words" becomes the second: line.
 
 === WHAT HE KNOWS (checked by the board, exact) ===
-The characters of ${word}: ${chars.map(c=>`${c} ${knownChar(c)?'KNOWN: char line only, nothing under it':'new to him'}`).join('; ')||'none'}
 Every single character he knows: ${kit.chars}
 Known components: ${kit.components}
 Words he knows: ${kit.known}
 Words he is learning: ${kit.learning}
-His saved sentences for ${word}: ${saved.length?'\n'+saved.map(s=>'- '+s).join('\n'):'none'}
-Carded lately: ${recent.join(' ')||'none'}
-Queued next: ${queue.join(' ')||'none'}
 
 === A SECOND CARD ===
 Judge it the way a good tutor sitting next to him would. Is there one other word he should learn right now, together with this one, so the pair does more than either alone? It earns a card when, for example, the target has a fixed partner, it is half of a pair, Taiwanese people actually reach for another word in its place, or the meaning leans on a word he lacks. Use your judgment beyond these: the test is whether he would be stuck, misled or clearly short-changed without it. A merely related word, a synonym list or a word he already knows or carded lately does not count. Most cards need none. At most one.
 
 === FORMAT ===
 ${CARD_FORMAT}`;
+  const wordPart=`=== THE CARD ===
+Write ONE card for: ${word}${nu?` (his queue says: ${nu[1]}, ${nu[2]}; it is one of his queue's words)`:''}
+The characters of ${word}: ${chars.map(c=>`${c} ${knownChar(c)?'KNOWN: char line only, nothing under it':'new to him'}`).join('; ')||'none'}
+His saved sentences for ${word}: ${saved.length?'\n'+saved.map(s=>'- '+s).join('\n'):'none'}
+Carded lately: ${recent.join(' ')||'none'}
+Queued next: ${queue.join(' ')||'none'}`;
+  return [{type:'text',text:kitPart,cache:true},{type:'text',text:wordPart}];
 }
 function cardCall(sm,input,opts){
   const m=CD_MODELS[LAB.get('card-model')]||CD_MODELS.sonnet;
@@ -157,7 +162,7 @@ async function makeCard(word,src,opt={}){
   try{
     // effort high: at medium Sonnet skipped thinking on most cards, and those carried most of the wrong know points and
     // odd examples (2026-11-28 staging runs: about 1.2 defects a card without thinking, 0.5 with)
-    const r=await cardCall(sm,cardPrompt(kit,word),{effort:'high',onText:({text})=>{
+    const r=await cardCall(sm,[{role:'user',content:cardPrompt(kit,word)}],{effort:'high',onText:({text})=>{
       CD.busy[id].text=text;
       if(!raf) raf=requestAnimationFrame(()=>{raf=0;CD_paintAll();});
     }});

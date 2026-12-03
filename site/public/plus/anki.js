@@ -1289,13 +1289,9 @@ img{max-width:100%!important;max-height:min(var(--pic-h,400px),38vh,400px)!impor
     cardPrompt = (kit, word) => {
       let p = pairs().find((x) => x.words === word);
       if (!p) return base(kit, word);
-      if (p.kind) return `${base(kit, word)}
-
-${remakePrompt(p)}`;
+      if (p.kind) return [...base(kit, word), { type: "text", text: remakePrompt(p) }];
       let [a, b] = p.words.split("\u3001");
-      return `${base(kit, word)}
-
-${pairPrompt(a, b, p.why, learnOf(p))}`;
+      return [...base(kit, word), { type: "text", text: pairPrompt(a, b, p.why, learnOf(p)) }];
     };
   }
   var TH = () => conf().leechThreshold ?? 8, seenMap = () => S.meta.get("triage")?.seen ?? {}, onTheWay = () => new Set(pairs().flatMap((p) => p.nids)), tagsOf = (nid) => S.notes.get(nid)?.tags;
