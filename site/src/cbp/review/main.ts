@@ -874,16 +874,16 @@ function quickActs(f: Flagged, list: Flagged[]) {
   return `<span class="tg-a" data-t="${f.nid}">${h}${b('keep', 'Leave it')}</span>`;
 }
 const LIST_N = 4;
-/** The end screen's list: Too hard, then Too easy, the newest first; the rest one tap away in Browse. */
+/** The end screen's list: Too hard, then Too easy, the newest first; the rest one tap away in Browse. No counts (his rule). */
 function triageHtml() {
   const list = flaggedList();
   const part = (e: Ease, name: string) => {
     const l = list.filter((f) => f.ease === e);
     if (!l.length) return '';
-    return `<div class="tg"><p class="side-h tg-h">${name}<span class="tg-n">${l.length}</span></p>${l
+    return `<div class="tg"><p class="side-h tg-h">${name}</p>${l
       .slice(0, LIST_N)
       .map((f) => `<div class="tg-r"><button type="button" class="tg-w zh" data-open="${f.nid}">${esc(wordOfNote(S.notes.get(f.nid)!))}</button>${quickActs(f, list)}</div>`)
-      .join('')}${l.length > LIST_N ? `<button type="button" class="btn-q tg-more" data-all="${e}">All ${l.length}</button>` : ''}</div>`;
+      .join('')}${l.length > LIST_N ? `<button type="button" class="btn-q tg-more" data-all="${e}">All</button>` : ''}</div>`;
   };
   const h = part('hard', 'Too hard') + part('easy', 'Too easy');
   return h ? `<div class="tgs">${h}</div>` : '';

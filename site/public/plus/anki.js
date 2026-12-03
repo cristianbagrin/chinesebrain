@@ -1352,7 +1352,7 @@ img{max-width:100%!important;max-height:min(var(--pic-h,400px),38vh,400px)!impor
   function triageHtml() {
     let list = flaggedList(), part = (e, name) => {
       let l = list.filter((f) => f.ease === e);
-      return l.length ? `<div class="tg"><p class="side-h tg-h">${name}<span class="tg-n">${l.length}</span></p>${l.slice(0, LIST_N).map((f) => `<div class="tg-r"><button type="button" class="tg-w zh" data-open="${f.nid}">${esc2(wordOfNote(S.notes.get(f.nid)))}</button>${quickActs(f, list)}</div>`).join("")}${l.length > LIST_N ? `<button type="button" class="btn-q tg-more" data-all="${e}">All ${l.length}</button>` : ""}</div>` : "";
+      return l.length ? `<div class="tg"><p class="side-h tg-h">${name}</p>${l.slice(0, LIST_N).map((f) => `<div class="tg-r"><button type="button" class="tg-w zh" data-open="${f.nid}">${esc2(wordOfNote(S.notes.get(f.nid)))}</button>${quickActs(f, list)}</div>`).join("")}${l.length > LIST_N ? `<button type="button" class="btn-q tg-more" data-all="${e}">All</button>` : ""}</div>` : "";
     }, h = part("hard", "Too hard") + part("easy", "Too easy");
     return h ? `<div class="tgs">${h}</div>` : "";
   }
