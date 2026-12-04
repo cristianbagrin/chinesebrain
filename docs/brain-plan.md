@@ -34,6 +34,8 @@ them on real inputs, let a separate judge or Chris pick. Lessons with evidence g
 | CB-D · Netflix, fully | agent | `src/` (a Netflix module like `src/youtube/`), manifest (optional host permission) | merged Dec 3 |
 | CB-R · Releases: test first, publish on his word | lead | `.github/workflows/`, `scripts/`, `store/PUBLISHING.md` | merged Dec 3 |
 | CB-C · Onboarding | later (after B) | the guide/welcome pages, first-run in the extension | |
+| CB-B3 · Dashboard round 3 | agent | `site/src/dash2/`, its CSS/HTML, the site header (logo), stamps' CSS | |
+| CB-C3 · First run, rethought | agent | `site/src/onboard/`, `/brain/start` page and CSS, `site/src/demo-keep.ts` coloring | |
 | CB-E · /edit everywhere on cristianbagrin.com + behind-the-scenes test tools (Reysu-style) | later | `site/src/copy.ts` and the other sites | |
 
 ## Chris's words (Dec 3, condensed)
@@ -49,6 +51,20 @@ them on real inputs, let a separate judge or Chris pick. Lessons with evidence g
 - Reset the word list: double confirmation, and an offer to export first.
 - Clean /edit on every page of every app on his domain, including states behind clicks; behind-the-scenes test tools
   like Reysu's (video 13:00–14:58: https://www.youtube.com/watch?v=bSDwsZujZCk).
+
+## Chris's words (Dec 4, round 3, condensed)
+- **Stamps stand straight** (no rotation) everywhere in Chinese Brain (streak stamp, milestone stamps, onboarding). CBP essay marks stay as they are.
+- Dashboard: better than an infinite scroll; try a two-column table where long text wraps; a word opens in a small
+  centered window, not a side panel; nothing clipped at corners (the YESTERDAY card's red border is cut on the left);
+  the hero shows ONE number (not words + known); the heatmap is interactive; "Your best: 12".
+- Settings: readings (zhuyin/pinyin/off) come from the extension and change with it. Three settings places (extension,
+  Dashboard, CBP) is too many: fewer.
+- Signed in, the Chinese Brain logo goes to the Dashboard.
+- First run: no layout jumps (hovering 夜市 pushed everything down): smooth; colors sit under the text, not over it,
+  without the extension; with it, colors always show on this page whatever the colors setting; guide people after the
+  first word; explain the three statuses (what does "keep it" mean?); opening the Dashboard must not break the flow:
+  rethink the steps and the flow itself; delete "1 word kept · done in 2:52"; YouTube and Netflix logos, not Chinese text
+  in their boxes; no 讚 finish (too hard a character).
 
 ## Log
 - 2026-12-03 · Chrome Web Store has refused every publish since 1.9.1 (`INVALID_ITEM_METADATA`: "does not meet the
