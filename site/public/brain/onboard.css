@@ -1,11 +1,13 @@
 /* The first run (/brain/start, site/src/onboard/). Its tokens are the new Dashboard's (dash2.css, loaded first, on
-   body.d2-page): the same notebook, light and dark. body[data-step] is the mission on now. */
+   body.d2-page): the same notebook, light and dark. body[data-step] is the step on now.
+   Nothing on this page jumps: changing words are stacked in one grid cell (the tallest sets the height), and only
+   transform and opacity move. Stamps stand straight: nothing here is rotated. */
 
 .ob { max-width: 760px; padding-top: 44px; }
 .ob-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-bottom: 22px; }
 .ob-title { margin: 0; font: 700 clamp(30px, 5.4vw, 46px)/1.08 var(--display); letter-spacing: -0.03em; }
 
-/* ---------- Progress: five squares that spell 你準備好了 ---------- */
+/* ---------- Progress: squares that ink 一 二 三 四 五 as each step is done ---------- */
 .ob-bar { display: flex; margin: 0; padding: 0; list-style: none; }
 .ob-bar li { margin-left: -1.5px; }
 .ob-bar li:first-child { margin-left: 0; }
@@ -14,31 +16,30 @@
   background:
     repeating-linear-gradient(to bottom, var(--grid) 0 3px, transparent 3px 6px) center / 1px 100% no-repeat,
     repeating-linear-gradient(to right, var(--grid) 0 3px, transparent 3px 6px) center / 100% 1px no-repeat;
-  font: 400 28px/1 var(--zh); color: transparent; transition: color 0.3s;
+  font: 400 26px/1 var(--zh); color: transparent; transition: color 0.3s;
 }
 .ob-bar li.now b { border-color: var(--red); box-shadow: inset 0 0 0 1.5px var(--red); }
 .ob-bar li.done b { color: var(--red-ink); animation: ob-ink 0.5s var(--ease) both; }
 
-/* ---------- The sheet: the hint, then one sentence on squared notebook paper ---------- */
-.ob-sheet { --cell: 46px; padding: 22px 22px 26px; border-radius: 24px; background: var(--raised); box-shadow: var(--lift); }
+/* ---------- The sheet: the hint, the sentence on squared paper, then the three slots ---------- */
+.ob-sheet { --cell: 46px; padding: 22px 22px 22px; border-radius: 24px; background: var(--raised); box-shadow: var(--lift); }
+
+/* The hint: every step's words in one cell, so it never changes height; only its arrow follows the word. */
 .ob-hint {
   --arrow: 32px;
-  position: relative; display: block; width: fit-content; max-width: 100%; margin: 0 0 18px; padding: 12px 16px;
+  position: relative; display: grid; margin: 0 0 18px; padding: 12px 16px;
   border-radius: 16px; background: var(--ink); color: var(--ground);
 }
-.ob-hint.pointing::after { content: ''; position: absolute; left: var(--arrow); bottom: -7px; width: 14px; height: 14px; margin-left: -7px; background: inherit; border-radius: 0 0 3px 0; transform: rotate(45deg); }
-.ob-hint.pointing { width: auto; }
-[data-step='done'] .ob-hint { display: none; }
-.ob-hint > div { animation: ob-in 0.35s var(--ease); }
-.ob-hint h2 { margin: 0; font: 650 20px/1.3 var(--display); letter-spacing: -0.01em; }
+.ob-hint > div { grid-area: 1 / 1; align-self: center; visibility: hidden; opacity: 0; transform: translateY(4px); transition: opacity 0.2s, transform 0.25s var(--ease), visibility 0s 0.25s; }
+.ob-hint > div.on { visibility: visible; opacity: 1; transform: none; transition: opacity 0.25s 0.05s, transform 0.3s 0.05s var(--ease), visibility 0s; }
+.ob-hint::after { content: ''; position: absolute; left: 0; bottom: -8px; width: 18px; height: 9px; margin-left: -9px; background: inherit; clip-path: polygon(0 0, 100% 0, 50% 100%); opacity: 0;
+  transform: translateX(var(--arrow)); transition: transform 0.35s var(--ease), opacity 0.2s; }
+.ob-hint.pointing::after { opacity: 1; }
+.ob-hint h2 { margin: 0; font: 650 20px/32px var(--display); letter-spacing: -0.01em; }
 .ob-hint h2 :lang(zh-Hant) { font-weight: 500; }
-.ob-hint p { margin: 8px 0 0; font-size: 14px; color: color-mix(in srgb, var(--ground) 78%, transparent); }
-.ob-hint .seal { --c: var(--ground); }
-.ob-hint .seal.fresh { --c: #ff8a94; } .ob-hint .seal.learning { --c: #f5c542; } .ob-hint .seal.known { --c: #5fd486; }
 .ob-hint kbd { min-width: 28px; height: 28px; font-size: 15px; color: var(--ink); vertical-align: 2px; }
-.ob-hint h2 .seal { width: 28px; height: 28px; font-size: 15px; vertical-align: -5px; }
-.ob-seals { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-.ob-seals span { display: inline-flex; align-items: center; gap: 7px; }
+.ob-hint .seal { width: 28px; height: 28px; font-size: 15px; vertical-align: -5px; border-color: var(--c); }
+.ob-hint .seal.fresh { --c: #ff8a94; } .ob-hint .seal.learning { --c: #f5c542; } .ob-hint .seal.known { --c: #5fd486; }
 
 .ob-line {
   position: relative; isolation: isolate; margin: 0; padding-left: calc(var(--cell) * 0.13); color: var(--ink);
@@ -52,19 +53,56 @@
   border-right: 1.5px solid var(--grid); border-bottom: 1.5px solid var(--grid);
 }
 @supports (width: round(down, 100%, 10px)) { .ob-line { box-sizing: content-box; width: round(down, 100% - var(--cell) * 0.13 - 2px, var(--cell)); } }
-.ob-target { white-space: nowrap; border-radius: 4px; background: color-mix(in srgb, var(--fresh) 16%, transparent); box-shadow: inset 0 -3px 0 var(--fresh); animation: ob-glow 2.2s ease-in-out infinite; }
-.ob-kept .ob-target { background: transparent; box-shadow: none; animation: none; }
-/* the demo card's words (site.js), without the extension */
-.ob-line .w { cursor: pointer; border-radius: 4px; }
-.ob-line .w.on { background: color-mix(in srgb, var(--learning) 40%, transparent); }
-.ob-line .w.st-fresh { background: color-mix(in srgb, var(--fresh) 20%, transparent); color: var(--fresh-ink); }
-.ob-line .w.st-learning { background: color-mix(in srgb, var(--learning) 24%, transparent); color: var(--learning-ink); }
-.ob-line .w.st-known { background: color-mix(in srgb, var(--known) 20%, transparent); color: var(--known-ink); }
+
+/* The sentence's words. A stamp is a highlighter stroke under the characters (the text keeps its ink); the word
+   asked for wears a dashed frame that breathes (opacity only); the word open in the card, an underline. */
+.ob-line .w { position: relative; cursor: pointer; border-radius: 3px; background: none; transition: background-color 0.2s; outline: none; }
+.ob-line .w.st-fresh, .ob-line .w.st-learning, .ob-line .w.st-known { --hl: transparent; background: linear-gradient(transparent 52%, var(--hl) 52% 88%, transparent 88%); color: var(--ink); }
+.ob-line .w.st-fresh { --hl: color-mix(in srgb, var(--fresh) 34%, transparent); }
+.ob-line .w.st-learning { --hl: color-mix(in srgb, var(--learning) 55%, transparent); }
+.ob-line .w.st-known { --hl: color-mix(in srgb, var(--known) 38%, transparent); }
+.ob-line .w.on { box-shadow: inset 0 -3px 0 var(--ink); }
+.ob-line .w.ob-target::after {
+  content: ''; position: absolute; inset: 2px calc(var(--cell) * 0.13 - 2px) 2px calc(var(--cell) * -0.13 + 2px); border: 2px dashed var(--red); border-radius: 6px;
+  pointer-events: none; animation: ob-breathe 1.8s ease-in-out infinite;
+}
+.ob-line .w.ob-target:focus-visible::after { border-style: solid; animation: none; }
 /* The demo card keeps its own light paper, like the extension's card. */
 .ob-page .dcard { --ink: #1e1a18; --ink2: #5e5650; --line: #e9e1d7; --paper2: #f6f2ed; color-scheme: light; }
 
-/* ---------- Missions ---------- */
-.ob-panel { margin-top: 14px; padding: 22px 24px; border-radius: 22px; background: var(--raised); box-shadow: var(--shadow); animation: ob-in 0.4s var(--ease); scroll-margin: 24px; }
+/* The three slots: what each stamp means, filled with the word you gave it. Drawn from the start (no jumps). */
+.ob-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 20px 0 0; padding: 0; list-style: none; }
+.ob-slots li { --c: var(--ink3); position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; min-height: 92px; padding: 12px 14px;
+  border: 1.5px dashed var(--hair2); border-radius: 16px; transition: border-color 0.2s, background-color 0.2s; }
+.ob-slots li[data-slot='fresh'] { --c: var(--fresh-ink); --hl: color-mix(in srgb, var(--fresh) 30%, transparent); }
+.ob-slots li[data-slot='learning'] { --c: var(--learning-ink); --hl: color-mix(in srgb, var(--learning) 50%, transparent); }
+.ob-slots li[data-slot='known'] { --c: var(--known-ink); --hl: color-mix(in srgb, var(--known) 34%, transparent); }
+.ob-slots li.now { border-color: var(--c); }
+.ob-slots li.filled { border-style: solid; border-color: var(--hair); background: var(--well); }
+.ob-slots .seal { grid-row: 1 / 3; width: 38px; height: 38px; font-size: 20px; border: 2px solid var(--c); border-radius: 9px; color: var(--c); transition: background-color 0.25s, color 0.25s; }
+.ob-slots li.filled .seal { background: var(--c); color: var(--raised); }
+.ob-slot-txt { display: flex; flex-direction: column; min-width: 0; font-size: 14px; line-height: 1.35; color: var(--ink2); }
+.ob-slot-txt strong { font: 650 16px/1.3 var(--display); color: var(--ink); }
+/* filled: the word takes the meaning's place, in the same cell */
+.ob-slot-txt, .ob-slot-word { grid-column: 2; grid-row: 1 / 3; transition: opacity 0.25s, transform 0.3s var(--ease); }
+.ob-slot-word { opacity: 0; transform: translateY(6px); }
+.ob-slots li.filled .ob-slot-txt { opacity: 0; transform: translateY(-6px); }
+.ob-slots li.filled .ob-slot-word { opacity: 1; transform: none; }
+.ob-sw { display: flex; flex-direction: column; min-width: 0; }
+.ob-sw-zh { align-self: flex-start; font: 400 26px/1.2 var(--zh); background: linear-gradient(transparent 55%, var(--hl) 55% 90%, transparent 90%); }
+.ob-sw-zh ruby { ruby-position: over; }
+.ob-sw-zh rt { font: 500 12px/1.2 var(--ui); color: var(--ink2); }
+.ob-sw-zh.zy rt { font-family: var(--zh); font-size: 11px; }
+.ob-sw-en { overflow: hidden; font-size: 14px; line-height: 1.35; color: var(--ink2); text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- The panels after the stamps: stacked in one cell, so moving between them never changes the height ---------- */
+.ob-stage { display: grid; margin-top: 14px; animation: ob-in 0.45s var(--ease); }
+.ob-panel { grid-area: 1 / 1; padding: 22px 24px; border-radius: 22px; background: var(--raised); box-shadow: var(--shadow); scroll-margin: 24px;
+  visibility: hidden; opacity: 0; transform: translateY(8px); transition: opacity 0.2s, transform 0.3s var(--ease), visibility 0s 0.3s; }
+.ob-panel.on { visibility: visible; opacity: 1; transform: none; transition: opacity 0.3s 0.08s, transform 0.4s 0.08s var(--ease), visibility 0s; }
+/* without the extension only the stores show: the others take no room */
+body:not(.ob-ext) [data-panel='prefs'], body:not(.ob-ext) [data-panel='done'] { display: none; }
+body.ob-ext [data-panel='get'] { display: none; }
 .ob-acts { margin: 18px 0 0; }
 
 /* Make it yours: a subtitle that shows each choice at once */
@@ -74,73 +112,94 @@
 .ob-zh { margin: 0; font: 400 26px/1.25 var(--zh); }
 .ob-zh ruby { ruby-position: over; }
 .ob-zh rt { font: 500 12px/1.2 var(--ui); color: #5b544c; }
-.ob-video.zy .ob-zh rt { font-family: var(--zh); font-size: 10px; letter-spacing: -0.02em; }
-.ob-zh .sw { border-radius: 4px; transition: background 0.2s, color 0.2s; }
-.ob-zh .sw.st-fresh { background: rgba(229, 48, 63, 0.16); color: #c81e30; }
+.ob-video.zy .ob-zh rt { font-family: var(--zh); font-size: 11px; letter-spacing: -0.02em; }
+.ob-zh .sw { border-radius: 3px; transition: background-color 0.2s; }
+.ob-zh .sw.st-fresh { background: linear-gradient(transparent 55%, rgba(229, 48, 63, 0.3) 55% 92%, transparent 92%); }
+.ob-zh .sw.st-learning { background: linear-gradient(transparent 55%, rgba(242, 183, 5, 0.5) 55% 92%, transparent 92%); }
+.ob-zh .sw.st-known { background: linear-gradient(transparent 55%, rgba(30, 158, 74, 0.32) 55% 92%, transparent 92%); }
 .ob-en { margin: 4px 0 0; font: 15px/1.4 var(--ui); color: #5b544c; transition: filter 0.2s, opacity 0.2s; }
 .ob-video[data-en='blur'] .ob-en { filter: blur(5px); }
-.ob-video[data-en='hide'] .ob-en { display: none; }
+.ob-video[data-en='hide'] .ob-en { opacity: 0; }
 .ob-choices { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
 .ob-choice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .ob-choice > span { font-weight: 550; }
 .ob .ob-seg { display: inline-flex; gap: 2px; }
 .ob .ob-seg button { border: 0; background: transparent; cursor: pointer; }
 .ob .ob-seg button[lang='zh-Hant'] { font: 500 15px/1 var(--zh); }
+.ob .ob-seg button:focus-visible, .ob-tile:focus-visible, .ob .btn2:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 
-.ob-word { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 18px; }
-.ob-word:empty { display: none; }
-.ob-gl { margin: 0 0 6px; font: 600 18px/1.35 var(--display); }
+/* The finish: 好, a character every beginner reads, stamped straight */
+.ob-finish { text-align: center; padding: 30px 24px 24px; }
+.ob-hao { display: inline-grid; place-items: center; width: 92px; height: 92px; border: 4px solid var(--red); border-radius: 18px; color: var(--red); font: 400 50px/1 var(--zh); }
+.ob-hao ruby { ruby-position: over; }
+.ob-hao rt { font: 600 13px/1.4 var(--ui); color: var(--red-ink); }
+.ob-fresh .ob-hao { animation: ob-stamp 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.ob-finish h2 { margin: 16px 0 4px; font: 700 28px/1.2 var(--display); letter-spacing: -0.02em; }
+.ob-finish p { margin: 0; color: var(--ink2); }
+.ob-finish .ob-go { margin-top: 22px; text-align: left; }
+.ob-dash { margin-top: 18px !important; font-size: 15px; }
+.ob-dash a { color: var(--ink2); }
+.ob-dash a::after { content: ' →'; }
 
 .ob-go { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.ob-tile { display: flex; gap: 12px; align-items: flex-start; padding: 16px; border: 1px solid var(--hair); border-radius: 18px; background: var(--raised); color: var(--ink); text-decoration: none; transition: border-color 0.15s, transform 0.15s var(--ease); }
+.ob-tile { display: flex; gap: 14px; align-items: center; padding: 16px; border: 1px solid var(--hair); border-radius: 18px; background: var(--raised); color: var(--ink); text-decoration: none; transition: border-color 0.15s, transform 0.15s var(--ease); }
 .ob-tile:hover { border-color: var(--hair2); }
 .ob-tile:active { transform: scale(0.98); }
-.ob-tile .seal { --c: var(--red-ink); width: 34px; height: 34px; font-size: 18px; }
+.ob-logo { flex: none; width: 40px; height: 30px; }
 .ob-tile span { display: flex; flex-direction: column; min-width: 0; font-size: 14.5px; line-height: 1.4; color: var(--ink2); }
 .ob-tile strong { font: 650 16px/1.35 var(--display); color: var(--ink); }
-.ob-tips { margin-top: 14px; padding: 14px 18px; border-radius: 16px; background: var(--well); color: var(--ink2); font-size: 15px; }
+.ob-tips { margin-top: 14px; padding: 14px 18px; border-radius: 16px; background: var(--well); color: var(--ink2); font-size: 15px; text-align: left; }
 .ob-tips p { margin: 0; }
 .ob-tips p + p { margin-top: 6px; }
 .ob-tips b { color: var(--ink); font-weight: 600; }
 
-/* The finish */
-.ob-finish { text-align: center; padding: 34px 24px 26px; }
-.ob-zan { display: inline-grid; place-items: center; width: 84px; height: 84px; border: 4px solid var(--red); border-radius: 16px; color: var(--red); font: 400 52px/1 var(--zh); transform: rotate(-8deg); }
-.ob-fresh .ob-zan { animation: ob-stamp 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
-.ob-finish h2 { margin: 18px 0 4px; font: 500 32px/1.2 var(--zh); }
-.ob-finish p { margin: 0; color: var(--ink2); }
-.ob-stats { margin-top: 6px !important; font-size: 14px; color: var(--ink3) !important; font-variant-numeric: tabular-nums; }
-.ob-stats:empty { display: none; }
-.ob-finish .ob-go { margin-top: 22px; text-align: left; }
-
+/* Without the extension: the stores. On a phone they're greyed: it's for computers. */
 .ob-get { text-align: center; }
 .ob-get h2 { margin: 0 0 16px; font: 700 24px/1.2 var(--display); letter-spacing: -0.02em; }
 .ob-get .buttons { justify-content: center; gap: 10px; }
 .ob-get p { margin: 12px 0 0; color: var(--ink3); font-size: 14px; }
+.ob-phone { display: none; }
+.ob-on-phone .ob-phone { display: block; }
+.ob-on-phone .ob-desk { display: none; }
+.ob-on-phone .ob-get [data-store] { opacity: 0.4; filter: grayscale(1); pointer-events: none; }
+.ob-get .ob-from { color: var(--ink); font-size: 16px; font-weight: 600; }
+
 .ob-more { margin: 32px 0 0; font-size: 15px; }
 .ob-more a { color: var(--ink2); }
 .ob-more a::after { content: ' →'; }
 .ob-page > .picker { padding: 0 14px; height: 40px; border: 0; cursor: pointer; }
 
-@keyframes ob-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes ob-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes ob-ink { 0% { color: transparent; transform: scale(1.25); } 60% { transform: scale(0.94); } 100% { transform: none; } }
-@keyframes ob-stamp { 0% { opacity: 0; transform: scale(2.2) rotate(-18deg); } 100% { opacity: 1; transform: scale(1) rotate(-8deg); } }
-@keyframes ob-glow { 50% { background: color-mix(in srgb, var(--fresh) 30%, transparent); } }
-@media (prefers-reduced-motion: reduce) { .ob-panel, .ob-hint > div, .ob-bar li.done b, .ob-fresh .ob-zan, .ob-target { animation: none !important; } }
+@keyframes ob-stamp { 0% { opacity: 0; transform: scale(1.9); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes ob-breathe { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .ob-stage, .ob-bar li.done b, .ob-fresh .ob-hao, .ob-line .w.ob-target::after { animation: none !important; }
+  .ob-hint > div, .ob-hint > div.on, .ob-hint::after, .ob-panel, .ob-panel.on, .ob-slot-txt, .ob-slot-word { transform: none !important; transition-property: opacity, visibility; }
+}
+
+/* At /edit: every step's words, one under the other */
+.ob-editing .ob-hint > div, .ob-editing .ob-panel { grid-area: auto; display: block !important; visibility: visible; opacity: 1; transform: none; }
+.ob-editing .ob-panel + .ob-panel { margin-top: 14px; }
+.ob-editing .ob-phone { display: block; }
 
 /* ---------- Phone ---------- */
 @media (max-width: 640px) {
   .ob { padding-top: 26px; }
   .ob-head { margin-bottom: 16px; }
-  .ob-bar b { width: 38px; height: 38px; font-size: 24px; }
-  .ob-sheet { --cell: 36px; padding: 16px 14px 20px; border-radius: 20px; }
-  .ob-hint h2 { font-size: 18px; }
+  .ob-bar b { width: 36px; height: 36px; font-size: 21px; }
+  .ob-sheet { --cell: 36px; padding: 16px 14px 16px; border-radius: 20px; }
+  .ob-hint h2 { font-size: 18px; line-height: 30px; }
+  .ob-slots { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 16px; }
+  .ob-slots li { min-height: 68px; padding: 10px 12px; }
+  .ob-slots .seal { width: 34px; height: 34px; font-size: 18px; }
+  .ob-sw-zh { font-size: 24px; }
   .ob-panel { padding: 18px; }
   .ob-video { aspect-ratio: auto; min-height: 150px; padding: 10px; }
   .ob-zh { font-size: 21px; }
   .ob-go { grid-template-columns: minmax(0, 1fr); }
 }
-/* In dark the hint is light paper: the stamps take their light-mode ink. */
+/* In dark the hint is light paper: its stamps and keys take their light-mode ink. */
 @media (prefers-color-scheme: dark) {
   .ob-hint .seal.fresh { --c: #c81e30; } .ob-hint .seal.learning { --c: #8a6200; } .ob-hint .seal.known { --c: #137a38; }
 }
