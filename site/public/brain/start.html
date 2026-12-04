@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Your first word · Chinese Brain</title>
+<title>Your first words · Chinese Brain</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/icon.png">
 <link rel="stylesheet" href="/style.css">
@@ -18,71 +18,76 @@
 </div></header>
 <main class="d2-main d2 ob">
   <div class="ob-head">
-    <h1 class="ob-title">Your first word</h1>
+    <h1 class="ob-title">Your first words</h1>
     <ol class="ob-bar" data-cb-own data-bar lang="zh-Hant" aria-label="Progress">
-      <li data-box="card"><b>你</b></li><li data-box="stamp"><b>準</b></li><li data-box="prefs" data-ext><b>備</b></li><li data-box="dash" data-ext><b>好</b></li><li data-box="watch" data-ext><b>了</b></li>
+      <li data-box="card"><b>一</b></li><li data-box="fresh"><b>二</b></li><li data-box="learning"><b>三</b></li><li data-box="known"><b>四</b></li><li data-box="prefs"><b>五</b></li>
     </ol>
   </div>
 
   <section class="ob-sheet" aria-label="Try it here">
     <div class="ob-hint" data-cb-own data-hint aria-live="polite">
-      <div data-say="card"><h2><span class="mouse">Hover</span><span class="touch">Tap</span> <span lang="zh-Hant">夜市</span></h2></div>
-      <div data-say="stamp" hidden><h2><span class="mouse">Press <kbd>1</kbd> to keep it</span><span class="touch">Tap <b class="seal fresh" lang="zh-Hant">新</b> to keep it</span></h2><p class="ob-seals"><span><b class="seal fresh" lang="zh-Hant">新</b>new</span><span><b class="seal learning" lang="zh-Hant">學</b>learning</span><span><b class="seal known" lang="zh-Hant">熟</b>known</span></p></div>
-      <div data-say="prefs" hidden><h2>Kept! Now make it yours</h2></div>
-      <div data-say="dash" hidden><h2>It's in your notebook</h2></div>
-      <div data-say="watch" hidden><h2>Last one: watch something</h2></div>
-      <div data-say="get" hidden><h2>Kept!</h2></div>
+      <div data-say="card"><h2><span class="mouse">Hover</span><span class="touch">Tap</span> <span lang="zh-Hant" data-js-text data-tw>夜市</span></h2></div>
+      <div data-say="fresh"><h2><span class="mouse">New to you? Press <kbd>1</kbd></span><span class="touch">New to you? Tap <b class="seal fresh" lang="zh-Hant">新</b></span></h2></div>
+      <div data-say="learning"><h2><span class="mouse">Hover <span lang="zh-Hant" data-js-text data-tw>晚餐</span>, press <kbd>2</kbd></span><span class="touch">Tap <span lang="zh-Hant" data-js-text data-tw>晚餐</span>, then <b class="seal learning" lang="zh-Hant">學</b></span></h2></div>
+      <div data-say="known"><h2><span class="mouse">Hover <span lang="zh-Hant" data-js-text data-tw>我們</span>, press <kbd>3</kbd></span><span class="touch">Tap <span lang="zh-Hant" data-js-text data-tw>我們</span>, then <b class="seal known" lang="zh-Hant">熟</b></span></h2></div>
+      <div data-say="prefs"><h2>Now make it yours</h2></div>
+      <div data-say="get"><h2>Three words, three colors</h2></div>
+      <div data-say="done"><h2>All set</h2></div>
     </div>
-    <p class="ob-line" lang="zh-Hant" data-demo>我們一起去<span class="ob-target" data-target>夜市</span>吃晚餐吧。</p>
+    <p class="ob-line" lang="zh-Hant" data-demo>我們一起去夜市吃晚餐吧。</p>
+
+    <ol class="ob-slots" data-cb-own aria-label="Your words">
+      <li data-slot="fresh"><b class="seal fresh" lang="zh-Hant">新</b><span class="ob-slot-txt"><strong>New</strong><span>You just met it</span></span><span class="ob-slot-word" data-js-text></span></li>
+      <li data-slot="learning"><b class="seal learning" lang="zh-Hant">學</b><span class="ob-slot-txt"><strong>Learning</strong><span>You're working on it</span></span><span class="ob-slot-word" data-js-text></span></li>
+      <li data-slot="known"><b class="seal known" lang="zh-Hant">熟</b><span class="ob-slot-txt"><strong>Known</strong><span>You know it</span></span><span class="ob-slot-word" data-js-text></span></li>
+    </ol>
   </section>
 
-  <section class="ob-panel" data-panel="prefs" hidden>
-    <div class="ob-video" data-cb-own aria-hidden="true">
-      <div class="ob-band"><p class="ob-zh" lang="zh-Hant" data-sub></p><p class="ob-en">Let's go to the night market for dinner.</p></div>
-    </div>
-    <div class="ob-choices" data-cb-own>
-      <div class="ob-choice"><span>Over the characters</span><div class="pron ob-seg" role="group" aria-label="Over the characters" data-choice="over"><button type="button" data-v="zhuyin" lang="zh-Hant">注音</button><button type="button" data-v="pinyin">Pinyin</button><button type="button" data-v="none">None</button></div></div>
-      <div class="ob-choice"><span>English line</span><div class="pron ob-seg" role="group" aria-label="English line" data-choice="translation"><button type="button" data-v="show">Show</button><button type="button" data-v="blur">Blur</button><button type="button" data-v="hide">Hide</button></div></div>
-      <div class="ob-choice"><span>Word colors on every website</span><div class="pron ob-seg" role="group" aria-label="Word colors on every website" data-choice="pageColors"><button type="button" data-v="on">On</button><button type="button" data-v="off">Off</button></div></div>
-    </div>
-    <p class="ob-acts"><button type="button" class="btn2 primary" data-next="prefs">Looks good</button></p>
-  </section>
+  <div class="ob-stage" data-stage hidden>
+    <section class="ob-panel" data-panel="prefs">
+      <div class="ob-video" data-cb-own aria-hidden="true">
+        <div class="ob-band"><p class="ob-zh" lang="zh-Hant" data-sub></p><p class="ob-en">Let's go to the night market for dinner.</p></div>
+      </div>
+      <div class="ob-choices" data-cb-own>
+        <div class="ob-choice"><span>Over the characters</span><div class="pron ob-seg" role="group" aria-label="Over the characters" data-choice="over"><button type="button" data-v="zhuyin" lang="zh-Hant">注音</button><button type="button" data-v="pinyin">Pinyin</button><button type="button" data-v="none">None</button></div></div>
+        <div class="ob-choice"><span>English line</span><div class="pron ob-seg" role="group" aria-label="English line" data-choice="translation"><button type="button" data-v="show">Show</button><button type="button" data-v="blur">Blur</button><button type="button" data-v="hide">Hide</button></div></div>
+        <div class="ob-choice"><span>Word colors on every website</span><div class="pron ob-seg" role="group" aria-label="Word colors on every website" data-choice="pageColors"><button type="button" data-v="on">On</button><button type="button" data-v="off">Off</button></div></div>
+      </div>
+      <p class="ob-acts"><button type="button" class="btn2 primary" data-next="prefs">Done</button></p>
+    </section>
 
-  <section class="ob-panel" data-panel="dash" hidden>
-    <div class="ob-word" data-word data-js-text></div>
-    <p class="ob-acts"><a class="btn2 primary" href="/brain/dashboard" target="_blank" data-next="dash">Open your Dashboard</a></p>
-  </section>
+    <section class="ob-panel ob-finish" data-panel="done">
+      <div class="ob-cheer" data-cb-own><b class="ob-hao" lang="zh-Hant"><ruby>好<rt data-hao data-js-text>ㄏㄠˇ</rt></ruby></b></div>
+      <h2>You're ready</h2>
+      <p>Hover any Chinese, anywhere.</p>
+      <div class="ob-go">
+        <a class="ob-tile" href="https://www.youtube.com/results?search_query=%E5%8F%B0%E7%81%A3&amp;sp=EgIoAQ%253D%253D" target="_blank" rel="noopener" aria-label="YouTube">
+          <svg class="ob-logo" viewBox="0 0 28 20" aria-hidden="true"><path fill="#FF0033" d="M27.4 3.1A3.5 3.5 0 0 0 25 .6C22.8 0 14 0 14 0S5.2 0 3 .6A3.5 3.5 0 0 0 .6 3.1C0 5.3 0 10 0 10s0 4.7.6 6.9A3.5 3.5 0 0 0 3 19.4c2.2.6 11 .6 11 .6s8.8 0 11-.6a3.5 3.5 0 0 0 2.4-2.5c.6-2.2.6-6.9.6-6.9s0-4.7-.6-6.9z"/><path fill="#fff" d="M11.2 14.3 18.5 10l-7.3-4.3z"/></svg>
+          <span><strong>YouTube</strong>Videos with Chinese subtitles</span>
+        </a>
+        <a class="ob-tile" href="https://www.netflix.com/search?q=Taiwan" target="_blank" rel="noopener" aria-label="Netflix">
+          <svg class="ob-logo" viewBox="0 0 56 100" aria-hidden="true"><path fill="#B1060F" d="M0 0h20v100c-7 0-13 .5-20 1.6z"/><path fill="#B1060F" d="M36 0h20v101.6c-7-1.1-13-1.6-20-1.6z"/><path fill="#E50914" d="M0 0h20l36 101.6c-7-1.1-13-1.6-20-1.6z"/></svg>
+          <span><strong>Netflix</strong>Pick Chinese (Traditional) subtitles</span>
+        </a>
+      </div>
+      <div class="ob-tips" data-chrome hidden>
+        <p><b>Keep it in reach:</b> click the puzzle piece in the toolbar, then the pin beside Chinese Brain.</p>
+        <p><b>Tabs open from before?</b> Reload them once.</p>
+      </div>
+      <p class="ob-dash"><a href="/brain/dashboard">All your words</a></p>
+    </section>
 
-  <section class="ob-panel" data-panel="watch" hidden>
-    <div class="ob-go" data-cb-own>
-      <a class="ob-tile" href="https://www.youtube.com/results?search_query=%E5%8F%B0%E7%81%A3&amp;sp=EgIoAQ%253D%253D" target="_blank" rel="noopener" data-next="watch"><b class="seal" lang="zh-Hant">影</b><span><strong>YouTube</strong>Videos with Chinese subtitles</span></a>
-      <a class="ob-tile" href="https://www.netflix.com/search?q=Taiwan" target="_blank" rel="noopener" data-next="watch"><b class="seal" lang="zh-Hant">劇</b><span><strong>Netflix</strong>Pick Chinese (Traditional) subtitles</span></a>
-    </div>
-    <div class="ob-tips" data-chrome hidden>
-      <p><b>Keep it in reach:</b> click the puzzle piece in the toolbar, then the pin beside Chinese Brain.</p>
-      <p><b>Tabs open from before?</b> Reload them once.</p>
-    </div>
-  </section>
-
-  <section class="ob-panel ob-finish" data-panel="done" hidden>
-    <div class="ob-cheer" data-cb-own><b class="ob-zan" lang="zh-Hant" aria-hidden="true">讚</b>
-    <h2 lang="zh-Hant">你準備好了！</h2></div>
-    <p>You're ready. Hover any Chinese, anywhere.</p>
-    <p class="ob-stats" data-stats data-js-text></p>
-    <div class="ob-go" data-cb-own data-again>
-      <a class="ob-tile" href="https://www.youtube.com/results?search_query=%E5%8F%B0%E7%81%A3&amp;sp=EgIoAQ%253D%253D" target="_blank" rel="noopener"><b class="seal" lang="zh-Hant">影</b><span><strong>YouTube</strong>Videos with Chinese subtitles</span></a>
-      <a class="ob-tile" href="https://www.netflix.com/search?q=Taiwan" target="_blank" rel="noopener"><b class="seal" lang="zh-Hant">劇</b><span><strong>Netflix</strong>Pick Chinese (Traditional) subtitles</span></a>
-    </div>
-  </section>
-
-  <section class="ob-panel ob-get" data-noext data-panel="get" hidden>
-    <h2>Every website, like this.</h2>
-    <div class="buttons" data-stores>
-      <a class="btn2 primary" data-store="firefox" href="/brain/firefox">Add to Firefox</a>
-      <a class="btn2" data-store="chrome" href="/brain/chrome">Add to Chrome</a>
-    </div>
-    <p>Free for desktop Firefox and Chrome.</p>
-  </section>
+    <section class="ob-panel ob-get" data-panel="get">
+      <h2>Every website, like this.</h2>
+      <div class="buttons" data-stores>
+        <a class="btn2 primary" data-store="firefox" href="/brain/firefox">Add to Firefox</a>
+        <a class="btn2" data-store="chrome" href="/brain/chrome">Add to Chrome</a>
+      </div>
+      <p class="ob-desk">Free for desktop Firefox and Chrome.</p>
+      <p class="ob-phone ob-from">Do it from your computer.</p>
+      <p class="ob-phone"><button type="button" class="btn2" data-copy data-js-text>Copy link</button></p>
+    </section>
+  </div>
 
   <p class="ob-more"><a href="/brain/guide">Everything it does</a></p>
 </main>

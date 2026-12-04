@@ -227,6 +227,14 @@
       return "zhuyin";
     }
   }
+  function onPron(redraw) {
+    let last2 = sitePron(), check = () => {
+      sitePron() !== last2 && (last2 = sitePron(), redraw());
+    };
+    addEventListener("cb-pron", () => {
+      last2 = sitePron(), redraw();
+    }), addEventListener("storage", (e) => e.key === KEY && check()), new MutationObserver(check).observe(root, { attributes: !0, attributeFilter: ["data-cb-pron"] });
+  }
   function numbered(marked, chars) {
     let s = splitPinyin(marked, chars);
     return s && s.length === chars ? s.map(markedToNumbered).join(" ") : null;
@@ -264,74 +272,139 @@
   }
 
   // site/src/onboard/main.ts
-  var KEY2 = "cb-onboard", root2 = document.documentElement, $ = (sel, el = document) => el.querySelector(sel), $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+  var STATUSES = ["fresh", "learning", "known"], ASK = { fresh: ["\u591C\u5E02", "\u4E00\u8D77"], learning: ["\u665A\u9910", "\u5403"], known: ["\u6211\u5011", "\u53BB"] }, KEY2 = "cb-onboard", VERSION = 2, root2 = document.documentElement, $ = (sel, el = document) => el.querySelector(sel), $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
   function h(tag, attrs, ...kids) {
     let el = document.createElement(tag);
     for (let [k, v] of Object.entries(attrs ?? {})) el.setAttribute(k, v);
     for (let k of kids) k && el.append(k);
     return el;
   }
-  var editing = location.pathname.startsWith("/edit");
+  var editing = location.pathname.startsWith("/edit"), reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   function load() {
     try {
       let v = JSON.parse(localStorage.getItem(KEY2) ?? "{}");
-      return { done: Array.isArray(v.done) ? v.done : [], t0: v.t0, t1: v.t1 };
+      if (v.v === VERSION && Array.isArray(v.done)) return { v: VERSION, done: v.done, t0: v.t0 ?? Date.now(), slots: v.slots ?? {} };
     } catch {
-      return { done: [] };
     }
+    return { v: VERSION, done: [], t0: Date.now(), slots: {} };
   }
-  var saved = load(), done = new Set(saved.done), keep = () => put("local", KEY2, JSON.stringify({ ...saved, done: [...done] })), ext = !1, canPrefs = !1, sounds = !0, word = null, order = () => editing ? ["card", "stamp", "prefs", "dash", "watch"] : ext ? canPrefs ? ["card", "stamp", "prefs", "dash", "watch"] : ["card", "stamp", "dash", "watch"] : ["card", "stamp"], shown = () => order().find((s) => !done.has(s)) ?? (ext ? "done" : "get");
+  var saved = load(), done = new Set(saved.done), keep = () => put("local", KEY2, JSON.stringify({ ...saved, done: [...done] })), ext = !1, canPrefs = !1, sounds = !0, order = () => ext && canPrefs ? ["card", ...STATUSES, "prefs"] : ["card", ...STATUSES], shown = () => editing ? "card" : order().find((s) => !done.has(s)) ?? (ext ? "done" : "get");
   function mark(...steps) {
     let before = shown();
     for (let s of steps) done.add(s);
-    shown() !== before && (saved.t0 ?? (saved.t0 = Date.now()), shown() === "done" && (saved.t1 ?? (saved.t1 = Date.now())), keep(), render(!0));
+    keep(), render(shown() !== before);
+  }
+  var used = () => new Set(Object.values(saved.slots));
+  function asked(s) {
+    return ASK[s].find((w) => !used().has(w)) ?? ASK[s][0];
+  }
+  function target() {
+    let now = shown();
+    return now === "card" ? "\u591C\u5E02" : STATUSES.includes(now) ? asked(now) : null;
   }
   function render(moved = !1) {
-    let now = editing ? "card" : shown();
+    let now = shown(), ord = order();
     for (let li of $$("[data-box]")) {
       let s = li.dataset.box;
-      li.hidden = !order().includes(s), li.classList.toggle("done", done.has(s)), li.classList.toggle("now", s === now);
+      li.hidden = !ord.includes(s), li.classList.toggle("done", done.has(s)), li.classList.toggle("now", s === now);
     }
-    $("[data-bar]").setAttribute("aria-label", `${order().filter((s) => done.has(s)).length} of ${order().length} done`);
-    for (let el of $$("[data-say]")) el.hidden = el.dataset.say !== now;
-    for (let el of $$("[data-panel]")) el.hidden = editing ? !1 : el.dataset.panel !== now;
-    document.body.dataset.step = now, document.body.classList.toggle("ob-kept", done.has("stamp")), (now === "dash" || now === "done") && latest(), now === "done" && finish(moved), place(), moved && now !== "card" && now !== "stamp" && $(`[data-panel="${now}"]`)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
-  }
-  function place() {
-    let hint = $("[data-hint]"), at = document.body.dataset.step === "card" || document.body.dataset.step === "stamp";
-    if (hint.classList.toggle("pointing", at), !at) return;
-    let t = $("[data-target]").getClientRects()[0], box = hint.getBoundingClientRect();
-    if (!t || !box.width) return;
-    let x = Math.max(18, Math.min(t.left + t.width / 2 - box.left, box.width - 18));
-    hint.style.setProperty("--arrow", `${Math.round(x)}px`);
-  }
-  async function latest() {
-    if (ext) {
-      let last = (await ask({ type: "allData" }).catch(() => null))?.words.sort((a, b) => b.updated - a.updated)[0];
-      last && (word = { w: last.w, p: last.p ?? "", g: last.g ?? "" });
+    $("[data-bar]").setAttribute("aria-label", `${ord.filter((s) => done.has(s)).length} of ${ord.length} done`);
+    for (let el of $$("[data-say]")) el.classList.toggle("on", el.dataset.say === now);
+    for (let st of STATUSES) for (let el of $$(`[data-say="${st}"] [data-tw]`)) el.textContent = asked(st);
+    let t = target();
+    for (let el of $$(".ob-line .w")) {
+      let on = el.dataset.w === t;
+      el.classList.toggle("ob-target", on), on && !ext ? el.tabIndex = 0 : el.removeAttribute("tabindex");
     }
-    word ?? (word = { w: "\u591C\u5E02", p: WORDS.\u591C\u5E02[0], g: WORDS.\u591C\u5E02[1] }), drawWord();
+    drawSlots();
+    let stage = $("[data-stage]");
+    (editing || now === "prefs" || now === "done" || now === "get") && stage.hidden && (stage.hidden = !1, moved && stage.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "nearest" }));
+    for (let el of $$("[data-panel]")) el.classList.toggle("on", editing ? el.dataset.panel === "prefs" : el.dataset.panel === now);
+    document.body.dataset.step = now, now === "done" && finish(moved), place();
   }
   function readingsOf(w, p, zy) {
     let n = [...w].length, num = p ? numbered(p, n) : null;
     return zy ? num ? num.split(" ").map(numberedToZhuyin) : [] : p && splitPinyin(p, n) || [];
   }
-  function drawWord() {
-    let slot = $("[data-word]");
-    if (!word) return void slot.replaceChildren();
-    let chars = [...word.w], zy = sitePron() === "zhuyin", read = readingsOf(word.w, word.p, zy), box = h(
-      "div",
-      { class: "hw", lang: "zh-Hant" },
-      h("div", { class: `hw-chars${zy ? " zy" : ""}${read.length ? "" : " bare"}` }, ...chars.map((ch, i) => h("span", { class: "ch", "data-py": read[i] ?? "" }, h("b", null, ch))))
+  function slotWord(w) {
+    let zy = sitePron() === "zhuyin", [p, g] = WORDS[w] ?? ["", ""], read = readingsOf(w, p, zy);
+    return h(
+      "span",
+      { class: "ob-sw" },
+      h("span", { class: `ob-sw-zh${zy ? " zy" : ""}`, lang: "zh-Hant" }, ...[...w].map((ch, i) => h("ruby", null, ch, h("rt", null, read[i] ?? "")))),
+      h("span", { class: "ob-sw-en", lang: "en" }, g)
     );
-    box.style.setProperty("--box", chars.length > 3 ? "48px" : "64px"), slot.replaceChildren(box, word.g ? h("p", { class: "ob-gl", lang: "en" }, word.g) : "");
+  }
+  function drawSlots() {
+    let now = shown();
+    for (let li of $$("[data-slot]")) {
+      let s = li.dataset.slot, w = saved.slots[s];
+      li.classList.toggle("filled", !!w), li.classList.toggle("now", s === now);
+      let box = $(".ob-slot-word", li);
+      box.dataset.w !== (w ?? "") && (box.dataset.w = w ?? "", box.replaceChildren(w ? slotWord(w) : ""));
+    }
+  }
+  function place() {
+    let hint = $("[data-hint]"), el = $$(".ob-line .w.ob-target")[0];
+    if (hint.classList.toggle("pointing", !!el), !el) return;
+    let t = el.getClientRects()[0], box = hint.getBoundingClientRect();
+    if (!t || !box.width) return;
+    let x = Math.max(18, Math.min(t.left + t.width / 2 - box.left, box.width - 18));
+    hint.style.setProperty("--arrow", `${Math.round(x)}px`);
+  }
+  function stamped(w, s) {
+    for (let st of STATUSES) saved.slots[st] === w && st !== s && delete saved.slots[st];
+    s && !saved.slots[s] && (saved.slots[s] = w);
+    let fill = ["card"];
+    for (let st of STATUSES) saved.slots[st] && fill.push(st);
+    for (let st of STATUSES) saved.slots[st] || done.delete(st);
+    mark(...fill);
+  }
+  function demoStatus(el) {
+    return STATUSES.find((s) => el.classList.contains(`st-${s}`)) ?? null;
+  }
+  var SENTENCE = () => [...new Set($$(".ob-line .w").map((el) => el.dataset.w))];
+  async function fromExtension() {
+    let d = await ask({ type: "allData" }).catch(() => null);
+    if (!d) return;
+    let mine = new Map(d.words.filter((r) => SENTENCE().includes(r.w)).map((r) => [r.w, r]));
+    for (let st of STATUSES) {
+      let w = saved.slots[st];
+      w && mine.get(w)?.s !== st && delete saved.slots[st];
+    }
+    for (let r of [...mine.values()].filter((r2) => r2.updated >= saved.t0).sort((a, b) => a.updated - b.updated))
+      !saved.slots[r.s] && !Object.values(saved.slots).includes(r.w) && (saved.slots[r.s] = r.w);
+    paint(mine);
+    let fill = [];
+    for (let st of STATUSES) saved.slots[st] && fill.push(st);
+    for (let st of STATUSES) saved.slots[st] || done.delete(st);
+    fill.length && fill.unshift("card"), mark(...fill);
+  }
+  function extensionColors(el) {
+    let reg = CSS.highlights;
+    if (!reg) return !1;
+    for (let name of ["cb-fresh", "cb-learning", "cb-known"])
+      for (let r of reg.get(name) ?? []) if (el.contains(r.startContainer)) return !0;
+    return !1;
+  }
+  var last = /* @__PURE__ */ new Map();
+  function paint(mine = last) {
+    last = mine;
+    let line = $(".ob-line"), theirs = extensionColors(line);
+    for (let el of $$(".ob-line .w")) {
+      let s = theirs ? void 0 : mine.get(el.dataset.w)?.s;
+      for (let st of STATUSES) el.classList.toggle(`st-${st}`, st === s);
+    }
+  }
+  function repaintSoon() {
+    for (let ms of [400, 1200, 2500]) setTimeout(() => paint(), ms);
   }
   var prefs = { over: "zhuyin", translation: "blur", pageColors: !1 }, SUB = ["\u6211\u5011", "\u4E00\u8D77", "\u53BB", "\u591C\u5E02", "\u5403", "\u665A\u9910", "\u5427", "\u3002"];
   function preview() {
-    let zy = prefs.over === "zhuyin";
-    $("[data-sub]").replaceChildren(
+    let zy = prefs.over === "zhuyin", line = $("[data-sub]"), st = new Map(Object.entries(saved.slots).map(([s, w]) => [w, s]));
+    line.replaceChildren(
       ...SUB.map((w) => {
-        let kept = w === "\u591C\u5E02" && prefs.pageColors ? " st-fresh" : "";
+        let kept = prefs.pageColors && st.has(w) ? ` st-${st.get(w)}` : "";
         if (prefs.over === "none" || !WORDS[w]) return h("span", { class: `sw${kept}` }, w);
         let read = readingsOf(w, WORDS[w][0], zy);
         return zy ? h("span", { class: `sw${kept}` }, ...[...w].map((c, i) => h("ruby", null, c, h("rt", null, read[i] ?? "")))) : h("span", { class: `sw${kept}` }, h("ruby", null, w, h("rt", null, read.join(""))));
@@ -348,14 +421,27 @@
         let v = e.target.closest("[data-v]")?.dataset.v;
         if (!v) return;
         let k = g.dataset.choice, change;
-        k === "over" ? (prefs.over = v, change = v === "none" ? { pinyin: !1 } : { pron: v, pinyin: !0 }) : k === "translation" ? (prefs.translation = v, change = { translation: v }) : (prefs.pageColors = v === "on", change = { pageColors: prefs.pageColors }), preview(), canPrefs && ask({ type: "setPrefs", settings: change }).catch(() => {
+        k === "over" ? (prefs.over = v, change = v === "none" ? { pinyin: !1 } : { pron: v, pinyin: !0 }) : k === "translation" ? (prefs.translation = v, change = { translation: v }) : (prefs.pageColors = v === "on", change = { pageColors: prefs.pageColors }), preview(), canPrefs && ask({ type: "setPrefs", settings: change }).then(repaintSoon, () => {
         });
       });
   }
   var finished = !1;
   function finish(fresh) {
-    let n = word ? 1 : 0, secs = saved.t0 && saved.t1 ? Math.max(1, Math.round((saved.t1 - saved.t0) / 1e3)) : 0, time = secs ? secs < 60 ? `${secs} s` : `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` : "";
-    $("[data-stats]").textContent = [n ? "1 word kept" : "", time ? `done in ${time}` : ""].filter(Boolean).join(" \xB7 "), !finished && (finished = !0, document.body.classList.toggle("ob-fresh", fresh), fresh && sounds && playSave());
+    $("[data-hao]").textContent = sitePron() === "zhuyin" ? "\u310F\u3120\u02C7" : "h\u01CEo", !finished && (finished = !0, document.body.classList.toggle("ob-fresh", fresh), fresh && sounds && playSave());
+  }
+  function phone() {
+    let ua = navigator.userAgent, on = /Mobi|Android|iPhone|iPad/.test(ua) || navigator.maxTouchPoints > 1 && /Macintosh/.test(ua) || matchMedia("(hover: none) and (pointer: coarse)").matches;
+    document.body.classList.toggle("ob-on-phone", on);
+    let b = $("[data-copy]");
+    b.addEventListener("click", async () => {
+      let url = `${location.origin}/brain/start`;
+      try {
+        navigator.share ? await navigator.share({ url }) : await navigator.clipboard.writeText(url), navigator.share || (b.textContent = "Copied");
+      } catch {
+      }
+    });
+    for (let a of $$(".ob-get [data-store]"))
+      on && (a.setAttribute("aria-disabled", "true"), a.tabIndex = -1, a.addEventListener("click", (e) => e.preventDefault()));
   }
   var nextId = 1, waiting = /* @__PURE__ */ new Map();
   addEventListener("message", (e) => {
@@ -385,18 +471,42 @@
   function startOver() {
     let b = h("button", { type: "button", class: "picker" }, "Start over");
     b.addEventListener("click", () => {
-      put("local", KEY2, null), location.reload();
+      put("local", KEY2, null), put("local", "cb-demo-stamps", null), location.reload();
     }), document.body.append(b);
   }
   async function start() {
     if (!editing && !await wantsOnboard()) return location.replace("/brain/guide#welcome");
-    if (render(), root2.classList.remove("deciding"), !editing) {
-      testHost() && startOver(), addEventListener("cb-did", (e) => {
+    for (let el of $$(".ob-line .w")) {
+      let s = demoStatus(el);
+      s && !saved.slots[s] && !used().has(el.dataset.w) && (saved.slots[s] = el.dataset.w);
+    }
+    if (document.body.classList.toggle("ob-editing", editing), render(), root2.classList.remove("deciding"), !editing) {
+      testHost() && startOver(), phone(), addEventListener("cb-did", (e) => {
         let { did, word: w } = e.detail;
-        (did === "card" || did === "select") && mark("card"), did === "stamp" && (w && WORDS[w] && (word = { w, p: WORDS[w][0], g: WORDS[w][1] }), mark("card", "stamp"));
+        if ((did === "card" || did === "select") && mark("card"), did === "stamp") {
+          if (ext) return void fromExtension().then(repaintSoon);
+          w && stamped(w, $$(`.ob-line .w[data-w="${w}"]`).map(demoStatus)[0] ?? null);
+        }
+      }), new MutationObserver(() => {
+        if (!ext)
+          for (let st of STATUSES) {
+            let w = saved.slots[st], el = w ? $$(`.ob-line .w[data-w="${w}"]`)[0] : null;
+            el && demoStatus(el) !== st && stamped(w, demoStatus(el));
+          }
+      }).observe($(".ob-line"), { subtree: !0, attributes: !0, attributeFilter: ["class"] }), $(".ob-line").addEventListener("keydown", (e) => {
+        let el = e.target.closest(".w");
+        ext || !el || e.key !== "Enter" && e.key !== " " || (e.preventDefault(), el.dispatchEvent(new MouseEvent("mouseover", { bubbles: !0 })));
+      }), $(".ob-line").addEventListener("focusin", (e) => {
+        let el = e.target.closest(".w");
+        !ext && el && el.dispatchEvent(new MouseEvent("mouseover", { bubbles: !0 }));
       });
       for (let a of $$("[data-next]")) a.addEventListener("click", () => mark(a.dataset.next));
-      new ResizeObserver(place).observe($(".ob-sheet")), document.fonts?.ready.then(place), choices(), preview(), ext = await extensionHere(), ext && (await readPrefs(), addEventListener("focus", () => void readPrefs()), /Chrome\/|Chromium\//.test(navigator.userAgent) && ($("[data-chrome]").hidden = !1)), render();
+      new ResizeObserver(place).observe($(".ob-sheet")), document.fonts?.ready.then(place), onPron(() => {
+        for (let box of $$(".ob-slot-word")) box.dataset.w = "";
+        render();
+      }), choices(), preview(), ext = await extensionHere(), ext && (document.body.classList.add("ob-ext"), await readPrefs(), await fromExtension(), repaintSoon(), addEventListener("focus", () => {
+        readPrefs(), fromExtension();
+      }), /Chrome\/|Chromium\//.test(navigator.userAgent) && ($("[data-chrome]").hidden = !1)), render();
     }
   }
   start();
