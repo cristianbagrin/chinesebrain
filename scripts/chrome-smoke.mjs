@@ -225,8 +225,22 @@ try {
   const rec = await probe.evaluate((w) => chrome.runtime.sendMessage({ type: 'getWord', word: w }), word);
   ok('after the worker restarts: lookup and word store work', after?.[0]?.word === '泡麵' && rec?.s === 'known', `${after?.[0]?.word}, ${rec?.s}`);
   await probe.close();
-  [sw] = context.serviceWorkers();
-  ok('the worker really was restarted', (await sw.evaluate(() => self.__smokeMarker ?? null)) === null);
+  // the stopped worker's handle can still be listed: take the newest one that answers. Playwright may not attach to the
+  // restarted worker at all; then the old handle no longer answering is the proof that it stopped.
+  let marker = null, found = false;
+  const live = [...context.serviceWorkers()].reverse();
+  try {
+    live.unshift(await context.waitForEvent('serviceworker', { timeout: 3000 }));
+  } catch {}
+  for (const w of live) {
+    try {
+      marker = await w.evaluate(() => self.__smokeMarker ?? null);
+      sw = w;
+      found = true;
+      break;
+    } catch {}
+  }
+  ok('the worker really was restarted', marker === null, found ? 'marker gone' : 'old worker gone');
   sw.on('console', (m) => m.type() === 'error' && swErrors.push(m.text()));
 
   // YouTube: subtitles from captions captured by the MAIN-world hook.

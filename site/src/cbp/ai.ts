@@ -144,7 +144,7 @@ async function geminiImage(env: Env, name: string, prompt: string) {
 /** Claude through the official SDK, its requests sent by way of the Relay. Same thinking depth for every model,
  *  so a comparison between them is fair. */
 /** A text block marked `cache` becomes a cache breakpoint: the long, unchanging start of a prompt (the card kit) is
- *  read back at a tenth of the price for five minutes, while he writes several cards in a row. */
+ *  read back at 5% of the price for five minutes, while he writes several cards in a row. */
 const cached = (p: Exclude<Input, string>) => p.map((m) => (typeof m.content === 'string' ? m : { ...m, content: m.content.map((b) => (b.type === 'text' && 'cache' in b ? (({ cache, ...t }) => (cache ? { ...t, cache_control: { type: 'ephemeral' } } : t))(b) : b)) }));
 async function claude(env: Env, name: string, prompt: Input, effort: TextOpts['effort'] = 'medium', maxTokens = 16000) {
   if (!env.ANTHROPIC_API_KEY) throw new Quota('No ANTHROPIC_API_KEY yet.');
