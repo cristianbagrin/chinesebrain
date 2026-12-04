@@ -46,7 +46,7 @@ async function sampler(){
   try{SAMPLE=await window.claude?.use?.('sample')||null;}catch(e){SAMPLE=null;}
   return SAMPLE;
 }
-// The grading prompt, picked on a gold set of 30 of his real answers (Dec 2: docs/improve-plan.md, lane B). The 10 pm
+// The grading prompt, picked on a gold set of 30 of his real answers (Dec 2: docs/improve-plan.md, lane B). The night
 // job grades the answers the page couldn't with the same words (nightly.ts gradeOne): change both together.
 // A second try is graded against its own situation only: the first item's model, check and line heard don't apply.
 function gradePrompt(s){

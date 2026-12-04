@@ -229,7 +229,7 @@ TABS.addEventListener('keydown',e=>{
 });
 /* a phone shows only the open page's tab; a tap on it opens the menu of all of them (his call, 2026-12-03). The menu's
    items click the real tabs, so tabs added later (Reviews, anki.js) come along. */
-const TABMQ=matchMedia('(max-width:520px)');
+const TABMQ=matchMedia('(max-width:660px)');
 let TABMENU=null;
 function tabMenuClose(back){if(!TABMENU)return;const m=TABMENU;TABMENU=null;TABS.classList.remove('open');m.classList.add('out');setTimeout(()=>m.remove(),160);if(back){const t=TABS.querySelector('[aria-selected="true"]');t&&t.focus();}}
 function tabMenuOpen(){

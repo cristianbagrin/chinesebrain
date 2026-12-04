@@ -1297,7 +1297,19 @@ export default {
       }
     })());
   },
+  // Cloudflare adds its analytics beacon and a bot check to HTML on this zone (on for his other sites); the pages
+  // promise no analytics and the CSP would block both anyway, so every page says no-transform and is left as written.
   async fetch(request, env) {
+    const res = await route(request, env);
+    if (!(res.headers.get('Content-Type') || '').includes('text/html')) return res;
+    const h = new Headers(res.headers);
+    h.set('Cache-Control', [h.get('Cache-Control'), 'no-transform'].filter(Boolean).join(', '));
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+  },
+};
+
+async function route(request, env) {
+  {
     const url = new URL(request.url);
     if (env.STAGING && !STAGING_OPEN.test(url.pathname) && !(await stagingPass(request, env))) {
       return Response.redirect(`${url.origin}/staging`, 302);
@@ -1367,5 +1379,6 @@ export default {
     // An address with no file (not_found_handling is "none", so it comes here): the 404 page.
     if (res.status === 404) return servePage(request, env, await pageFile(env, request, '/404'), { key: '/404', status: 404 });
     return servePage(request, env, res, { key: url.pathname });
-  },
-};
+  }
+}
+

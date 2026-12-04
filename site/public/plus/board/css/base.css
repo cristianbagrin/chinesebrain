@@ -191,8 +191,8 @@ html.opt-on .opt:not(.kept){animation:opt-in .14s var(--ease) both}
 @media (max-width:760px){.toc{font-size:var(--fs-s)}.toc>.s:nth-child(2){display:inline}.seg{padding-right:12px}}
 /* (end Today) */
 
-/* a phone: only the open page's tab, with a chevron; a tap opens the menu of every tab (core.js tabMenuOpen) */
-@media (max-width:520px){
+/* a phone (and anything too narrow for all five tabs beside the countdown, ~630px): only the open page's tab, with a chevron; a tap opens the menu of every tab (core.js TABMQ, keep the two widths equal) */
+@media (max-width:660px){
   .bar-in>.seg,.seg{flex:0 1 auto;overflow:visible;-webkit-mask:none;mask:none;padding-right:0;gap:0}
   .seg button{display:none}
   .seg button[aria-selected="true"]{display:inline-flex;align-items:center;gap:7px;font-size:var(--fs-m);font-weight:550;color:var(--ink)}

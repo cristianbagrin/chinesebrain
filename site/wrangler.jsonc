@@ -10,6 +10,9 @@
   "name": "chinesebrain",
   "main": "worker.js",
   "compatibility_date": "2026-11-01",
+  // the Worker's logs (dashboard → chinesebrain → Logs, kept 3 days): the night jobs report failures only by console.error.
+  // ~10k requests a day against 200k free log events a day.
+  "observability": { "enabled": true },
   "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "none", "run_worker_first": ["/api/*", "/mcp/*", "/plus", "/plus/taste", "/plus/sw.js", "/", "/brain", "/brain/guide", "/brain/start", "/brain/whats-new", "/brain/privacy", "/brain/dashboard", "/brain/dashboard/import", "/brain/dashboard/settings", "/account", "/reset", "/edit", "/edit/*", "/welcome", "/brain/welcome", "/privacy", "/dashboard", "/guide", "/whats-new", "/brain/firefox", "/brain/chrome"] },
   "durable_objects": {
     "bindings": [
@@ -49,8 +52,8 @@
   "ai": { "binding": "AI" },
   // Cloudflare Images: big pictures are made smaller as they're kept (src/cbp/cards.ts keepMedia); 5,000 a month free
   "images": { "binding": "IMAGES" },
-  // every half hour (worker.js scheduled): the evening nudge's check (src/cbp/push.ts); at 14:00 UTC, 10 pm in Taipei,
-  // the nightly (src/cbp/nightly.ts); at 21:00 UTC, 5 am, the morning jobs. One trigger: the free plan allows 5 per account.
+  // every half hour (worker.js scheduled): the evening nudge's check (src/cbp/push.ts); at 5 and 5:30 am Taipei the night
+  // jobs (the essay at 5, then src/cbp/nightly.ts at 5:30). One trigger: the free plan allows 5 per account.
   "triggers": { "crons": ["*/30 * * * *"] },
   "env": {
     // https://chinese-staging.cristianbagrin.com: the next version, open only to accounts with the

@@ -233,7 +233,7 @@ async function CD_write(word,patch){
   try{await DBH.doc('cards/'+id).update(patch);}catch(e){console.error(e);}
 }
 function CD_apply(e,side){const c=e.card;CD_write(c.word,{[c.field]:c[side]});}
-// the time with his own offset (2026-11-05T22:10:00+08:00), so the 10 pm task files the card on his day, wherever it runs
+// the time with his own offset (2026-11-05T22:10:00+08:00), so the night job files the card on his day, wherever it runs
 const localStamp=()=>{const n=new Date(),o=-n.getTimezoneOffset(),p=x=>String(Math.floor(Math.abs(x))).padStart(2,'0');
   return K(n)+'T'+p(n.getHours())+':'+p(n.getMinutes())+':'+p(n.getSeconds())+(o<0?'-':'+')+p(o/60)+':'+p(o%60);};
 async function setCarded(word,on){
@@ -593,8 +593,8 @@ function CD_cardIt(word){
     if(nx&&nx!==w) CD_go(nx);
   },650);
 }
-// × on a tab: the card leaves the tabs (Undo and Cmd+Z bring it back); the 10 pm task ignores it. On a Next up word it
-// means "I have this card already" (his call, 2026-11-23): carded with no card written, so the 10 pm task files it.
+// × on a tab: the card leaves the tabs (Undo and Cmd+Z bring it back); the night job ignores it. On a Next up word it
+// means "I have this card already" (his call, 2026-11-23): carded with no card written, so the night job files it.
 function CD_drop(w){
   if(CD_pool().has(w)) return CD_have(w);
   const d=cardOf(w); if(!d) return;
@@ -687,7 +687,7 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ---------- Next up: carded words leave at once ("Any word" is on the Cards page's bar) ---------- */
-// the queue without what he has carded (the 10 pm task files them, then the list itself moves on)
+// the queue without what he has carded (the night job files them, then the list itself moves on)
 const CD_src=w=>NU_pool().some(r=>r[0]===w)?'next':null;
 function NU_pool(){return (STATE&&STATE.nextUp||[]).filter(r=>!cardCarded(r[0]));}
 function NU_refresh(){if(STATE)renderNext(STATE);}

@@ -286,13 +286,12 @@ function PR_pick(j){
   addEventListener('resize',()=>{if(VIEW==='progress'&&el.clientWidth)PR_chart();});
 })();
 
-/* ---------- the note under the chart: his card pace, a gap if there is one, and when the next goal comes. No full
-   stops (his pick 2026-11-04): each piece is its own short line of thought, spaced apart ---------- */
+/* ---------- the note under the chart: his card pace and a gap if there is one; the next goal shows only on the chart
+   (his call, 2026-12-04). No full stops (his pick 2026-11-04): each piece is its own short line of thought, spaced apart ---------- */
 function PR_note(){
-  const F=PR.F||PR_forecast(), G=PR.G||PR_goal(F), lc=PR_lastCard(), gap=lc?days(P(lc),today()):null, out=[];
+  const F=PR.F||PR_forecast(), lc=PR_lastCard(), gap=lc?days(P(lc),today()):null, out=[];
   if(F) out.push(`New cards: <b>${PR_fr(F.rate)}</b> a day over the last ${F.pace.span} days`);
   if(lc&&gap>=3) out.push(`<span class="r">None since ${fmtDate(lc)}</span>`);
-  if(G) out.push(`Next goal: <b>${HB_fmt(G.v)}</b> words, ${G.name}${G.when?`, around <b>${G.when}</b>`:', more than five years away at this pace'}`);
   document.getElementById('pr-note').innerHTML=out.map(x=>`<span>${x}</span>`).join('');
 }
 
