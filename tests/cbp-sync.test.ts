@@ -38,11 +38,11 @@ test('L1: the plan leads with the oldest retests, keeps to the retest cap and to
   const items = slots.filter((s) => s.target).map((s) => ({ target: s.target, kind: s.kind, read: s.mode === 'read' ? 'x' : undefined }));
   assert.deepEqual(E.planProblems(slots, { items }), []);
   assert.match(E.planProblems(slots, { items: items.slice(1) }).join(), /字一 \(retest\) is missing/);
-  // with no sprint: 5 while more than 10 are overdue (12 here), 3 once the pile is small
+  // with no sprint every overdue retest leads, keeping RETEST_ROOM items for the rest (12 overdue here: 7)
   files.delete('s-sprint.md');
-  assert.equal(E.planItems(files, '2026-11-28').filter((s) => s.what === 'retest').length, 5);
+  assert.equal(E.planItems(files, '2026-11-28').filter((s) => s.what === 'retest').length, E.TEST_ITEMS - E.RETEST_ROOM);
   fewer.delete('s-sprint.md');
-  assert.equal(E.retestCap(fewer, '2026-11-28'), 3);
+  assert.equal(E.retestCap(fewer, '2026-11-28'), E.planItems(fewer, '2026-11-28').filter((s) => s.what === 'retest').length);
 });
 
 test('L1: a comeback is the most overdue retests only', () => {
