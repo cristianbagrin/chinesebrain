@@ -35,6 +35,8 @@ function ensureOption(el: HTMLSelectElement, value: string, label = value) {
 }
 
 function fill(el: Field, key: Key) {
+  // Pronunciation: 注音, pinyin or off, one control (off is the `pinyin: false` switch), as in the popup
+  if (key === 'pron') return void (el.value = settings.pinyin ? settings.pron : 'off');
   const v = settings[key];
   if (el instanceof HTMLInputElement && el.type === 'checkbox') el.checked = !!v;
   else if (Array.isArray(v)) el.value = v.join('\n');
@@ -55,10 +57,11 @@ async function save(key: Key, el: Field) {
       .map((x) => x.trim())
       .filter(Boolean);
   else value = el.value.trim();
-  if (JSON.stringify(settings[key]) === JSON.stringify(value)) return;
-  settings = { ...settings, [key]: value };
+  const change: Partial<Settings> = key === 'pron' ? (value === 'off' ? { pinyin: false } : { pinyin: true, pron: value as Settings['pron'] }) : { [key]: value };
+  if (Object.entries(change).every(([k, v]) => JSON.stringify(settings[k as Key]) === JSON.stringify(v))) return;
+  settings = { ...settings, ...change };
   state.settings = settings;
-  await browser.runtime.sendMessage({ type: 'saveSettings', settings: { [key]: value } });
+  await browser.runtime.sendMessage({ type: 'saveSettings', settings: change });
   const tag = $('saved');
   tag.classList.add('show');
   clearTimeout(savedTimer);

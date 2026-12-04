@@ -1809,14 +1809,17 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
     value && ![...el.options].some((o) => o.value === value) && el.append(new Option(label, value));
   }
   function fill(el, key) {
+    if (key === "pron") return void (el.value = settings.pinyin ? settings.pron : "off");
     let v = settings[key];
     el instanceof HTMLInputElement && el.type === "checkbox" ? el.checked = !!v : Array.isArray(v) ? el.value = v.join(`
 `) : (el instanceof HTMLSelectElement && ensureOption(el, String(v)), el.value = String(v));
   }
   async function save(key, el) {
     let def = DEFAULT_SETTINGS[key], value;
-    if (el instanceof HTMLInputElement && el.type === "checkbox" ? value = el.checked : typeof def == "number" ? value = Number(el.value) || def : Array.isArray(def) ? value = el.value.split(/\s+/).map((x) => x.trim()).filter(Boolean) : value = el.value.trim(), JSON.stringify(settings[key]) === JSON.stringify(value)) return;
-    settings = { ...settings, [key]: value }, state.settings = settings, await import_browser_polyfill_min.default.runtime.sendMessage({ type: "saveSettings", settings: { [key]: value } });
+    el instanceof HTMLInputElement && el.type === "checkbox" ? value = el.checked : typeof def == "number" ? value = Number(el.value) || def : Array.isArray(def) ? value = el.value.split(/\s+/).map((x) => x.trim()).filter(Boolean) : value = el.value.trim();
+    let change = key === "pron" ? value === "off" ? { pinyin: !1 } : { pinyin: !0, pron: value } : { [key]: value };
+    if (Object.entries(change).every(([k, v]) => JSON.stringify(settings[k]) === JSON.stringify(v))) return;
+    settings = { ...settings, ...change }, state.settings = settings, await import_browser_polyfill_min.default.runtime.sendMessage({ type: "saveSettings", settings: change });
     let tag = $("saved");
     tag.classList.add("show"), clearTimeout(savedTimer), savedTimer = setTimeout(() => tag.classList.remove("show"), 1400), showWhen(), key === "sounds" && value && playStamp("fresh"), key === "clickStamp" && value !== "off" && settings.sounds && playStamp(value), (key === "cardSize" || key === "pron") && preview(el), key === "azureKey" && setStatus("azureStatus", ""), key === "geminiKey" && setStatus("geminiStatus", "");
   }
