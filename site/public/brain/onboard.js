@@ -217,8 +217,7 @@
   };
 
   // site/src/pron.ts
-  var KEY = "cb-pron";
-  var root = document.documentElement;
+  var KEY = "cb-pron", OFF = "cb-readings", root = document.documentElement;
   function sitePron() {
     let ext2 = root.dataset.cbPron;
     if (ext2 === "pinyin" || ext2 === "zhuyin") return ext2;
@@ -228,13 +227,22 @@
       return "zhuyin";
     }
   }
+  function readingsOn() {
+    let ext2 = root.dataset.cbPinyin;
+    if (ext2) return ext2 !== "false";
+    try {
+      return localStorage.getItem(OFF) !== "off";
+    } catch {
+      return !0;
+    }
+  }
   function onPron(redraw) {
-    let last2 = sitePron(), check = () => {
-      sitePron() !== last2 && (last2 = sitePron(), redraw());
+    let now = () => `${sitePron()} ${readingsOn()}`, last2 = now(), check = () => {
+      now() !== last2 && (last2 = now(), redraw());
     };
     addEventListener("cb-pron", () => {
-      last2 = sitePron(), redraw();
-    }), addEventListener("storage", (e) => e.key === KEY && check()), new MutationObserver(check).observe(root, { attributes: !0, attributeFilter: ["data-cb-pron"] });
+      last2 = now(), redraw();
+    }), addEventListener("storage", (e) => (e.key === KEY || e.key === OFF) && check()), new MutationObserver(check).observe(root, { attributes: !0, attributeFilter: ["data-cb-pron", "data-cb-pinyin"] });
   }
   function numbered(marked, chars) {
     let s = splitPinyin(marked, chars);
