@@ -61,6 +61,9 @@
 .ob-line .w.st-fresh { --hl: color-mix(in srgb, var(--fresh) 34%, transparent); }
 .ob-line .w.st-learning { --hl: color-mix(in srgb, var(--learning) 55%, transparent); }
 .ob-line .w.st-known { --hl: color-mix(in srgb, var(--known) 38%, transparent); }
+/* With the extension the sentence shows the game's stamps (main.ts paint), never your list's colors. */
+.ob-line ::highlight(cb-fresh), .ob-line ::highlight(cb-learning), .ob-line ::highlight(cb-known),
+.ob-line::highlight(cb-fresh), .ob-line::highlight(cb-learning), .ob-line::highlight(cb-known) { background-color: transparent; }
 .ob-line .w.on { box-shadow: inset 0 -3px 0 var(--ink); }
 .ob-line .w.ob-target::after {
   content: ''; position: absolute; inset: 2px calc(var(--cell) * 0.13 - 2px) 2px calc(var(--cell) * -0.13 + 2px); border: 2px dashed var(--red); border-radius: 6px;

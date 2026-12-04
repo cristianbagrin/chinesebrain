@@ -237,11 +237,11 @@
     }
   }
   function onPron(redraw) {
-    let now = () => `${sitePron()} ${readingsOn()}`, last2 = now(), check = () => {
-      now() !== last2 && (last2 = now(), redraw());
+    let now = () => `${sitePron()} ${readingsOn()}`, last = now(), check = () => {
+      now() !== last && (last = now(), redraw());
     };
     addEventListener("cb-pron", () => {
-      last2 = now(), redraw();
+      last = now(), redraw();
     }), addEventListener("storage", (e) => (e.key === KEY || e.key === OFF) && check()), new MutationObserver(check).observe(root, { attributes: !0, attributeFilter: ["data-cb-pron", "data-cb-pinyin"] });
   }
   function numbered(marked, chars) {
@@ -281,7 +281,11 @@
   }
 
   // site/src/onboard/main.ts
-  var STATUSES = ["fresh", "learning", "known"], ASK = { fresh: ["\u591C\u5E02", "\u4E00\u8D77"], learning: ["\u665A\u9910", "\u5403"], known: ["\u6211\u5011", "\u53BB"] }, KEY2 = "cb-onboard", VERSION = 2, root2 = document.documentElement, $ = (sel, el = document) => el.querySelector(sel), $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+  var STATUSES = ["fresh", "learning", "known"], ASK = {
+    fresh: ["\u591C\u5E02", "\u665A\u9910", "\u4E00\u8D77", "\u5403", "\u53BB", "\u6211\u5011", "\u5427"],
+    learning: ["\u665A\u9910", "\u4E00\u8D77", "\u591C\u5E02", "\u5403", "\u53BB", "\u6211\u5011", "\u5427"],
+    known: ["\u6211\u5011", "\u53BB", "\u5403", "\u4E00\u8D77", "\u665A\u9910", "\u591C\u5E02", "\u5427"]
+  }, KEY2 = "cb-onboard", VERSION = 2, root2 = document.documentElement, $ = (sel, el = document) => el.querySelector(sel), $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
   function h(tag, attrs, ...kids) {
     let el = document.createElement(tag);
     for (let [k, v] of Object.entries(attrs ?? {})) el.setAttribute(k, v);
@@ -292,10 +296,10 @@
   function load() {
     try {
       let v = JSON.parse(localStorage.getItem(KEY2) ?? "{}");
-      if (v.v === VERSION && Array.isArray(v.done)) return { v: VERSION, done: v.done, t0: v.t0 ?? Date.now(), slots: v.slots ?? {} };
+      if (v.v === VERSION && Array.isArray(v.done)) return { v: VERSION, done: v.done, slots: v.slots ?? {} };
     } catch {
     }
-    return { v: VERSION, done: [], t0: Date.now(), slots: {} };
+    return { v: VERSION, done: [], slots: {} };
   }
   var saved = load(), done = new Set(saved.done), keep = () => put("local", KEY2, JSON.stringify({ ...saved, done: [...done] })), ext = !1, canPrefs = !1, sounds = !0, order = () => ext && canPrefs ? ["card", ...STATUSES, "prefs"] : ["card", ...STATUSES], shown = () => editing ? "card" : order().find((s) => !done.has(s)) ?? (ext ? "done" : "get");
   function mark(...steps) {
@@ -305,7 +309,8 @@
   }
   var used = () => new Set(Object.values(saved.slots));
   function asked(s) {
-    return ASK[s].find((w) => !used().has(w)) ?? ASK[s][0];
+    let u = used();
+    return ASK[s].find((w) => !u.has(w) && real.get(w)?.s !== s) ?? ASK[s].find((w) => !u.has(w)) ?? ASK[s][0];
   }
   function target() {
     let now = shown();
@@ -325,7 +330,7 @@
       let on = el.dataset.w === t;
       el.classList.toggle("ob-target", on), on && !ext ? el.tabIndex = 0 : el.removeAttribute("tabindex");
     }
-    drawSlots();
+    drawSlots(), paint();
     let stage = $("[data-stage]");
     (editing || now === "prefs" || now === "done" || now === "get") && stage.hidden && (stage.hidden = !1, moved && stage.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "nearest" }));
     for (let el of $$("[data-panel]")) el.classList.toggle("on", editing ? el.dataset.panel === "prefs" : el.dataset.panel === now);
@@ -372,41 +377,59 @@
   function demoStatus(el) {
     return STATUSES.find((s) => el.classList.contains(`st-${s}`)) ?? null;
   }
-  var SENTENCE = () => [...new Set($$(".ob-line .w").map((el) => el.dataset.w))];
-  async function fromExtension() {
-    let d = await ask({ type: "allData" }).catch(() => null);
-    if (!d) return;
-    let mine = new Map(d.words.filter((r) => SENTENCE().includes(r.w)).map((r) => [r.w, r]));
-    for (let st of STATUSES) {
-      let w = saved.slots[st];
-      w && mine.get(w)?.s !== st && delete saved.slots[st];
-    }
-    for (let r of [...mine.values()].filter((r2) => r2.updated >= saved.t0).sort((a, b) => a.updated - b.updated))
-      !saved.slots[r.s] && !Object.values(saved.slots).includes(r.w) && (saved.slots[r.s] = r.w);
-    paint(mine);
-    let fill = [];
-    for (let st of STATUSES) saved.slots[st] && fill.push(st);
-    for (let st of STATUSES) saved.slots[st] || done.delete(st);
-    fill.length && fill.unshift("card"), mark(...fill);
-  }
-  function extensionColors(el) {
-    let reg = CSS.highlights;
-    if (!reg) return !1;
-    for (let name of ["cb-fresh", "cb-learning", "cb-known"])
-      for (let r of reg.get(name) ?? []) if (el.contains(r.startContainer)) return !0;
-    return !1;
-  }
-  var last = /* @__PURE__ */ new Map();
-  function paint(mine = last) {
-    last = mine;
-    let line = $(".ob-line"), theirs = extensionColors(line);
-    for (let el of $$(".ob-line .w")) {
-      let s = theirs ? void 0 : mine.get(el.dataset.w)?.s;
-      for (let st of STATUSES) el.classList.toggle(`st-${st}`, st === s);
+  var SENTENCE = () => [...new Set($$(".ob-line .w").map((el) => el.dataset.w))], real = /* @__PURE__ */ new Map(), PENDING = "cb-onboard-undo", getWord = (w) => ask({ type: "getWord", word: w }).catch(() => {
+  }), same = (a, b) => (a ?? null) === (b ?? null) || !!a && !!b && a.s === b.s && a.updated === b.updated;
+  async function readReal() {
+    for (let w of SENTENCE()) {
+      let r = await getWord(w);
+      r !== void 0 && real.set(w, r);
     }
   }
-  function repaintSoon() {
-    for (let ms of [400, 1200, 2500]) setTimeout(() => paint(), ms);
+  async function putBack(w, was) {
+    was ? await ask({ type: "importWords", words: [was], mode: "replace" }) : await ask({ type: "setStatus", word: w, status: null });
+  }
+  async function undoPending() {
+    let p = null;
+    try {
+      p = JSON.parse(localStorage.getItem(PENDING) ?? "null");
+    } catch {
+    }
+    if (!p?.w) return;
+    let now = await getWord(p.w);
+    now !== void 0 && Date.now() - p.at < 36e5 && (now?.updated ?? p.at) >= p.at - 5e3 && !same(now, p.was) && await putBack(p.w, p.was).catch(() => {
+    }), put("local", PENDING, null);
+  }
+  var busy = !1;
+  async function extensionStamped() {
+    if (!busy) {
+      busy = !0;
+      try {
+        for (let i = 0; i < 12; i++) {
+          for (let w of SENTENCE()) {
+            let now = await getWord(w);
+            if (now === void 0 || same(now, real.get(w))) continue;
+            let was = real.get(w) ?? null;
+            put("local", PENDING, JSON.stringify({ w, was, at: Date.now() })), now && stamped(w, now.s), await putBack(w, was).catch(() => {
+            }), put("local", PENDING, null);
+            return;
+          }
+          await new Promise((ok) => setTimeout(ok, 150));
+        }
+      } finally {
+        busy = !1;
+      }
+    }
+  }
+  function paint() {
+    if (!ext) return;
+    let st = new Map(Object.entries(saved.slots).map(([s, w]) => [w, s]));
+    for (let el of $$(".ob-line .w")) for (let s of STATUSES) el.classList.toggle(`st-${s}`, st.get(el.dataset.w) === s);
+  }
+  var closing = 0;
+  function closeCard() {
+    clearTimeout(closing), closing = window.setTimeout(() => {
+      ext ? document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: !0 })) : document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: !0 }));
+    }, 450);
   }
   var prefs = { over: "zhuyin", translation: "blur", pageColors: !1 }, SUB = ["\u6211\u5011", "\u4E00\u8D77", "\u53BB", "\u591C\u5E02", "\u5403", "\u665A\u9910", "\u5427", "\u3002"];
   function preview() {
@@ -430,7 +453,7 @@
         let v = e.target.closest("[data-v]")?.dataset.v;
         if (!v) return;
         let k = g.dataset.choice, change;
-        k === "over" ? (prefs.over = v, change = v === "none" ? { pinyin: !1 } : { pron: v, pinyin: !0 }) : k === "translation" ? (prefs.translation = v, change = { translation: v }) : (prefs.pageColors = v === "on", change = { pageColors: prefs.pageColors }), preview(), canPrefs && ask({ type: "setPrefs", settings: change }).then(repaintSoon, () => {
+        k === "over" ? (prefs.over = v, change = v === "none" ? { pinyin: !1 } : { pron: v, pinyin: !0 }) : k === "translation" ? (prefs.translation = v, change = { translation: v }) : (prefs.pageColors = v === "on", change = { pageColors: prefs.pageColors }), preview(), canPrefs && ask({ type: "setPrefs", settings: change }).catch(() => {
         });
       });
   }
@@ -492,8 +515,8 @@
     if (document.body.classList.toggle("ob-editing", editing), render(), root2.classList.remove("deciding"), !editing) {
       testHost() && startOver(), phone(), addEventListener("cb-did", (e) => {
         let { did, word: w } = e.detail;
-        if ((did === "card" || did === "select") && mark("card"), did === "stamp") {
-          if (ext) return void fromExtension().then(repaintSoon);
+        if ((did === "card" || did === "select") && (clearTimeout(closing), mark("card")), did === "stamp") {
+          if (closeCard(), ext) return void extensionStamped();
           w && stamped(w, $$(`.ob-line .w[data-w="${w}"]`).map(demoStatus)[0] ?? null);
         }
       }), new MutationObserver(() => {
@@ -513,9 +536,9 @@
       new ResizeObserver(place).observe($(".ob-sheet")), document.fonts?.ready.then(place), onPron(() => {
         for (let box of $$(".ob-slot-word")) box.dataset.w = "";
         render();
-      }), choices(), preview(), ext = await extensionHere(), ext && (document.body.classList.add("ob-ext"), await readPrefs(), await fromExtension(), repaintSoon(), addEventListener("focus", () => {
-        readPrefs(), fromExtension();
-      }), /Chrome\/|Chromium\//.test(navigator.userAgent) && ($("[data-chrome]").hidden = !1)), render();
+      }), choices(), preview(), ext = await extensionHere(), ext && (document.body.classList.add("ob-ext"), await undoPending(), await readPrefs(), await readReal(), addEventListener("focus", () => {
+        readPrefs(), busy || readReal().then(() => render());
+      }), addEventListener("pagehide", () => void undoPending()), /Chrome\/|Chromium\//.test(navigator.userAgent) && ($("[data-chrome]").hidden = !1)), render();
     }
   }
   start();

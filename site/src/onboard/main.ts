@@ -5,6 +5,12 @@
 // square (一 to 五). Behind the `brain.onboard` switch (gate.ts); bundled to site/public/brain/onboard.js. site.js
 // runs first: it draws the demo card when the extension isn't here, and tells us what was done ('cb-did').
 //
+// The demo never changes anyone's real word list. With the extension, a stamp here is the extension's own (its card,
+// its keys), so the page reads the sentence's words when it starts and puts each stamped word back exactly as it was
+// (or off the list, if it wasn't on it) right after the stamp, before the extension's sync sends it anywhere. The
+// page keeps the demo's statuses itself and colors the sentence from them; the extension's own colors there are
+// hidden (onboard.css), so what you see is the game, never your list.
+//
 // Nothing jumps: the hint keeps one height (every step's words are stacked in the same cell, only the current one
 // shown), the slots are drawn from the start, and the panels below the sheet (stacked the same way) open only once
 // the stamps are done, below everything you're looking at.
@@ -19,8 +25,13 @@ import { put, wantsOnboard } from './gate.ts';
 type Step = 'card' | Status | 'prefs';
 type Shown = Step | 'done' | 'get';
 const STATUSES: Status[] = ['fresh', 'learning', 'known'];
-/** The word each status asks for first; another word of the sentence when that one went to another status. */
-const ASK: Record<Status, string[]> = { fresh: ['夜市', '一起'], learning: ['晚餐', '吃'], known: ['我們', '去'] };
+/** The words each status asks for, best first: the next when one is taken by another status, or (with the extension)
+ *  already has this status in your list, where pressing its key would take it off instead. */
+const ASK: Record<Status, string[]> = {
+  fresh: ['夜市', '晚餐', '一起', '吃', '去', '我們', '吧'],
+  learning: ['晚餐', '一起', '夜市', '吃', '去', '我們', '吧'],
+  known: ['我們', '去', '吃', '一起', '晚餐', '夜市', '吧'],
+};
 const KEY = 'cb-onboard';
 const VERSION = 2;
 
@@ -42,18 +53,16 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 interface Saved {
   v: number;
   done: Step[];
-  /** When this run began: with the extension, only words stamped since then fill the slots. */
-  t0: number;
   slots: Partial<Record<Status, string>>;
 }
 function load(): Saved {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Saved>;
-    if (v.v === VERSION && Array.isArray(v.done)) return { v: VERSION, done: v.done, t0: v.t0 ?? Date.now(), slots: v.slots ?? {} };
+    if (v.v === VERSION && Array.isArray(v.done)) return { v: VERSION, done: v.done, slots: v.slots ?? {} };
   } catch {
     /* start over */
   }
-  return { v: VERSION, done: [], t0: Date.now(), slots: {} };
+  return { v: VERSION, done: [], slots: {} };
 }
 const saved = load();
 const done = new Set<Step>(saved.done);
@@ -78,7 +87,8 @@ function mark(...steps: Step[]) {
 
 const used = () => new Set(Object.values(saved.slots));
 function asked(s: Status): string {
-  return ASK[s].find((w) => !used().has(w)) ?? ASK[s][0];
+  const u = used();
+  return ASK[s].find((w) => !u.has(w) && real.get(w)?.s !== s) ?? ASK[s].find((w) => !u.has(w)) ?? ASK[s][0];
 }
 /** The word the hint points at now. */
 function target(): string | null {
@@ -111,6 +121,7 @@ function render(moved = false) {
     else el.removeAttribute('tabindex');
   }
   drawSlots();
+  paint();
   const stage = $('[data-stage]');
   const open = editing || now === 'prefs' || now === 'done' || now === 'get';
   if (open && stage.hidden) {
@@ -192,53 +203,91 @@ function demoStatus(el: HTMLElement): Status | null {
 
 const SENTENCE = () => [...new Set($$('.ob-line .w').map((el) => el.dataset.w!))];
 
-/** With the extension: what it has for the sentence's words, stamped since this run began. */
-async function fromExtension() {
-  const d = await ask<{ words: WordRecord[] }>({ type: 'allData' }).catch(() => null);
-  if (!d) return;
-  const mine = new Map(d.words.filter((r) => SENTENCE().includes(r.w)).map((r) => [r.w, r]));
-  // Words this run had in a slot that the list no longer has, or has at another status, leave it.
-  for (const st of STATUSES) {
-    const w = saved.slots[st];
-    if (w && mine.get(w)?.s !== st) delete saved.slots[st];
-  }
-  for (const r of [...mine.values()].filter((r) => r.updated >= saved.t0).sort((a, b) => a.updated - b.updated)) {
-    if (!saved.slots[r.s] && !Object.values(saved.slots).includes(r.w)) saved.slots[r.s] = r.w;
-  }
-  paint(mine);
-  const fill: Step[] = [];
-  for (const st of STATUSES) if (saved.slots[st]) fill.push(st);
-  for (const st of STATUSES) if (!saved.slots[st]) done.delete(st);
-  if (fill.length) fill.unshift('card');
-  mark(...fill);
+// ---------- With the extension: the real list, untouched ----------
+
+/** The sentence's words as they are in your list (null: not in it), read when the page starts. */
+const real = new Map<string, WordRecord | null>();
+/** A word stamped here and not yet put back, in case the page closes first (put back on the next visit). */
+const PENDING = 'cb-onboard-undo';
+interface Pending {
+  w: string;
+  was: WordRecord | null;
+  at: number;
 }
 
-// ---------- Colors on this page, whatever the extension's colors setting ----------
-// The extension colors words with the CSS Custom Highlight API when its colors are on here. When they're off (or
-// it hasn't got to the sentence yet), the page colors the sentence itself, under the text like a highlighter.
+const getWord = (w: string) => ask<WordRecord | null>({ type: 'getWord', word: w }).catch(() => undefined);
+const same = (a: WordRecord | null | undefined, b: WordRecord | null | undefined) => (a ?? null) === (b ?? null) || (!!a && !!b && a.s === b.s && a.updated === b.updated);
 
-function extensionColors(el: Element): boolean {
-  const reg = (CSS as unknown as { highlights?: Map<string, Set<Range>> }).highlights;
-  if (!reg) return false;
-  for (const name of ['cb-fresh', 'cb-learning', 'cb-known']) {
-    for (const r of reg.get(name) ?? []) if (el.contains(r.startContainer)) return true;
-  }
-  return false;
-}
-
-let last = new Map<string, WordRecord>();
-function paint(mine = last) {
-  last = mine;
-  const line = $('.ob-line');
-  const theirs = extensionColors(line);
-  for (const el of $$('.ob-line .w')) {
-    const s = theirs ? undefined : mine.get(el.dataset.w!)?.s;
-    for (const st of STATUSES) el.classList.toggle(`st-${st}`, st === s);
+async function readReal() {
+  for (const w of SENTENCE()) {
+    const r = await getWord(w);
+    if (r !== undefined) real.set(w, r);
   }
 }
-/** The extension paints a moment after a change: look again once it has. */
-function repaintSoon() {
-  for (const ms of [400, 1200, 2500]) setTimeout(() => paint(), ms);
+
+/** Puts a word back exactly as it was: the same record (status, dates, history), or off the list again. */
+async function putBack(w: string, was: WordRecord | null) {
+  if (was) await ask({ type: 'importWords', words: [was], mode: 'replace' });
+  else await ask({ type: 'setStatus', word: w, status: null });
+}
+
+async function undoPending() {
+  let p: Pending | null = null;
+  try {
+    p = JSON.parse(localStorage.getItem(PENDING) ?? 'null') as Pending | null;
+  } catch {
+    /* nothing kept */
+  }
+  if (!p?.w) return;
+  // Only the demo's own change, made within the hour: anything changed since is the person's and stays.
+  const now = await getWord(p.w);
+  if (now !== undefined && Date.now() - p.at < 3_600_000 && (now?.updated ?? p.at) >= p.at - 5000 && !same(now, p.was)) await putBack(p.w, p.was).catch(() => {});
+  put('local', PENDING, null);
+}
+
+let busy = false;
+/** The extension says only that a word was stamped: find which (its write lands a moment later), keep the stamp in
+ *  the game, and put the word back in the list. */
+async function extensionStamped() {
+  if (busy) return;
+  busy = true;
+  try {
+    for (let i = 0; i < 12; i++) {
+      for (const w of SENTENCE()) {
+        const now = await getWord(w);
+        if (now === undefined || same(now, real.get(w))) continue;
+        const was = real.get(w) ?? null;
+        put('local', PENDING, JSON.stringify({ w, was, at: Date.now() } satisfies Pending));
+        if (now) stamped(w, now.s);
+        await putBack(w, was).catch(() => {});
+        put('local', PENDING, null);
+        return;
+      }
+      await new Promise((ok) => setTimeout(ok, 150));
+    }
+  } finally {
+    busy = false;
+  }
+}
+
+// ---------- The sentence's colors: the game's, whatever the extension's colors setting ----------
+
+function paint() {
+  if (!ext) return; // without the extension, the demo card (site.js) colors the words itself
+  const st = new Map(Object.entries(saved.slots).map(([s, w]) => [w, s]));
+  for (const el of $$('.ob-line .w')) for (const s of STATUSES) el.classList.toggle(`st-${s}`, st.get(el.dataset.w!) === s);
+}
+
+let closing = 0;
+/** The card goes once its stamp has shown, so it never sits over the slot it just filled (unless another word's card
+ *  opened meanwhile: that one stays). */
+function closeCard() {
+  clearTimeout(closing);
+  closing = window.setTimeout(() => {
+    // The extension's card closes on a press outside it; the demo card on Escape.
+    if (ext) document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  }, 450);
 }
 
 // ---------- Make it yours: the extension's own settings, previewed on a subtitle ----------
@@ -287,7 +336,7 @@ function choices() {
         change = { pageColors: prefs.pageColors };
       }
       preview();
-      if (canPrefs) void ask({ type: 'setPrefs', settings: change }).then(repaintSoon, () => {});
+      if (canPrefs) void ask({ type: 'setPrefs', settings: change }).catch(() => {});
     });
   }
 }
@@ -408,10 +457,13 @@ async function start() {
 
   addEventListener('cb-did', (e) => {
     const { did, word: w } = (e as CustomEvent<{ did: string; word?: string }>).detail;
-    if (did === 'card' || did === 'select') mark('card');
+    if (did === 'card' || did === 'select') {
+      clearTimeout(closing);
+      mark('card');
+    }
     if (did !== 'stamp') return;
-    // The extension says only that something was stamped: ask it what.
-    if (ext) return void fromExtension().then(repaintSoon);
+    closeCard();
+    if (ext) return void extensionStamped();
     if (w) stamped(w, $$(`.ob-line .w[data-w="${w}"]`).map(demoStatus)[0] ?? null);
   });
   // A stamp taken off with 0 on the demo card: watch the sentence's classes.
@@ -447,14 +499,16 @@ async function start() {
   ext = await extensionHere();
   if (ext) {
     document.body.classList.add('ob-ext');
+    await undoPending();
     await readPrefs();
-    await fromExtension();
-    repaintSoon();
-    // Changed in the toolbar menu, Settings or the Dashboard meanwhile: the choices and the words follow.
+    await readReal();
+    // Changed in the toolbar menu, Settings or the Dashboard meanwhile: the choices and the list follow.
     addEventListener('focus', () => {
       void readPrefs();
-      void fromExtension();
+      if (!busy) void readReal().then(() => render());
     });
+    // Left in the middle of putting a word back: try once more on the way out (and on the next visit).
+    addEventListener('pagehide', () => void undoPending());
     // Chrome (and Edge, Brave…): pin the button, and tabs from before the install need a reload.
     if (/Chrome\/|Chromium\//.test(navigator.userAgent)) $('[data-chrome]').hidden = false;
   }
