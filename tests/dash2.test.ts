@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
-import { bestStreak, boxSize, chunks, counts, groupByWhen, heat, levels, matches, resetChanges, sorted, storedRecord, streak, milestone } from '../site/src/dash2/model.ts';
+import { bestStreak, boxSize, chunks, counts, dayOf, groupByWhen, headline, heat, levels, matches, resetChanges, sorted, stampedOn, storedRecord, streak, milestone } from '../site/src/dash2/model.ts';
 import type { Status, WordRecord } from '../src/shared/types.ts';
 
 // The new Dashboard (site/src/dash2/): its list logic, and a Reset end to end — the extension's store and sync
@@ -68,8 +68,21 @@ test('squares shrink for long words; groups by day; chunks', () => {
   const now = new Date(2026, 11, 3, 15).getTime();
   const g = groupByWhen([rec('a', 'fresh', now), rec('b', 'fresh', now - DAY), rec('c', 'fresh', now - 3 * DAY), rec('d', 'fresh', now - 40 * DAY)], now);
   assert.deepEqual(g.map((x) => x.label), ['Today', 'Yesterday', 'This week', 'October']);
+  // the same group keeps its key from render to render (the rail jumps by it); last year's months say the year
+  assert.deepEqual(g.map((x) => x.key), ['today', 'yesterday', 'week', 'm2026-9']);
+  assert.deepEqual(groupByWhen([rec('e', 'fresh', new Date(2025, 10, 5).getTime())], now).map((x) => x.label), ['November 2025']);
   assert.deepEqual(chunks([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]);
   assert.deepEqual(storedRecord({ ...rec('a', 'fresh', 1), syl: ['a'] }).syl, undefined);
+});
+
+test('the cover’s one number: words known, or all words before the first; a heatmap day finds its words', () => {
+  assert.deepEqual(headline({ fresh: 297, learning: 402, known: 1797, all: 2496 }), { n: 1797, what: 'known', got: 1500, next: 2000 });
+  assert.deepEqual(headline({ fresh: 12, learning: 0, known: 0, all: 12 }), { n: 12, what: 'words', got: 10, next: 50 });
+  const now = new Date(2026, 11, 3, 15).getTime();
+  const w = { ...rec('好', 'known', now), hist: [{ t: now - 3 * DAY, s: 'fresh' as Status }, { t: now, s: 'known' as Status }] };
+  assert.ok(stampedOn(w, dayOf(now)));
+  assert.ok(stampedOn(w, dayOf(now - 3 * DAY)));
+  assert.ok(!stampedOn(w, dayOf(now - DAY)));
 });
 
 test('a Reset is a deletion per word and saved sentence, all at one time, nothing else', () => {

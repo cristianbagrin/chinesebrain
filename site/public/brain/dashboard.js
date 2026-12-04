@@ -564,7 +564,7 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
   }
 
   // site/src/pron.ts
-  var KEY = "cb-pron", root = document.documentElement, fromExtension = () => !!root.dataset.cbPron;
+  var KEY = "cb-pron", OFF = "cb-readings", root = document.documentElement, fromExtension = () => !!root.dataset.cbPron;
   function sitePron() {
     let ext = root.dataset.cbPron;
     if (ext === "pinyin" || ext === "zhuyin") return ext;
@@ -572,6 +572,15 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
       return localStorage.getItem(KEY) === "pinyin" ? "pinyin" : "zhuyin";
     } catch {
       return "zhuyin";
+    }
+  }
+  function readingsOn() {
+    let ext = root.dataset.cbPinyin;
+    if (ext) return ext !== "false";
+    try {
+      return localStorage.getItem(OFF) !== "off";
+    } catch {
+      return !0;
     }
   }
   function setSitePron(p) {
@@ -582,12 +591,12 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
     dispatchEvent(new Event("cb-pron"));
   }
   function onPron(redraw) {
-    let last = sitePron(), check = () => {
-      sitePron() !== last && (last = sitePron(), redraw());
+    let now = () => `${sitePron()} ${readingsOn()}`, last = now(), check = () => {
+      now() !== last && (last = now(), redraw());
     };
     addEventListener("cb-pron", () => {
-      last = sitePron(), redraw();
-    }), addEventListener("storage", (e) => e.key === KEY && check()), new MutationObserver(check).observe(root, { attributes: !0, attributeFilter: ["data-cb-pron"] });
+      last = now(), redraw();
+    }), addEventListener("storage", (e) => (e.key === KEY || e.key === OFF) && check()), new MutationObserver(check).observe(root, { attributes: !0, attributeFilter: ["data-cb-pron", "data-cb-pinyin"] });
   }
   function numbered(marked2, chars) {
     let s = splitPinyin(marked2, chars);

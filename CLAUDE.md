@@ -23,6 +23,7 @@
 - All user-facing English is American English (UI, docs, data; see `scripts/american.py`).
 - Before building or changing Plus's UI (`/plus`), read `DESIGN.md`: its tokens and shells are the only ones to use.
 - Few words, clear controls: a button or an icon over a sentence. No hover tooltips anywhere (no `title=`, no hover tips).
+- Stamps stand straight (no rotation) in Chinese Brain.
 - **Code before AI.** Anything a rule can do runs as plain code (fast, free, the same every time); Claude gets only the jobs that need judgment. Check the `spend` table before adding AI work.
 - Chris changes the pages' words himself at `/edit` (any page: `/edit/brain/guide`…; password = the
   `EDIT_KEY` secret). His edits live in the Worker's `Copy` database and are put into each page as it's

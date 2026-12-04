@@ -7,7 +7,7 @@ import { state } from './state.ts';
  * account and nothing is uploaded for it. Only the requests below are passed on; settings and
  * API keys are not among them.
  */
-const PASSED = new Set(['allData', 'setStatus', 'getWord', 'importWords', 'importList', 'account', 'syncNow', 'resetWords', 'restoreList']);
+const PASSED = new Set(['allData', 'setStatus', 'getWord', 'importWords', 'importList', 'account', 'syncNow', 'resetWords', 'restoreList', 'openOptions']);
 
 /** On our own site, tell the page what you just did, so How it works can tick it off. */
 export function signal(did: 'card' | 'stamp' | 'select') {
@@ -22,11 +22,12 @@ export function startBridge() {
     const reply = (result: unknown, error?: string) => window.postMessage({ cb: 'res', id: d.id, result, error }, location.origin);
     try {
       const m = d.msg;
-      // `can`: the settings the first run (/brain/start) may change, with their values now.
+      // `can`: the settings the first run (/brain/start) may change, with their values now; `options`: the page
+      // may open Settings (openOptions), the one place for them.
       if (m?.type === 'prefs') {
         const s = state.settings;
         const now = Object.fromEntries(Object.keys(PAGE_PREFS).map((k) => [k, s[k as keyof typeof PAGE_PREFS]]));
-        reply({ sounds: s.sounds, pron: s.pron, version: browser.runtime.getManifest().version, can: Object.keys(PAGE_PREFS), now });
+        reply({ sounds: s.sounds, pron: s.pron, version: browser.runtime.getManifest().version, can: Object.keys(PAGE_PREFS), now, options: true });
       }
       // Only the settings in PAGE_PREFS, each only to one of its listed values: never anything else in Settings.
       else if (m?.type === 'setPrefs') {
@@ -44,9 +45,11 @@ export function startBridge() {
       reply(undefined, String(err instanceof Error ? err.message : err));
     }
   });
-  // The site writes readings the way you chose in Settings (注音 or pinyin), and follows a change.
+  // The site writes readings the way you chose in Settings (注音 or pinyin, or none with them off), and follows a change.
   const pron = () => {
-    if (document.documentElement.dataset.cbPron !== state.settings.pron) document.documentElement.dataset.cbPron = state.settings.pron;
+    const root = document.documentElement.dataset;
+    if (root.cbPron !== state.settings.pron) root.cbPron = state.settings.pron;
+    if (root.cbPinyin !== String(state.settings.pinyin)) root.cbPinyin = String(state.settings.pinyin);
   };
   pron();
   state.onChange(pron);

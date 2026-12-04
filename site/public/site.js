@@ -275,7 +275,7 @@
   };
 
   // site/src/pron.ts
-  var KEY = "cb-pron", root = document.documentElement, fromExtension = () => !!root.dataset.cbPron;
+  var KEY = "cb-pron", OFF = "cb-readings", root = document.documentElement, fromExtension = () => !!root.dataset.cbPron;
   function sitePron() {
     let ext2 = root.dataset.cbPron;
     if (ext2 === "pinyin" || ext2 === "zhuyin") return ext2;
@@ -283,6 +283,15 @@
       return localStorage.getItem(KEY) === "pinyin" ? "pinyin" : "zhuyin";
     } catch {
       return "zhuyin";
+    }
+  }
+  function readingsOn() {
+    let ext2 = root.dataset.cbPinyin;
+    if (ext2) return ext2 !== "false";
+    try {
+      return localStorage.getItem(OFF) !== "off";
+    } catch {
+      return !0;
     }
   }
   function setSitePron(p) {
@@ -293,12 +302,12 @@
     dispatchEvent(new Event("cb-pron"));
   }
   function onPron(redraw) {
-    let last = sitePron(), check = () => {
-      sitePron() !== last && (last = sitePron(), redraw());
+    let now = () => `${sitePron()} ${readingsOn()}`, last = now(), check = () => {
+      now() !== last && (last = now(), redraw());
     };
     addEventListener("cb-pron", () => {
-      last = sitePron(), redraw();
-    }), addEventListener("storage", (e) => e.key === KEY && check()), new MutationObserver(check).observe(root, { attributes: !0, attributeFilter: ["data-cb-pron"] });
+      last = now(), redraw();
+    }), addEventListener("storage", (e) => (e.key === KEY || e.key === OFF) && check()), new MutationObserver(check).observe(root, { attributes: !0, attributeFilter: ["data-cb-pron", "data-cb-pinyin"] });
   }
   function numbered(marked, chars) {
     let s = splitPinyin(marked, chars);
@@ -724,7 +733,7 @@
     }
   }, forget = () => {
     try {
-      localStorage.removeItem("cb-token"), localStorage.removeItem("cb-email");
+      localStorage.removeItem("cb-token"), localStorage.removeItem("cb-email"), sessionStorage.removeItem("cb-dash2");
     } catch {
     }
   }, corner = document.querySelector("[data-account]"), accountHost = location.hostname.startsWith("account."), menu;
@@ -766,7 +775,25 @@
     let summary = h("summary", null, face);
     summary.setAttribute("aria-label", `Signed in as ${email}`);
     let words = link("Dashboard", accountHost ? "https://chinese.cristianbagrin.com/brain/dashboard" : "/brain/dashboard");
-    menu = h("details", "me", summary, h("div", "menu", h("p", "who", email), words, link("Account", "/account"), out)), corner.after(menu);
+    menu = h("details", "me", summary, h("div", "menu", h("p", "who", email), words, link("Account", "/account"), out)), corner.after(menu), homeToWords();
+  }
+  async function homeToWords() {
+    let home = document.querySelector('header a.home[href="/brain"]');
+    if (!home || accountHost) return;
+    let on = null;
+    try {
+      on = sessionStorage.getItem("cb-dash2");
+    } catch {
+    }
+    if (on == null)
+      try {
+        let res = await fetch("/api/brain/flags", { headers: { Authorization: `Bearer ${stored("cb-token")}` } });
+        if (!res.ok) return;
+        on = (await res.json()).flags?.includes("brain.dash2") ? "1" : "0", sessionStorage.setItem("cb-dash2", on);
+      } catch {
+        return;
+      }
+    on === "1" && stored("cb-token") && (home.href = "/brain/dashboard");
   }
   corner && (drawCorner(), addEventListener("cb-account", () => void drawCorner()), addEventListener("storage", (e) => {
     (e.key === "cb-token" || e.key === "cb-email") && drawCorner();

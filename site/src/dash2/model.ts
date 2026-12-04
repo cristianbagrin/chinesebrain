@@ -117,27 +117,45 @@ export function boxSize(n: number, roomy = 56): number {
   return Math.min(roomy, Math.max(28, Math.round(roomy * f)));
 }
 
-/** Words by when they last changed: Today, Yesterday, This week, then by month. */
-export function groupByWhen(list: WordRecord[], now = Date.now(), key: (w: WordRecord) => number = (w) => w.updated): { label: string; words: WordRecord[] }[] {
+/**
+ * Words by when they last changed: Today, Yesterday, This week, then by month (with the year when it isn't this
+ * one). `key` is the same for the same group on every render, for jumping to it.
+ */
+export function groupByWhen(list: WordRecord[], now = Date.now(), key: (w: WordRecord) => number = (w) => w.updated): { label: string; key: string; words: WordRecord[] }[] {
   const today = dayOf(now);
-  const out: { label: string; words: WordRecord[] }[] = [];
+  const thisYear = new Date(now).getFullYear();
+  const out: { label: string; key: string; words: WordRecord[] }[] = [];
   for (const w of list) {
     const t = key(w);
     const ago = today - dayOf(t);
     const d = new Date(t);
-    const label =
+    const year = d.getFullYear() === thisYear ? {} : { year: 'numeric' as const };
+    const [label, k] =
       ago <= 0
-        ? 'Today'
+        ? ['Today', 'today']
         : ago === 1
-          ? 'Yesterday'
+          ? ['Yesterday', 'yesterday']
           : ago < 7
-            ? 'This week'
-            : d.toLocaleDateString('en-US', { month: 'long', ...(d.getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' }) });
+            ? ['This week', 'week']
+            : [d.toLocaleDateString('en-US', { month: 'long', ...year }), `m${d.getFullYear()}-${d.getMonth()}`];
     const last = out[out.length - 1];
-    if (last?.label === label) last.words.push(w);
-    else out.push({ label, words: [w] });
+    if (last?.key === k) last.words.push(w);
+    else out.push({ label, key: k, words: [w] });
   }
   return out;
+}
+
+/** Did the word get a stamp on this day (a `dayOf` number)? The heatmap's filter. */
+export const stampedOn = (w: WordRecord, day: number) => (w.hist ?? []).some((x) => dayOf(x.t) === day);
+
+/**
+ * The one number on the cover: words you know (熟), with the next milestone as its goal. Until the first
+ * known word, all your words instead, so a new notebook doesn't open on a zero.
+ */
+export function headline(c: Record<Filter, number>): { n: number; what: 'known' | 'words'; got: number; next: number | null } {
+  const what = c.known ? 'known' : 'words';
+  const n = what === 'known' ? c.known : c.all;
+  return { n, what, ...milestone(n) };
 }
 
 /** Items in groups of `n`. */

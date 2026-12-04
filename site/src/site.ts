@@ -520,6 +520,7 @@ const forget = () => {
   try {
     localStorage.removeItem('cb-token');
     localStorage.removeItem('cb-email');
+    sessionStorage.removeItem('cb-dash2');
   } catch {
     /* nothing kept */
   }
@@ -580,6 +581,33 @@ async function drawCorner() {
   const words = link('Dashboard', accountHost ? 'https://chinese.cristianbagrin.com/brain/dashboard' : '/brain/dashboard');
   menu = h('details', 'me', summary, h('div', 'menu', h('p', 'who', email), words, link('Account', '/account'), out));
   corner.after(menu);
+  void homeToWords();
+}
+
+/**
+ * Signed in with the new Dashboard (the `brain.dash2` switch), the logo goes to your words instead of the
+ * landing page. Asked once per tab (sessionStorage), so a page view costs no extra request after the first.
+ */
+async function homeToWords() {
+  const home = document.querySelector<HTMLAnchorElement>('header a.home[href="/brain"]');
+  if (!home || accountHost) return;
+  let on: string | null = null;
+  try {
+    on = sessionStorage.getItem('cb-dash2');
+  } catch {
+    /* ask */
+  }
+  if (on == null) {
+    try {
+      const res = await fetch('/api/brain/flags', { headers: { Authorization: `Bearer ${stored('cb-token')}` } });
+      if (!res.ok) return;
+      on = ((await res.json()) as { flags?: string[] }).flags?.includes('brain.dash2') ? '1' : '0';
+      sessionStorage.setItem('cb-dash2', on);
+    } catch {
+      return;
+    }
+  }
+  if (on === '1' && stored('cb-token')) home.href = '/brain/dashboard';
 }
 
 if (corner) {

@@ -489,7 +489,7 @@
   }
 
   // site/src/pron.ts
-  var KEY = "cb-pron", root = document.documentElement, fromExtension = () => !!root.dataset.cbPron;
+  var KEY = "cb-pron", OFF = "cb-readings", root = document.documentElement, fromExtension = () => !!root.dataset.cbPron;
   function sitePron() {
     let ext = root.dataset.cbPron;
     if (ext === "pinyin" || ext === "zhuyin") return ext;
@@ -499,20 +499,29 @@
       return "zhuyin";
     }
   }
-  function setSitePron(p) {
+  function readingsOn() {
+    let ext = root.dataset.cbPinyin;
+    if (ext) return ext !== "false";
     try {
-      localStorage.setItem(KEY, p);
+      return localStorage.getItem(OFF) !== "off";
+    } catch {
+      return !0;
+    }
+  }
+  function setSiteReadings(v) {
+    try {
+      localStorage.setItem(OFF, v === "off" ? "off" : "on"), v !== "off" && localStorage.setItem(KEY, v);
     } catch {
     }
     dispatchEvent(new Event("cb-pron"));
   }
   function onPron(redraw) {
-    let last = sitePron(), check = () => {
-      sitePron() !== last && (last = sitePron(), redraw());
+    let now = () => `${sitePron()} ${readingsOn()}`, last = now(), check = () => {
+      now() !== last && (last = now(), redraw());
     };
     addEventListener("cb-pron", () => {
-      last = sitePron(), redraw();
-    }), addEventListener("storage", (e) => e.key === KEY && check()), new MutationObserver(check).observe(root, { attributes: !0, attributeFilter: ["data-cb-pron"] });
+      last = now(), redraw();
+    }), addEventListener("storage", (e) => (e.key === KEY || e.key === OFF) && check()), new MutationObserver(check).observe(root, { attributes: !0, attributeFilter: ["data-cb-pron", "data-cb-pinyin"] });
   }
   function numbered(marked2, chars) {
     let s = splitPinyin(marked2, chars);
@@ -582,6 +591,27 @@
     let last = hist[hist.length - 1], sentence = SENTENCES.find((s) => s.includes(w)), ctx2 = sentence ? [{ text: sentence, url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", title: "Taipei street food tour", t: Math.floor(r() * 900), at: added, src: "yt" }] : r() < 0.3 ? [{ text: `\u6211\u6628\u5929\u5728\u65B0\u805E\u4E0A\u770B\u5230\u300C${w}\u300D\u9019\u500B\u8A5E\u3002`, url: "https://www.cna.com.tw/news/aipl/202612030001.aspx", at: added, src: "web" }] : [];
     return { w, s: last.s, p, g, added, updated: last.t, hist, looks: Math.floor(r() * r() * 30), ctx: ctx2 };
   }
+  function chrisSize(r, now) {
+    let midnight = new Date(now).setHours(0, 0, 0, 0), at = (ago2, hours) => Math.min(now - 6e4, midnight - ago2 * DAY + hours * 36e5), active2 = (ago2) => ago2 <= 9 || ago2 >= 200 && ago2 < 212 || ago2 !== 10 && ago2 !== 199 && ago2 !== 212 && ago2 % 11 !== 5 && r() < 0.62, days = [];
+    for (let ago2 = 0; ago2 < 430; ago2++) active2(ago2) && days.push(ago2);
+    let chars = [...new Set(SEED.map((x) => x[0]).join("") + "\u7684\u4E00\u662F\u4E0D\u4E86\u5728\u4EBA\u6709\u6211\u4ED6\u9019\u4E2D\u5927\u4F86\u4E0A\u500B\u5011\u5230\u8AAA\u6642\u8981\u5C31\u51FA\u6703\u4E5F\u4F60\u5C0D\u751F\u80FD\u800C\u5B50\u90A3\u5F97\u65BC\u8457\u4E0B\u81EA\u4E4B\u5E74\u904E\u767C\u5F8C\u4F5C\u88E1\u7528\u9053\u884C\u6240\u7136\u5BB6\u7A2E\u4E8B\u6210\u65B9\u591A\u7D93\u9EBC\u53BB\u6CD5\u5B78\u5982\u90FD\u540C\u73FE\u7576\u6C92\u52D5\u9762\u8D77\u770B\u5B9A\u5929\u5206\u9084\u9032\u597D\u5C0F\u90E8\u5176\u4E9B\u4E3B\u6A23\u7406\u5FC3\u5979\u672C\u524D\u958B\u4F46\u56E0\u53EA\u5F9E\u60F3\u5BE6\u65E5\u8ECD\u8005\u610F\u7121\u529B\u5B83\u8207\u9577\u628A\u6A5F\u5341\u6C11\u7B2C\u516C\u6B64\u5DF2\u5DE5\u4F7F\u60C5\u660E\u6027\u77E5\u5168\u4E09\u53C8\u95DC\u9EDE\u6B63\u696D\u5916\u5C07\u5169\u9AD8\u9593\u7531\u554F\u5F88\u6700\u91CD\u4E26\u7269\u624B\u61C9\u6230\u5411\u982D\u6587\u9AD4\u653F\u7F8E\u76F8\u898B\u88AB\u5229\u4EC0\u4E8C\u7B49\u7522\u6216\u65B0\u5DF1\u5236\u8EAB\u679C\u52A0\u897F\u65AF\u6708\u8A71\u5408\u56DE\u7279\u4EE3\u5167\u4FE1\u8868\u5316\u8001\u7D66\u4E16\u4F4D\u6B21\u5EA6\u9580\u4EFB\u5E38\u5148\u6D77\u901A\u6559\u5152\u539F\u6771\u8072\u63D0\u7ACB\u53CA\u6BD4\u54E1\u89E3\u6C34\u540D\u771F\u8AD6\u8655\u8D70\u7FA9\u5404\u5165\u5E7E\u53E3\u8A8D\u689D\u5E73\u7CFB\u6C23\u984C\u6D3B\u723E\u66F4\u5225\u6253\u5973\u8B8A\u56DB\u795E\u7E3D\u4F55\u96FB\u6578\u5B89\u5C11\u5831\u624D\u7D50\u53CD\u53D7\u76EE\u592A\u91CF\u518D\u611F\u5EFA\u52D9\u505A\u63A5\u5FC5\u5834\u4EF6\u8A08\u7BA1\u671F\u5E02\u76F4\u5FB7\u8CC7\u547D\u5C71\u91D1\u6307\u514B\u8A31\u7D71\u5340\u4FDD\u81F3\u968A\u5F62\u793E\u4FBF\u7A7A\u6C7A\u6CBB\u5C55\u99AC\u79D1\u53F8\u4E94\u57FA\u773C\u66F8\u975E\u5247\u807D\u767D\u537B\u754C\u9054\u5149\u653E\u5F37\u5373\u50CF\u96E3\u4E14\u6B0A\u601D\u738B\u8C61\u5B8C\u8A2D\u5F0F\u8272\u8DEF\u8A18\u5357\u54C1\u4F4F\u544A\u985E\u6C42\u64DA\u7A0B\u5317\u908A\u6B7B\u5F35\u8A72\u4EA4\u898F\u842C\u53D6\u62C9\u683C\u671B\u89BA\u8853\u9818\u5171\u78BA\u50B3\u5E2B\u89C0\u6E05\u4ECA\u5207\u9662\u8B93\u8B58\u5019\u5E36\u5C0E\u722D\u904B\u7B11\u98DB\u98A8\u6B65\u6539\u6536\u6839\u5E72\u9020\u8A00\u806F\u6301\u7D44\u6BCF\u6FDF\u8ECA\u89AA\u6975\u6797\u670D\u5FEB\u8FA6\u8B70\u5F80\u5143\u82F1\u58EB\u8B49\u8FD1\u5931\u8F49\u592B\u4EE4\u6E96\u5E03\u59CB\u600E\u5462\u5B58\u672A\u9060\u53EB\u53F0\u55AE\u5F71\u5177\u7F85\u5B57\u611B\u64CA\u6D41\u5099\u5175\u9023\u8ABF\u6DF1\u5546\u7B97\u8CEA\u5718\u96C6\u767E\u9700\u50F9\u82B1\u9EE8\u83EF\u57CE\u77F3\u7D1A\u6574\u5E9C\u96E2\u6CC1\u4E9E\u8ACB\u6280\u969B\u7D04\u793A\u5FA9\u75C5\u606F\u7A76\u7DDA\u4F3C\u5B98\u706B\u65B7\u7CBE\u6EFF\u652F\u8996\u6D88\u8D8A\u5668\u5BB9\u7167\u9808\u4E5D\u589E\u7814\u5BEB\u7A31\u4F01\u516B\u529F\u55CE\u5305\u7247\u53F2\u59D4\u4E4E\u67E5\u8F15\u6613\u65E9\u66FE\u9664\u8FB2\u627E\u88DD\u5EE3\u986F\u5427\u963F\u674E\u6A19\u8AC7\u5403\u5716\u5FF5\u516D\u5F15\u6B77\u9996\u91AB\u5C40\u7A81\u5C08\u8CBB\u865F\u76E1\u53E6\u5468\u8F03\u6CE8\u8A9E\u50C5\u8003\u843D\u9752\u96A8\u9078\u5217\u6B66\u7D05\u97FF\u96D6\u63A8\u52E2\u53C3\u5E0C\u53E4\u773E\u69CB\u623F\u534A\u7BC0\u571F\u6295\u67D0\u6848\u9ED1\u7DAD\u9769\u5283\u6575\u81F4\u9673\u5F8B\u8DB3\u614B\u8B77\u4E03\u8208\u6D3E\u5B69\u9A57\u8CAC\u71DF\u661F\u5920\u7AE0\u97F3\u8DDF\u5FD7\u5E95\u7AD9\u56B4\u5DF4\u4F8B\u9632\u65CF\u4F9B\u6548\u7E8C\u65BD\u7559\u8B1B\u578B\u6599\u7D42\u7B54\u7DCA\u9EC3\u7D55\u5947\u5BDF\u6BCD\u4EAC\u6BB5\u4F9D\u6279\u7FA4\u9805\u6545\u6309\u6CB3\u7C73\u570D\u6C5F\u7E54\u5BB3\u6597\u96D9\u5883\u5BA2\u7D00\u63A1\u8209\u6BBA\u653B\u7236\u8607\u5BC6\u4F4E\u671D\u53CB\u8A34\u6B62\u7D30\u9858\u5343\u503C\u4ECD\u7537\u9322\u7834\u7DB2\u71B1\u52A9\u5012\u80B2\u5C6C\u5750\u5E1D\u9650\u8239\u81C9\u8077\u901F\u523B\u6A02\u5426\u525B\u5A01\u6BDB\u72C0\u7387\u751A\u7368\u7403\u822C\u666E\u6015\u5F48\u6821\u82E6\u5275\u5047\u4E45\u932F\u627F\u5370\u665A\u862D\u8A66\u80A1\u62FF\u8166\u9810\u8AB0\u76CA\u967D\u82E5\u54EA\u5FAE\u5C3C\u7E7C\u9001\u6025\u8840\u9A5A\u50B7\u7D20\u85E5\u9069\u6CE2\u591C\u7701\u521D\u559C\u885B\u6E90\u98DF\u96AA\u5F85\u8FF0\u9678\u7FD2\u7F6E\u5C45\u52DE\u8CA1\u74B0\u6392\u798F\u7D0D\u6B61\u96F7\u8B66\u7372\u6A21\u5145\u8CA0\u96F2\u505C\u6728\u6E38\u9F8D\u6A39\u7591\u5C64\u51B7\u6D32\u885D\u5C04\u7565\u7BC4\u7ADF\u53E5\u5BA4\u7570\u6FC0\u6F22\u6751\u54C8\u7B56\u6F14\u7C21\u5361\u7F6A\u5224\u64D4\u5DDE\u975C\u9000\u65E2\u8863\u60A8\u5B97\u7A4D\u9918\u75DB\u6AA2\u5DEE\u5BCC\u9748\u5354\u89D2\u4F54\u914D\u5F81\u4FEE\u76AE\u63EE\u52DD\u964D\u968E\u5BE9\u6C89\u5805\u5584\u5ABD\u5289\u8B80\u554A\u8D85\u514D\u58D3\u9280\u8CB7\u7687\u990A\u4F0A\u61F7\u57F7\u526F\u4E82\u6297\u72AF\u8FFD\u5E6B\u5BA3\u4F5B\u6B72\u822A\u512A\u602A\u9999\u8457\u7530\u9435\u63A7\u7A05\u5DE6\u53F3\u4EFD\u7A7F\u85DD\u80CC\u9663\u8349\u8173\u6982\u60E1\u584A\u9813\u6562\u5B88\u9152\u5CF6\u6258\u592E\u6236\u70C8\u6D0B\u54E5\u7D22\u80E1\u6B3E\u9760\u8A55\u7248\u5BF6\u5EA7\u91CB\u666F\u9867\u5F1F\u767B\u8CA8\u4E92\u4ED8\u4F2F\u6162\u6B50\u63DB\u805E\u5371\u5FD9\u6838\u6697\u59D0\u4ECB\u58DE\u8A0E\u9E97\u826F\u5E8F\u5347\u76E3\u81E8\u4EAE\u9732\u6C38\u547C\u5473\u91CE\u67B6\u57DF\u6C99\u6389\u62EC\u8266\u9B5A\u96DC\u8AA4\u6E6F")], words = [], seen = /* @__PURE__ */ new Set(), statuses = ["fresh", "learning", "known"], left = { known: 1797, learning: 402, fresh: 297 };
+    for (; words.length < 2496; ) {
+      let n = 1 + Math.floor(r() * r() * 3.2) + (r() < 0.08 ? 1 : 0), w = Array.from({ length: n }, () => chars[Math.floor(r() * chars.length)]).join("");
+      if (seen.has(w)) continue;
+      seen.add(w);
+      let base = SEED[Math.floor(r() * SEED.length)], ago2 = days[Math.min(days.length - 1, Math.floor(r() ** 1.6 * days.length))], t = at(ago2, 8 + r() * 14), lean = ago2 < 30 ? [0.45, 0.35, 0.2] : ago2 < 120 ? [0.1, 0.25, 0.65] : [0.02, 0.08, 0.9], s = statuses[r() < lean[0] ? 0 : r() < lean[1] / (1 - lean[0]) ? 1 : 2];
+      left[s] || (s = Object.keys(left).find((k) => left[k])), left = { ...left, [s]: left[s] - 1 };
+      let g = r() < 0.06 ? `${base[2]}; also used for ${SEED[Math.floor(r() * SEED.length)][2]} in everyday talk, and in a few set phrases you meet in the news` : base[2];
+      words.push({ w, s, p: r() < 0.97 ? base[1] : void 0, g: r() < 0.98 ? g : void 0, added: t - Math.floor(r() * 30) * DAY, updated: t, hist: [{ t, s }], looks: Math.floor(r() * r() * 30), ctx: [] });
+    }
+    let stamped = new Set(words.map((w) => Math.round((midnight - new Date(w.updated).setHours(0, 0, 0, 0)) / DAY))), i = 0;
+    for (let ago2 of days)
+      if (!stamped.has(ago2)) {
+        let w = words[i++], t = at(ago2, 0.5);
+        w.hist = [{ t, s: w.s }, ...w.hist];
+      }
+    return { words, logs: [], saved: {} };
+  }
   function fixture(name, now = Date.now()) {
     let r = rng(7), saved = {};
     if (name === "none") return { words: [], logs: [], saved };
@@ -604,6 +634,7 @@
         ...words[0].ctx
       ], saved.\u591C\u5E02 = [{ zh: "\u591C\u5E02\u5F88\u71B1\u9B27\u3002", en: "The night market is lively.", at: now - DAY }], { words, logs: [], saved };
     }
+    if (name === "chris") return chrisSize(r, now);
     if (name === "big") {
       let words = [], chars = [...new Set(SEED.map((x) => x[0]).join(""))], seen = /* @__PURE__ */ new Set();
       for (let i = 0; words.length < 5e3 && i < 6e4; i++) {
@@ -691,12 +722,17 @@
     return Math.min(roomy, Math.max(28, Math.round(roomy * f)));
   }
   function groupByWhen(list, now = Date.now(), key = (w) => w.updated) {
-    let today2 = dayOf(now), out = [];
+    let today2 = dayOf(now), thisYear = new Date(now).getFullYear(), out = [];
     for (let w of list) {
-      let t = key(w), ago2 = today2 - dayOf(t), d = new Date(t), label = ago2 <= 0 ? "Today" : ago2 === 1 ? "Yesterday" : ago2 < 7 ? "This week" : d.toLocaleDateString("en-US", { month: "long", ...d.getFullYear() === new Date(now).getFullYear() ? {} : { year: "numeric" } }), last = out[out.length - 1];
-      last?.label === label ? last.words.push(w) : out.push({ label, words: [w] });
+      let t = key(w), ago2 = today2 - dayOf(t), d = new Date(t), year = d.getFullYear() === thisYear ? {} : { year: "numeric" }, [label, k] = ago2 <= 0 ? ["Today", "today"] : ago2 === 1 ? ["Yesterday", "yesterday"] : ago2 < 7 ? ["This week", "week"] : [d.toLocaleDateString("en-US", { month: "long", ...year }), `m${d.getFullYear()}-${d.getMonth()}`], last = out[out.length - 1];
+      last?.key === k ? last.words.push(w) : out.push({ label, key: k, words: [w] });
     }
     return out;
+  }
+  var stampedOn = (w, day2) => (w.hist ?? []).some((x) => dayOf(x.t) === day2);
+  function headline(c) {
+    let what = c.known ? "known" : "words", n = what === "known" ? c.known : c.all;
+    return { n, what, ...milestone(n) };
   }
   function chunks(items, n) {
     let out = [];
@@ -737,7 +773,9 @@
   }
   var OLD = "Not something the page can ask for.";
   async function extensionSource() {
-    let prefs = await ask({ type: "prefs" }), acct = await ask({ type: "account" }).catch(() => ({ signedIn: !1, email: "" })), load2 = () => ask({ type: "allData" }).then((d) => ({ words: d.words, logs: d.logs ?? [], saved: d.saved ?? {} })), setStatus2 = (w, status) => ask({ type: "setStatus", word: w.w, status }).then(() => {
+    let prefs = await ask({ type: "prefs" }), root2 = document.documentElement.dataset;
+    !root2.cbPinyin && typeof prefs.now?.pinyin == "boolean" && (root2.cbPinyin = String(prefs.now.pinyin));
+    let acct = await ask({ type: "account" }).catch(() => ({ signedIn: !1, email: "" })), load2 = () => ask({ type: "allData" }).then((d) => ({ words: d.words, logs: d.logs ?? [], saved: d.saved ?? {} })), setStatus2 = (w, status) => ask({ type: "setStatus", word: w.w, status }).then(() => {
     }), importWords = (words) => ask({ type: "importWords", words: words.map(storedRecord), mode: "merge" });
     return {
       kind: "extension",
@@ -747,6 +785,8 @@
       async setPrefs(change) {
         await ask({ type: "setPrefs", settings: change }), Object.assign(this.prefs ?? {}, change), typeof change.sounds == "boolean" && (this.sounds = change.sounds);
       },
+      openSettings: prefs.options ? () => ask({ type: "openOptions" }).then(() => {
+      }) : void 0,
       load: load2,
       setStatus: setStatus2,
       stored: (word2) => ask({ type: "getWord", word: word2 }),
@@ -817,12 +857,14 @@
     };
   }
   function fixtureSource(data2, kind = {}) {
-    var _a;
+    var _a, _b;
     let words = data2.words.map((w) => ({ ...w })), saved = { ...data2.saved }, mark = 0, pause = () => new Promise((r) => setTimeout(r, 120)), ext = kind.importable !== !1;
-    return ext && ((_a = document.documentElement.dataset).cbPron || (_a.cbPron = "zhuyin")), {
+    return ext && ((_a = document.documentElement.dataset).cbPron || (_a.cbPron = "zhuyin"), (_b = document.documentElement.dataset).cbPinyin || (_b.cbPinyin = "true")), {
       kind: "fixture",
       email: kind.email ?? "",
       sounds: !1,
+      openSettings: ext ? async () => {
+      } : void 0,
       prefs: ext ? { pron: document.documentElement.dataset.cbPron, pinyin: !0, translation: "blur", pageColors: !1, sounds: !1 } : void 0,
       setPrefs: ext ? async function(change) {
         await pause(), Object.assign(this.prefs, change), change.pron && (document.documentElement.dataset.cbPron = change.pron), typeof change.sounds == "boolean" && (this.sounds = change.sounds);
@@ -861,9 +903,8 @@
   // site/src/dash2/main.ts
   var BASE = "/brain/dashboard", TABS = [
     { t: "words", path: BASE, name: "Words", title: "Your words" },
-    { t: "io", path: `${BASE}/import`, name: "Import & export", title: "Import & export" },
-    { t: "settings", path: `${BASE}/settings`, name: "Settings", title: "Settings" }
-  ], FIRST = 60, MORE = 120, TSV = "text/tab-separated-values;charset=utf-8", TEST = testHost(), src, data = { words: [], logs: [], saved: {} }, tab = "words", filter = "all", query = "", sort = "updated", shown = FIRST, visible = [], active = "", kept = /* @__PURE__ */ new Map(), removing = /* @__PURE__ */ new Map(), beforeReset = null, reached = 0, reachedKnown = 0, el = (sel, root2 = document) => root2.querySelector(sel), zh = (text, cls = "") => h("span", { lang: "zh-Hant", class: cls }, text), STAMP2 = Object.fromEntries(STATUSES.map((x) => [x.s, x])), num = (x) => x.toLocaleString("en-US");
+    { t: "io", path: `${BASE}/import`, name: "Import & export", title: "Import & export" }
+  ], TSV = "text/tab-separated-values;charset=utf-8", TEST = testHost(), FIRST = 120, BATCH = 400, src, data = { words: [], logs: [], saved: {} }, tab = "words", filter = "all", query = "", sort = "updated", day = null, visible = [], active = "", kept = /* @__PURE__ */ new Map(), removing = /* @__PURE__ */ new Map(), beforeReset = null, reached = 0, reachedKnown = 0, el = (sel, root2 = document) => root2.querySelector(sel), zh = (text, cls = "") => h("span", { lang: "zh-Hant", class: cls }, text), STAMP2 = Object.fromEntries(STATUSES.map((x) => [x.s, x])), num = (x) => x.toLocaleString("en-US");
   function pref(k, v) {
     try {
       return v !== void 0 && localStorage.setItem(k, v), localStorage.getItem(k);
@@ -877,6 +918,7 @@
     return z == null && zhuyinCache.set(key, z = markedToZhuyin(w.p ?? "", [...w.w].length).replace(/[\sˊˇˋ˙]/g, "")), z;
   }
   function syllables(w) {
+    if (!readingsOn()) return null;
     let chars = [...w.w], split = (w.p ?? "").split(/\s+/).filter(Boolean), syl = w.syl?.length === chars.length ? w.syl : split.length === chars.length ? split : void 0;
     if (sitePron() === "zhuyin") {
       let parts = (syl ? syl.map(markedToNumbered) : numbered(w.p ?? "", chars.length)?.split(" "))?.map(zhuyinParts);
@@ -888,13 +930,13 @@
     let chars = [...w.w], syl = chars.length <= 4 ? syllables(w) : null, box = h(
       "div",
       { class: `hw${chars.length > 6 ? " long" : ""}`, lang: "zh-Hant" },
-      syl || !w.p ? null : h("div", { class: "hw-py", lang: "en" }, reading(w)),
+      syl || !reading(w) ? null : h("div", { class: "hw-py", lang: "en" }, reading(w)),
       h("div", { class: `hw-chars${syl ? "" : " bare"}${sitePron() === "zhuyin" ? " zy" : ""}` }, ...chars.map((ch, i) => h("span", { class: "ch", "data-py": syl?.[i] ?? "" }, h("b", null, ch))))
     );
     return box.style.setProperty("--box", `${boxSize(chars.length, roomy)}px`), box;
   }
   function reading(w) {
-    return w.p ? sitePron() === "zhuyin" ? readingOf(w.p, [...w.w].length) : w.p : "";
+    return readingsOn() && w.p ? sitePron() === "zhuyin" ? readingOf(w.p, [...w.w].length) : w.p : "";
   }
   function marked(text, word2, alt) {
     let esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/[臺台]/g, "[\u81FA\u53F0]"), re = new RegExp([word2, alt].filter(Boolean).map((x) => esc(x)).join("|"), "g"), out = [], at = 0;
@@ -909,29 +951,48 @@
       ...STATUSES.map(({ s, zh: c, en }) => h("button", { type: "button", class: `stamp ${s}`, "data-stamp": s, "aria-pressed": String(w.s === s), "aria-label": en }, zh(c), h("span", { class: "stamp-en" }, en)))
     );
   }
+  function readingsPicker() {
+    let now = readingsOn() ? sitePron() : "off", opts = [...PRONS.map((p) => [p, PRON_LABEL[p]]), ["off", "Off"]];
+    return h(
+      "div",
+      { class: "me-readings" },
+      h("p", { class: "me-label", id: "d2-readings" }, "Readings"),
+      h("div", { class: "me-pron", role: "group", "aria-labelledby": "d2-readings" }, ...opts.map(([v, label]) => h("button", { type: "button", "data-readings": v, "aria-pressed": String(now === v) }, label)))
+    );
+  }
+  function gearIcon() {
+    let NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24"), svg.setAttribute("aria-hidden", "true");
+    let path = document.createElementNS(NS, "path");
+    return path.setAttribute(
+      "d",
+      "M10.3 2.6h3.4l.5 2.5c.7.3 1.4.7 2 1.1l2.4-.8 1.7 2.9-1.9 1.7a7.6 7.6 0 0 1 0 2.3l1.9 1.7-1.7 2.9-2.4-.8c-.6.5-1.3.9-2 1.1l-.5 2.5h-3.4l-.5-2.5a7.6 7.6 0 0 1-2-1.1l-2.4.8-1.7-2.9 1.9-1.7a7.6 7.6 0 0 1 0-2.3L3.7 8.3l1.7-2.9 2.4.8c.6-.5 1.3-.9 2-1.1l.5-2.5ZM12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"
+    ), svg.append(path), svg;
+  }
   function appHeader() {
-    let tabs = h("nav", { class: "d2-tabs", "aria-label": "Dashboard" }, ...TABS.map(({ t, path, name }) => h("a", { href: path, "data-tab": t }, name))), email = src.email, me;
+    let tabs = h("nav", { class: "d2-tabs", "aria-label": "Dashboard" }, ...TABS.map(({ t, path, name }) => h("a", { href: path, "data-tab": t }, name))), email = src.email, gear = src.openSettings ? h("button", { type: "button", class: "d2-gear", "aria-label": "Settings", "data-settings": "" }, gearIcon()) : null, me;
     if (email) {
       let out = token() ? h("button", { type: "button", class: "me-out" }, "Sign out") : null;
       out?.addEventListener("click", async () => {
         out.disabled = !0, await fetch("/api/logout", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}` }, body: "{}" }).catch(() => {
         });
         for (let k of ["cb-token", "cb-email"]) localStorage.removeItem(k);
-        location.href = "/brain";
+        sessionStorage.removeItem("cb-dash2"), location.href = "/brain";
       }), me = h(
         "details",
         { class: "d2-me" },
         h("summary", { "aria-label": `Signed in as ${email}` }, h("span", { class: "me-face", "aria-hidden": "true" }, email[0].toUpperCase())),
-        h("div", { class: "me-menu" }, h("p", { class: "me-who" }, email), h("a", { href: "/account" }, "Account"), h("a", { href: "/brain/guide" }, "How it works"), out)
+        h("div", { class: "me-menu" }, h("p", { class: "me-who" }, email), fromExtension() ? null : readingsPicker(), h("a", { href: "/account" }, "Account"), h("a", { href: "/brain/guide" }, "How it works"), out)
       ), document.addEventListener("click", (e) => {
         me.contains(e.target) || me.removeAttribute("open");
       });
     } else me = h("a", { class: "btn2 d2-signin", href: `/account?next=${BASE}` }, "Sign in");
-    return h("header", { class: "d2-head" }, h("div", { class: "d2-head-in" }, h("a", { class: "d2-home", href: "/brain" }, h("img", { src: "/icon.png", alt: "" }), h("span", null, "Chinese Brain")), tabs, me));
+    let home = h("a", { class: "d2-home", href: token() ? BASE : "/brain", ...token() ? { "data-tab": "words" } : {} }, h("img", { src: "/icon.png", alt: "" }), h("span", null, "Chinese Brain"));
+    return h("header", { class: "d2-head" }, h("div", { class: "d2-head-in" }, home, tabs, h("div", { class: "d2-end" }, gear, me)));
   }
   function tabOf(path) {
     let p = path.replace(/\/$/, "");
-    return TABS.find((x) => x.path === p)?.t ?? "words";
+    return p === `${BASE}/settings` ? "io" : TABS.find((x) => x.path === p)?.t ?? "words";
   }
   function go(t, push = !1) {
     let was = tab;
@@ -941,56 +1002,165 @@
     for (let a of document.querySelectorAll(".d2-tabs [data-tab]"))
       a.dataset.tab === t ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
     for (let x of TABS) el(`#d2-${x.t}`).hidden = x.t !== t;
-    t !== "words" && closeSheet(), t === "words" && was !== "words" && render(!1), t !== "words" && renderShelf(), push && scrollTo({ top: 0 });
+    t !== "words" && closeSheet(!0), t === "words" && was !== "words" && render(!1), t !== "words" && renderShelf(), push && scrollTo({ top: 0 });
   }
   function weeksShown() {
     return matchMedia("(max-width: 640px)").matches ? 17 : 26;
   }
+  var dayDate = (d) => new Date(d * 864e5 + new Date(d * 864e5).getTimezoneOffset() * 6e4 + 12 * 36e5);
+  function dayName(d, long = !1) {
+    let t = dayDate(d), today2 = dayOf(Date.now());
+    return d === today2 ? "Today" : d === today2 - 1 ? "Yesterday" : t.toLocaleDateString("en-US", { weekday: long ? "long" : "short", month: "short", day: "numeric", ...t.getFullYear() === (/* @__PURE__ */ new Date()).getFullYear() ? {} : { year: "numeric" } });
+  }
+  function onDay(d) {
+    let name = dayName(d);
+    return name === "Today" || name === "Yesterday" ? name.toLowerCase() : `on ${name}`;
+  }
   function heatmap(words, weeks) {
-    let dow = ((/* @__PURE__ */ new Date()).getDay() + 6) % 7, days = (weeks - 1) * 7 + dow + 1, values = heat(words, days), lv = levels(values), total = values.reduce((a, b) => a + b, 0), grid = h("div", { class: "heat", role: "img", "aria-label": `${plural(total, "stamp")} in the last ${weeks} weeks` });
+    let dow = ((/* @__PURE__ */ new Date()).getDay() + 6) % 7, days = (weeks - 1) * 7 + dow + 1, values = heat(words, days), lv = levels(values), today2 = dayOf(Date.now()), grid = h("div", { class: "heat", role: "group", "aria-label": `Stamps per day, the last ${weeks} weeks` });
     grid.style.setProperty("--weeks", String(weeks));
-    for (let i = 0; i < weeks * 7; i++) grid.append(h("i", { "data-l": i < days ? String(lv[i]) : "x", class: i === days - 1 ? "today" : "" }));
+    let focusDay = day ?? today2;
+    for (let i = 0; i < weeks * 7; i++) {
+      if (i >= days) {
+        grid.append(h("i", { "data-l": "x" }));
+        continue;
+      }
+      let d = today2 - (days - 1 - i), n = values[i];
+      grid.append(
+        h("button", {
+          type: "button",
+          "data-l": String(lv[i]),
+          "data-day": String(d),
+          "data-n": String(n),
+          class: d === today2 ? "today" : "",
+          tabindex: d === focusDay ? "0" : "-1",
+          "aria-pressed": String(day === d),
+          "aria-label": `${dayName(d, !0)}: ${plural(n, "stamp")}`
+        })
+      );
+    }
     return grid;
   }
-  function knownLine(known) {
-    let { next: next2 } = milestone(known);
-    return reachedKnown ? h("p", { class: "mile-known hit", id: "d2-mileKnown" }, zh("\u719F", "seal"), h("span", null, h("b", null, `${num(reachedKnown)} known`), " \xB7 new milestone")) : !next2 || !known ? null : h("p", { class: "mile-known", id: "d2-mileKnown" }, zh("\u719F", "seal"), h("span", null, `${num(next2 - known)} more to `, h("b", null, `${num(next2)} known`)));
+  function dayLine(d) {
+    if (d == null) {
+      let week = heat(data.words, ((/* @__PURE__ */ new Date()).getDay() + 6) % 7 + 1).reduce((a, b) => a + b, 0);
+      return [h("b", null, num(week)), week === 1 ? " stamp this week" : " stamps this week"];
+    }
+    let n = heat(data.words, dayOf(Date.now()) - d + 1)[0];
+    return [h("span", { class: "day-name" }, dayName(d)), " \xB7 ", h("b", null, num(n)), n === 1 ? " stamp" : " stamps"];
+  }
+  function showDay(d) {
+    el("#d2-dayline")?.replaceChildren(...dayLine(d));
   }
   function renderCover() {
     let c = counts(data.words), cover = el("#d2-cover");
     if (!data.words.length) return cover.replaceChildren();
-    let run = streak(data.words), best = bestStreak(data.words), todayN = heat(data.words, 1)[0], week = heat(data.words, ((/* @__PURE__ */ new Date()).getDay() + 6) % 7 + 1).reduce((a, b) => a + b, 0), { got, next: next2 } = milestone(c.all), mile = next2 ? h(
+    let run = streak(data.words), best = bestStreak(data.words), todayN = heat(data.words, 1)[0], top = headline(c), passed = top.what === "known" ? reachedKnown : reached, unit = top.what === "known" ? top.n === 1 ? " word known" : " words known" : top.n === 1 ? " word" : " words", goal = top.next ? h(
       "div",
       { class: "mile" },
-      h("div", { class: "mile-bar", role: "progressbar", "aria-valuemin": String(got), "aria-valuemax": String(next2), "aria-valuenow": String(c.all), "aria-label": `Next: ${num(next2)} words` }, h("i", { style: `width:${Math.max(3, Math.round((c.all - got) / (next2 - got) * 100))}%` })),
-      h("p", null, h("b", null, num(next2 - c.all)), ` more to ${num(next2)}`)
-    ) : null, hit = reached ? h("p", { class: "mile-hit" }, h("span", { class: "mile-seal", "aria-hidden": "true" }, num(reached)), h("span", null, h("b", null, "New milestone"), next2 ? ` \xB7 next at ${num(next2)}` : "")) : null, seal = h("span", { class: `run-seal${todayN ? " inked" : ""}`, id: "d2-run" }, h("b", null, String(run))), runLine = run ? h("div", { class: "run" }, seal, h("div", null, h("p", { class: "run-big" }, run === 1 ? "day in a row" : "days in a row"), h("p", { class: "run-sub" }, todayN ? best > run ? `Best ${num(best)}` : best > 1 ? "Your best yet" : "Stamp tomorrow to keep it going" : "Stamp a word today to keep it"))) : h("div", { class: "run" }, seal, h("div", null, h("p", { class: "run-big" }, "Start a run"), h("p", { class: "run-sub" }, best > 1 ? `Stamp a word today \xB7 best ${num(best)}` : "Stamp a word today")));
+      h("div", { class: "mile-bar", role: "progressbar", "aria-valuemin": String(top.got), "aria-valuemax": String(top.next), "aria-valuenow": String(top.n), "aria-label": `Next: ${num(top.next)}` }, h("i", { style: `width:${Math.max(3, Math.round((top.n - top.got) / (top.next - top.got) * 100))}%` })),
+      h("p", null, h("b", null, num(top.next - top.n)), ` more to ${num(top.next)}`)
+    ) : null, hit = passed ? h("p", { class: "mile-hit", id: "d2-mile" }, h("span", { class: "mile-seal", "aria-hidden": "true" }, num(passed)), h("span", null, h("b", null, "New milestone"), top.next ? ` \xB7 next: ${num(top.next)}` : "")) : null, seal = h("span", { class: `run-seal${todayN ? " inked" : ""}`, id: "d2-run" }, h("b", null, String(run))), yours = `Your best: ${num(best)}`, runLine = run ? h("div", { class: "run" }, seal, h("div", null, h("p", { class: "run-big" }, run === 1 ? "day in a row" : "days in a row"), h("p", { class: "run-sub" }, todayN ? best > run ? yours : best > 1 ? "Your best yet" : "Stamp tomorrow to keep it going" : "Stamp a word today to keep it"))) : h("div", { class: "run" }, seal, h("div", null, h("p", { class: "run-big" }, "Start a run"), h("p", { class: "run-sub" }, best > 1 ? `Stamp a word today. ${yours}` : "Stamp a word today")));
     cover.replaceChildren(
-      h("div", { class: "tally" }, h("p", { class: "tally-big" }, h("b", null, num(c.all)), c.all === 1 ? " word" : " words"), h("div", { class: "miles" }, hit ?? mile, knownLine(c.known))),
-      h("div", { class: "pulse" }, heatmap(data.words, weeksShown()), h("div", { class: "pulse-foot" }, runLine, h("p", { class: "week" }, h("b", null, num(week)), week === 1 ? " stamp this week" : " stamps this week")))
+      h("div", { class: "tally" }, h("p", { class: "tally-big" }, h("b", null, num(top.n)), unit), hit ?? goal),
+      h("div", { class: "pulse" }, heatmap(data.words, weeksShown()), h("div", { class: "pulse-foot" }, runLine, h("p", { class: "week", id: "d2-dayline" }, ...dayLine(day))))
     );
   }
   function renderBar() {
     let c = counts(data.words);
     el("#d2-filter").replaceChildren(
       ...[{ s: "all", zh: "", en: "All" }, ...STATUSES].map(
-        ({ s, zh: ch, en }) => h("button", { type: "button", class: `seg ${s}`, "data-f": s, "aria-pressed": String(filter === s), "aria-label": s === "all" ? "All" : `${en}: ${num(c[s])}` }, ch ? zh(ch, "seal") : null, h("span", { class: "seg-en" }, en), s === "all" ? null : h("span", { class: "seg-n" }, num(c[s])))
+        ({ s, zh: ch, en }) => h("button", { type: "button", class: `seg ${s}`, "data-f": s, "aria-pressed": String(filter === s), "aria-label": `${en}: ${num(c[s])}` }, ch ? zh(ch, "seal") : null, h("span", { class: "seg-en" }, en), h("span", { class: "seg-n" }, num(c[s])))
       )
-    );
+    ), el("#d2-day").replaceChildren(...day == null ? [] : [h("button", { type: "button", class: "daychip", "data-clear-day": "", "aria-label": `Words stamped ${onDay(day)}. Show every day` }, h("span", null, dayName(day)), h("span", { class: "x", "aria-hidden": "true" }, "\xD7"))]);
   }
   function computeVisible() {
-    let list = data.words.filter((w) => (filter === "all" || w.s === filter || kept.has(w.w)) && matches(w, query, zhuyinOf));
+    let list = data.words.filter((w) => (filter === "all" || w.s === filter || kept.has(w.w)) && (day == null || stampedOn(w, day)) && matches(w, query, zhuyinOf));
     return sorted(list, sort, kept);
   }
+  var building = 0, pending = [];
+  function buildAll() {
+    for (let { into, w } of pending) into.append(row(w));
+    pending = [], roving();
+  }
+  function buildSoon(run) {
+    setTimeout(() => {
+      if (!(run !== building || !pending.length)) {
+        for (let { into, w } of pending.splice(0, BATCH)) into.append(row(w));
+        roving(), buildSoon(run);
+      }
+    }, 16);
+  }
+  var whenKey = (w) => kept.get(w.w) ?? (sort === "added" ? w.added : w.updated);
   function render(keepFocus = !0) {
-    let had = keepFocus && document.activeElement?.closest?.("#d2-list") ? active : "";
-    renderCover(), renderBar(), visible = computeVisible();
+    let had = keepFocus && document.activeElement?.closest?.("#d2-list") ? active : "", run = ++building;
+    pending = [], renderCover(), renderBar(), visible = computeVisible();
     let list = el("#d2-list");
     el("#d2-bar").hidden = !data.words.length;
-    let page = visible.slice(0, shown);
-    data.words.length ? visible.length ? sort === "updated" || sort === "added" ? list.replaceChildren(...groupByWhen(page, Date.now(), (w) => kept.get(w.w) ?? (sort === "added" ? w.added : w.updated)).map((g) => h("section", { class: "group" }, h("h3", { class: "eyebrow" }, g.label), h("div", { class: "rows", role: "list" }, ...g.words.map(row))))) : list.replaceChildren(h("section", { class: "group" }, h("div", { class: "rows", role: "list" }, ...page.map(row)))) : list.replaceChildren(emptyFilter()) : list.replaceChildren(emptyNotebook());
-    let total = visible.length;
-    el("#d2-more").textContent = total > shown ? `${num(shown)} of ${num(total)}` : "", el("#d2-sentinel").hidden = total <= shown, visible.some((w) => w.w === active) || (active = visible[0]?.w ?? ""), roving(), had && itemEl(active)?.focus({ preventScroll: !0 });
+    let rail = el("#d2-rail");
+    if (rail.replaceChildren(), !data.words.length) list.replaceChildren(emptyNotebook());
+    else if (!visible.length) list.replaceChildren(emptyFilter());
+    else {
+      let grouped = sort === "updated" || sort === "added", groups = grouped ? groupByWhen(visible, Date.now(), whenKey) : [{ label: "", key: "all", words: visible }], built = 0;
+      list.replaceChildren(
+        ...groups.map((g) => {
+          let into = h("div", { class: "rows", role: "list" });
+          for (let w of g.words)
+            built++ < FIRST ? into.append(row(w)) : pending.push({ into, w });
+          let head = g.label ? h("h3", { class: "ghead", id: `d2-g-${g.key}` }, h("span", { class: "eyebrow" }, g.label), h("span", { class: "gcount" }, num(g.words.length)), h("button", { type: "button", class: "ghead-jump", "data-jumps": "" }, "Jump", chevron())) : null;
+          return h("section", { class: "group", "data-key": g.key, ...g.label ? { "aria-labelledby": `d2-g-${g.key}` } : {} }, head, into);
+        })
+      ), pending.length && buildSoon(run), grouped && groups.length > 2 && visible.length > 40 && rail.replaceChildren(h("p", { class: "eyebrow" }, "Jump to"), ...groups.map((g) => h("a", { href: `#d2-g-${g.key}`, "data-jump": g.key }, h("span", null, g.label), h("span", { class: "gcount" }, num(g.words.length))))), watchGroups();
+    }
+    visible.some((w) => w.w === active) || (active = visible[0]?.w ?? ""), roving(), had && itemEl(active)?.focus({ preventScroll: !0 });
+  }
+  var groupWatch;
+  function watchGroups() {
+    groupWatch?.disconnect();
+    let rail = el("#d2-rail");
+    if (!rail.childElementCount) return;
+    let seen = /* @__PURE__ */ new Map();
+    groupWatch = new IntersectionObserver(
+      (es) => {
+        for (let e of es) seen.set(e.target.dataset.key, e.isIntersecting);
+        let first = [...document.querySelectorAll("#d2-list .group")].find((g) => seen.get(g.dataset.key));
+        for (let a of rail.querySelectorAll("[data-jump]")) a.toggleAttribute("aria-current", a.dataset.jump === first?.dataset.key);
+      },
+      { rootMargin: "-120px 0px -40% 0px" }
+    );
+    for (let g of document.querySelectorAll("#d2-list .group")) groupWatch.observe(g);
+  }
+  function chevron() {
+    let NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 12 12"), svg.setAttribute("aria-hidden", "true");
+    let p = document.createElementNS(NS, "path");
+    return p.setAttribute("d", "M3 4.5l3 3 3-3"), svg.append(p), svg;
+  }
+  function openJumps() {
+    let d = el("#d2-jump"), now = el("#d2-rail").querySelector("[aria-current]")?.dataset.jump, items = [...el("#d2-rail").querySelectorAll("[data-jump]")].map(
+      (a) => h("button", { type: "button", "data-jump": a.dataset.jump, ...a.dataset.jump === now ? { "aria-current": "true" } : {} }, ...[...a.children].map((c) => c.cloneNode(!0)))
+    );
+    d.replaceChildren(h("div", { class: "dlg" }, h("h2", null, "Jump to"), h("div", { class: "jumps" }, ...items))), d.showModal(), d.querySelector("[aria-current]")?.focus();
+  }
+  function jump(key) {
+    buildAll();
+    let g = document.querySelector(`#d2-list .group[data-key="${CSS.escape(key)}"]`);
+    if (!g) return;
+    g.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    let first = g.querySelector("[data-w]");
+    first && (active = first.dataset.w, roving(), first.focus({ preventScroll: !0 }));
+  }
+  function redrawWord(w) {
+    renderCover(), renderBar();
+    let it = itemEl(w.w);
+    if (!it) return render();
+    let focused = it.contains(document.activeElement), fresh = row(w);
+    fresh.tabIndex = it.tabIndex, it.replaceWith(fresh), focused && fresh.focus({ preventScroll: !0 });
+  }
+  function setDay(d) {
+    day = d, kept.clear(), render(!1);
+    let list = el("#d2-list");
+    d != null && list.getBoundingClientRect().top > innerHeight - 120 && scrollTo({ top: scrollY + list.getBoundingClientRect().top - el("#d2-bar").offsetHeight - 12, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
   function itemEl(word2) {
     return word2 ? document.querySelector(`#d2-list [data-w="${CSS.escape(word2)}"]`) : null;
@@ -1018,6 +1188,10 @@
     all: "No words yet."
   };
   function emptyFilter() {
+    if (day != null && !query) {
+      let b = h("button", { type: "button", class: "btn2", "data-clear-day": "" }, "Show every day");
+      return h("div", { class: "empty" }, h("p", null, `No ${filter === "all" ? "" : `${STAMP2[filter].en.toLowerCase()} `}words stamped ${onDay(day)}.`), b);
+    }
     if (!query) return h("div", { class: "empty" }, h("p", null, ENCOURAGE[filter]));
     let elsewhere = data.words.filter((w) => matches(w, query, zhuyinOf)).length, p = h("div", { class: "empty" }, h("p", null, `Nothing ${filter === "all" ? "" : `${STAMP2[filter].en.toLowerCase()} `}matches \u201C${query}\u201D.`));
     if (elsewhere && filter !== "all") {
@@ -1035,12 +1209,12 @@
   }
   async function setStatus(w, s) {
     if (w.s === s) return;
-    let runBefore = streak(data.words), firstToday = !heat(data.words, 1)[0], knownBefore = milestone(counts(data.words).known).got;
-    kept.has(w.w) || kept.set(w.w, w.updated), src.sounds && playStamp(s), w.s = s, w.updated = Date.now(), w.hist = [...w.hist ?? [], { t: w.updated, s }], active = w.w, render(), sheetWord === w.w && renderSheet(w);
+    let runBefore = streak(data.words), firstToday = !heat(data.words, 1)[0], before = headline(counts(data.words));
+    kept.has(w.w) || kept.set(w.w, w.updated), src.sounds && playStamp(s), w.s = s, w.updated = Date.now(), w.hist = [...w.hist ?? [], { t: w.updated, s }], active = w.w, redrawWord(w), sheetWord === w.w && renderSheet(w);
     for (let b of document.querySelectorAll(`[data-w="${CSS.escape(w.w)}"] .pill, .sheet .stamp.${s}`)) b.classList.add("press");
-    el("#d2-cover .heat i.today")?.classList.add("press"), firstToday && el("#d2-run")?.classList.add("press");
-    let knownNow = milestone(counts(data.words).known).got;
-    knownNow > knownBefore && (reachedKnown = knownNow, pref("cb-dash-mile-known", String(knownNow)), renderCover(), el("#d2-mileKnown .seal")?.classList.add("press"));
+    el("#d2-cover .heat .today")?.classList.add("press"), firstToday && el("#d2-run")?.classList.add("press");
+    let after = headline(counts(data.words));
+    after.what === "known" && after.got > (before.what === "known" ? before.got : 0) && (reachedKnown = after.got, pref("cb-dash-mile-known", String(after.got)), renderCover(), el("#d2-mile .mile-seal")?.classList.add("press"));
     let runNow = streak(data.words);
     firstToday && runNow > 1 && runNow > runBefore && toast(runNow >= bestStreak(data.words) && runNow > 2 ? `${runNow} days in a row. Your best yet.` : `${runNow} days in a row.`), await src.setStatus(w, s).catch(failed);
   }
@@ -1060,17 +1234,22 @@
     removing.delete(w.w), await src.restore(stored).catch(failed);
   }
   function setFilter(f) {
-    filter = f, kept.clear(), shown = FIRST, history.replaceState(null, "", `${location.pathname}${location.search}${f === "all" ? "" : `#${f}`}`), render(!1);
+    filter = f, kept.clear(), history.replaceState(null, "", `${location.pathname}${location.search}${f === "all" ? "" : `#${f}`}`), render(!1);
   }
-  var sheetWord = "";
+  var sheetWord = "", calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   function openSheet(w) {
     sheetWord = w.w, renderSheet(w);
     let d = el("#d2-sheet");
-    d.open || d.showModal(), el(".sheet-close", d).focus();
+    d.classList.remove("closing"), d.open || d.showModal(), el(".sheet-close", d).focus();
   }
-  function closeSheet() {
+  function closeSheet(now = !1) {
     let d = el("#d2-sheet");
-    d?.open && d.close();
+    if (!(!d?.open || d.classList.contains("closing"))) {
+      if (now || calm()) return d.close();
+      d.classList.add("closing"), setTimeout(() => {
+        d.classList.contains("closing") && (d.classList.remove("closing"), d.close());
+      }, 160);
+    }
   }
   function renderSheet(w) {
     let d = el("#d2-sheet"), saved = data.saved[w.w] ?? [], when = (t) => new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: new Date(t).getFullYear() === (/* @__PURE__ */ new Date()).getFullYear() ? void 0 : "numeric" });
@@ -1081,8 +1260,8 @@
         h("div", { class: "sheet-top" }, h("button", { type: "button", class: "sheet-close", "aria-label": "Close" }, "\xD7")),
         h("div", { class: "sheet-hw" }, headword(w, 72)),
         // the reading once: over the squares when it pairs up with them, else on its own line
-        w.p && !([...w.w].length <= 4 && syllables(w)) ? h("p", { class: "sheet-py" }, reading(w)) : null,
-        h("p", { class: `sheet-gl${w.g ? "" : " none"}`, id: "d2-sheet-title" }, w.g || "No meaning saved"),
+        reading(w) && !([...w.w].length <= 4 && syllables(w)) ? h("p", { class: "sheet-py" }, reading(w)) : null,
+        h("p", { class: `sheet-gl${w.g ? "" : " none"}`, id: "d2-sheet-gl" }, w.g || "No meaning saved"),
         stamps(w),
         w.ctx?.length ? h("section", null, h("h3", { class: "eyebrow" }, "Met in"), h("ul", { class: "mets" }, ...w.ctx.map((c) => h("li", null, h("p", { lang: "zh-Hant" }, ...marked(c.text, w.w, c.q)), sourceLink(c))))) : null,
         saved.length ? h("section", null, h("h3", { class: "eyebrow" }, "Saved for a card"), h("ul", { class: "mets" }, ...saved.map((s) => h("li", null, h("p", { lang: "zh-Hant" }, s.zh), s.en ? h("p", { class: "en" }, s.en) : null)))) : null,
@@ -1090,7 +1269,7 @@
         h("p", { class: "facts" }, w.looks ? `Looked up ${plural(w.looks, "time")} \xB7 ` : "", `Added ${when(w.added)}`),
         h("button", { type: "button", class: "btn2 danger", "data-remove": "" }, "Remove from list")
       )
-    ), d.setAttribute("aria-labelledby", "d2-sheet-title");
+    ), d.setAttribute("aria-label", w.w), d.setAttribute("aria-describedby", "d2-sheet-gl");
   }
   var toastTimer;
   function toast(msg, action, fn, ms = 6e3) {
@@ -1112,44 +1291,7 @@
     }
     for (let b of el("#d2-export").querySelectorAll("button")) b.disabled = empty;
     let can = !!src.importList;
-    el("#d2-import").classList.toggle("off", !can), el("#d2-importText").disabled = !can, el("#d2-importGo").disabled = !can, el("#d2-copyPrompt").disabled = !can, el("#d2-importFile").closest("label").toggleAttribute("data-off", !can), el("#d2-importNeeds").hidden = can, el("#d2-importNeeds").textContent = phone() ? "Import from a computer." : "Importing needs Chinese Brain in this browser.", renderPrefs(), el("#d2-resetInfo").textContent = empty ? beforeReset ? "Your list was reset." : "Your list is empty." : `Delete all ${plural(data.words.length, "word")} and their saved sentences.`, el("#d2-reset").hidden = empty, el("#d2-undoReset").hidden = !beforeReset;
-  }
-  var ONOFF = [
-    { v: !0, label: "On" },
-    { v: !1, label: "Off" }
-  ], PREF_ROWS = [
-    { k: "pron", label: "Readings", note: "Above words, here and on every website.", opts: PRONS.map((p) => ({ v: p, label: PRON_LABEL[p] })) },
-    { k: "translation", label: "English line", note: "Under subtitles.", opts: [{ v: "show", label: "Show" }, { v: "blur", label: "Blur" }, { v: "hide", label: "Hide" }] },
-    { k: "pageColors", label: "Word colors", note: "Your words tinted by status on every website.", opts: ONOFF },
-    { k: "sounds", label: "Stamp sound", note: "A short thud when you stamp a word.", opts: ONOFF }
-  ];
-  function renderPrefs() {
-    let now = src.setPrefs && src.prefs;
-    now && fromExtension() && (now.pron = sitePron());
-    let rows = now ? PREF_ROWS.filter((r) => now[r.k] !== void 0) : PREF_ROWS.slice(0, 1), value = (k) => now ? now[k] : sitePron();
-    el("#d2-prefs").replaceChildren(
-      ...rows.map(
-        (r) => h(
-          "div",
-          { class: "pref" },
-          h("div", { class: "pref-txt" }, h("p", { class: "pref-name", id: `d2-pref-${r.k}` }, r.label), h("p", { class: "pref-note" }, r.k === "pron" && !now ? "Above every word." : r.note)),
-          h("div", { class: "pron", role: "group", "aria-labelledby": `d2-pref-${r.k}` }, ...r.opts.map((o) => h("button", { type: "button", "data-pref": r.k, "data-v": JSON.stringify(o.v), "aria-pressed": String(value(r.k) === o.v) }, o.label)))
-        )
-      )
-    ), el("#d2-prefsOld").hidden = !(fromExtension() && !now), el("#d2-prefsOld").replaceChildren(h("b", null, PRON_LABEL[sitePron()]), ", as in Chinese Brain\u2019s settings."), el("#d2-prefs").hidden = fromExtension() && !now;
-  }
-  async function setPref(k, v) {
-    if (!src.setPrefs || !src.prefs) {
-      k === "pron" && setSitePron(v);
-      return;
-    }
-    let was = src.prefs[k];
-    src.prefs[k] = v, renderPrefs(), k === "sounds" && v === !0 && playStamp("known");
-    try {
-      await src.setPrefs({ [k]: v });
-    } catch (e) {
-      src.prefs[k] = was, renderPrefs(), toast(e instanceof Error ? e.message : "That didn\u2019t save. Try again.");
-    }
+    el("#d2-import").classList.toggle("off", !can), el("#d2-importText").disabled = !can, el("#d2-importGo").disabled = !can, el("#d2-copyPrompt").disabled = !can, el("#d2-importFile").closest("label").toggleAttribute("data-off", !can), el("#d2-importNeeds").hidden = can, el("#d2-importNeeds").textContent = phone() ? "Import from a computer." : "Importing needs Chinese Brain in this browser.", el("#d2-resetInfo").textContent = empty ? beforeReset ? "Your list was reset." : "Your list is empty." : `Delete all ${plural(data.words.length, "word")} and their saved sentences.`, el("#d2-reset").hidden = empty, el("#d2-undoReset").hidden = !beforeReset;
   }
   async function exportNew(deliver) {
     let at = Date.now();
@@ -1244,11 +1386,11 @@
           "div",
           { class: "bar", id: "d2-bar" },
           h("div", { class: "segs", id: "d2-filter", role: "group", "aria-label": "Show" }),
+          h("div", { id: "d2-day", class: "dayslot" }),
           h("div", { class: "find" }, h("input", { type: "search", id: "d2-q", placeholder: "Search", "aria-label": "Search words, readings or meanings", autocomplete: "off", spellcheck: "false" })),
           sortSel
         ),
-        h("div", { id: "d2-list", class: "listing", "aria-live": "off" }),
-        h("div", { class: "morebar" }, h("span", { id: "d2-more" }), h("div", { id: "d2-sentinel", class: "sentinel" }))
+        h("div", { class: "listwrap" }, h("div", { id: "d2-list", class: "listing", "aria-live": "off" }), h("nav", { id: "d2-rail", class: "rail", "aria-label": "Jump to" }))
       ),
       h(
         "div",
@@ -1272,13 +1414,7 @@
           h("h2", null, "Export"),
           h("p", { id: "d2-exportInfo" }),
           h("div", { class: "acts" }, h("button", { type: "button", class: "btn2 primary", id: "d2-exportNew" }, "Download new"), h("button", { type: "button", class: "btn2", id: "d2-copyNew" }, "Copy"), h("button", { type: "button", class: "btn2 quiet", id: "d2-exportAll" }, "Everything"))
-        )
-      ),
-      h(
-        "div",
-        { id: "d2-settings", class: "pane shelf", hidden: "" },
-        h("h1", { class: "pane-h" }, "Settings"),
-        h("section", { class: "shelf-tile" }, h("h2", null, "Preferences"), h("p", { id: "d2-prefsOld", hidden: "" }), h("div", { class: "prefs", id: "d2-prefs" })),
+        ),
         h(
           "section",
           { class: "shelf-tile reset" },
@@ -1293,7 +1429,7 @@
     let q = new URLSearchParams(location.search), fx = h(
       "select",
       { "aria-label": "Data" },
-      ...["", "none", "one", "typical", "worst", "big", "signedout"].map((f) => {
+      ...["", "none", "one", "typical", "chris", "worst", "big", "signedout"].map((f) => {
         let o = h("option", { value: f }, f || "real data");
         return o.selected = (q.get("fixture") ?? "") === f, o;
       })
@@ -1308,8 +1444,9 @@
     return it ? data.words.find((w) => w.w === it.dataset.w) : void 0;
   }
   function moveBy(key) {
+    key === "End" && buildAll();
     let items = [...document.querySelectorAll("#d2-list [data-w]")], i = Math.max(0, items.findIndex((x) => x.dataset.w === active)), j = key === "Home" ? 0 : key === "End" ? items.length - 1 : key === "ArrowUp" || key === "k" ? i - 1 : i + 1;
-    j = Math.min(items.length - 1, Math.max(0, j)), j >= items.length - 1 && visible.length > shown && (shown += MORE, render()), active = items[j]?.dataset.w ?? active, roving(), itemEl(active)?.focus(), itemEl(active)?.scrollIntoView({ block: "nearest" });
+    j >= items.length - 1 && pending.length && (buildAll(), items = [...document.querySelectorAll("#d2-list [data-w]")]), j = Math.min(items.length - 1, Math.max(0, j)), active = items[j]?.dataset.w ?? active, roving(), itemEl(active)?.focus(), itemEl(active)?.scrollIntoView({ block: "nearest" });
   }
   var next = (s) => s === "fresh" ? "learning" : s === "learning" ? "known" : "fresh";
   function wire() {
@@ -1319,28 +1456,61 @@
     }), addEventListener("popstate", () => {
       let f = location.hash.slice(1);
       ["fresh", "learning", "known"].includes(f) && filter !== f && setFilter(f), go(tabOf(location.pathname));
-    }), el("#d2").addEventListener("click", (e) => {
+    });
+    let d2 = el("#d2");
+    d2.addEventListener("click", (e) => {
       let t = e.target, f = t.closest("[data-f]");
       if (f) return setFilter(f.dataset.f);
-      let p = t.closest("[data-pref]");
-      if (p) return void setPref(p.dataset.pref, JSON.parse(p.dataset.v));
+      let cell = t.closest(".heat [data-day]");
+      if (cell) {
+        let d = Number(cell.dataset.day);
+        setDay(day === d ? null : d), el(`.heat [data-day="${d}"]`)?.focus({ preventScroll: !0 });
+        return;
+      }
+      if (t.closest("[data-clear-day]"))
+        return setDay(null), el('.heat [tabindex="0"]')?.focus({ preventScroll: !0 });
+      if (t.closest("[data-jumps]")) return openJumps();
+      let j = t.closest("[data-jump]");
+      if (j)
+        return e.preventDefault(), jump(j.dataset.jump);
       let w = wordOf(t);
       if (w) {
         if (active = w.w, roving(), t.closest("[data-cycle]")) return void setStatus(w, next(w.s));
         t.closest("a, button") || openSheet(w);
       }
     });
+    let cover = el("#d2-cover"), dayAt = (t) => t?.closest?.(".heat [data-day]");
+    cover.addEventListener("pointerover", (e) => {
+      let c = dayAt(e.target);
+      c && showDay(Number(c.dataset.day));
+    }), cover.addEventListener("pointerout", (e) => {
+      dayAt(e.target) && !dayAt(e.relatedTarget) && showDay(day);
+    }), cover.addEventListener("focusin", (e) => {
+      let c = dayAt(e.target);
+      c && showDay(Number(c.dataset.day));
+    }), cover.addEventListener("focusout", (e) => {
+      dayAt(e.relatedTarget) || showDay(day);
+    }), cover.addEventListener("keydown", (e) => {
+      let c = dayAt(e.target), step = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }[e.key];
+      if (!c || !step) return;
+      e.preventDefault();
+      let to = el(`.heat [data-day="${Number(c.dataset.day) + step}"]`);
+      to && (c.tabIndex = -1, to.tabIndex = 0, to.focus());
+    }), document.addEventListener("click", (e) => {
+      let t = e.target;
+      if (t.closest("[data-settings]")) return void src.openSettings?.().catch(() => toast("Open Settings from Chinese Brain\u2019s menu in the toolbar."));
+      let r = t.closest("[data-readings]");
+      if (r) {
+        setSiteReadings(r.dataset.readings);
+        for (let b of document.querySelectorAll("[data-readings]")) b.setAttribute("aria-pressed", String(b === r));
+      }
+    });
     let q = el("#d2-q");
     q.addEventListener("input", () => {
-      query = q.value, shown = FIRST, render(!1);
+      query = q.value, render(!1);
     }), el("#d2-sort").addEventListener("change", (e) => {
-      sort = e.target.value, shown = FIRST, render(!1);
-    }), new IntersectionObserver(
-      (es) => {
-        tab === "words" && es.some((x) => x.isIntersecting) && visible.length > shown && (shown += MORE, render());
-      },
-      { rootMargin: "600px" }
-    ).observe(el("#d2-sentinel")), document.addEventListener("keydown", (e) => {
+      sort = e.target.value, render(!1);
+    }), document.addEventListener("keydown", (e) => {
       if (tab !== "words" || e.metaKey || e.ctrlKey || e.altKey) return;
       let t = e.target, typing = t.closest("input, textarea, select, [contenteditable]");
       if (document.querySelector("dialog[open]:not(#d2-sheet)")) return;
@@ -1351,6 +1521,10 @@
       }
       if (typing) {
         t === q && (e.key === "ArrowDown" || e.key === "Enter") && visible.length ? (e.preventDefault(), active = visible[0].w, roving(), itemEl(active)?.focus()) : t === q && e.key === "Escape" && q.value && (q.value = "", query = "", render(!1));
+        return;
+      }
+      if (e.key === "Escape" && !sheet2 && day != null) {
+        setDay(null);
         return;
       }
       let w = sheet2 ? data.words.find((x) => x.w === sheetWord) : t.closest("#d2-list [data-w]") ? wordOf(t) : void 0;
@@ -1375,13 +1549,30 @@
       let st = t.closest("[data-stamp]");
       if (st) return void setStatus(w, st.dataset.stamp);
       if (t.closest("[data-remove]")) return void remove(w);
+    });
+    let jumps = el("#d2-jump");
+    jumps.addEventListener("click", (e) => {
+      let t = e.target, b = t.closest("[data-jump]");
+      (t === jumps || b) && jumps.close(), b && jump(b.dataset.jump);
+    });
+    let bar = el("#d2-bar");
+    new ResizeObserver(() => d2.style.setProperty("--bar-h", `${bar.offsetHeight}px`)).observe(bar), sheet.addEventListener("cancel", (e) => {
+      e.preventDefault(), closeSheet();
+    }), sheet.addEventListener("keydown", (e) => {
+      if (e.key !== "Tab") return;
+      let all = [...sheet.querySelectorAll("button, a[href]")].filter((x) => !x.disabled && x.offsetParent), [first, last] = [all[0], all[all.length - 1]];
+      e.shiftKey && document.activeElement === first ? (e.preventDefault(), last?.focus()) : !e.shiftKey && document.activeElement === last && (e.preventDefault(), first?.focus());
     }), sheet.addEventListener("close", () => {
       sheetWord = "", itemEl(active)?.focus({ preventScroll: !0 });
     }), onPron(() => {
       render(), renderShelf();
       let w = data.words.find((x) => x.w === sheetWord);
       w && renderSheet(w);
-    }), addEventListener("resize", () => tab === "words" && renderCover()), el("#d2-exportNew").addEventListener("click", () => exportNew((text) => download(`chinese-brain-${today()}.tsv`, text, TSV))), el("#d2-copyNew").addEventListener(
+    });
+    let weeks = weeksShown();
+    addEventListener("resize", () => {
+      tab === "words" && weeks !== weeksShown() && renderCover(), weeks = weeksShown();
+    }), el("#d2-exportNew").addEventListener("click", () => exportNew((text) => download(`chinese-brain-${today()}.tsv`, text, TSV))), el("#d2-copyNew").addEventListener(
       "click",
       () => exportNew(async (text) => {
         await navigator.clipboard.writeText(text), toast("Copied.");
@@ -1417,7 +1608,7 @@
   }
   async function start() {
     let main = document.querySelector("main");
-    main.className = "d2-main", document.body.classList.add("d2-page"), (location.hash === "#export" || location.hash === "#import") && history.replaceState(null, "", `${BASE}/import${location.search}`);
+    main.className = "d2-main", document.body.classList.add("d2-page"), (location.hash === "#export" || location.hash === "#import" || location.pathname.replace(/\/$/, "") === `${BASE}/settings`) && history.replaceState(null, "", `${BASE}/import${location.search}`);
     let picked;
     try {
       picked = await pickSource();
@@ -1433,7 +1624,7 @@
     }
     src = picked, document.querySelector("body > header")?.replaceWith(appHeader()), document.body.classList.add("d2-app");
     let f = location.hash.slice(1);
-    ["fresh", "learning", "known"].includes(f) && (filter = f), main.append(frame(), h("dialog", { id: "d2-sheet", class: "sheet" }), h("dialog", { id: "d2-reset-dlg", class: "modal" }), h("div", { id: "d2-toast", class: "toast", role: "status", "aria-live": "polite" })), wire(), data = await src.load(), checkMilestone(), render(!1), go(tabOf(location.pathname)), renderShelf();
+    ["fresh", "learning", "known"].includes(f) && (filter = f), main.append(frame(), h("dialog", { id: "d2-sheet", class: "sheet" }), h("dialog", { id: "d2-reset-dlg", class: "modal" }), h("dialog", { id: "d2-jump", class: "modal", "aria-label": "Jump to" }), h("div", { id: "d2-toast", class: "toast", role: "status", "aria-live": "polite" })), wire(), data = await src.load(), checkMilestone(), render(!1), go(tabOf(location.pathname)), renderShelf();
   }
   start();
 })();
