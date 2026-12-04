@@ -1,5 +1,6 @@
 import { metSentence } from '../shared/context.ts';
 import { shortGloss } from '../shared/gloss.ts';
+import { addStamp } from '../shared/history.ts';
 import { numberedToMarked } from '../shared/pinyin.ts';
 import { dayKeyLocal } from '../shared/time.ts';
 import type { Context, Entry, LogEvent, Status, WordRecord } from '../shared/types.ts';
@@ -75,7 +76,7 @@ export class Store {
       return;
     }
     const rec: WordRecord = prev ?? { w: word, s: status, added: now, updated: now, hist: [], looks: 0, ctx: [] };
-    if (prev?.s !== status) rec.hist.push({ t: now, s: status });
+    if (prev?.s !== status) rec.hist = addStamp(rec.hist, now, status);
     rec.s = status;
     rec.updated = now;
     if (entry) {

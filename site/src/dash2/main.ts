@@ -7,6 +7,7 @@
 import { shownSentence } from '../../../src/shared/context.ts';
 import { buildClaudeExport, exportCount, IMPORT_PROMPT, parseWordList, sourceName } from '../../../src/shared/export.ts';
 import { playStamp } from '../../../src/shared/sounds.ts';
+import { addStamp, settledHistory } from '../../../src/shared/history.ts';
 import { clock } from '../../../src/shared/time.ts';
 import type { SavedSentence, Status, WordRecord } from '../../../src/shared/types.ts';
 import { ago, download, h, today } from '../../../src/pages/common.ts';
@@ -571,7 +572,7 @@ async function setStatus(w: WordRecord, s: Status) {
   if (src.sounds) playStamp(s);
   w.s = s;
   w.updated = Date.now();
-  w.hist = [...(w.hist ?? []), { t: w.updated, s }];
+  w.hist = addStamp(w.hist ?? [], w.updated, s);
   active = w.w;
   redrawWord(w);
   if (sheetWord === w.w) renderSheet(w);
@@ -664,14 +665,12 @@ function renderSheet(w: WordRecord) {
       { class: 'sheet-in' },
       h('div', { class: 'sheet-top' }, h('button', { type: 'button', class: 'sheet-close', 'aria-label': 'Close' }, '×')),
       h('div', { class: 'sheet-hw' }, headword(w, 72)),
-      // the reading once: over the squares when it pairs up with them, else on its own line
-      reading(w) && !([...w.w].length <= 4 && syllables(w)) ? h('p', { class: 'sheet-py' }, reading(w)) : null,
       h('p', { class: `sheet-gl${w.g ? '' : ' none'}`, id: 'd2-sheet-gl' }, w.g || 'No meaning saved'),
       stamps(w),
       w.ctx?.length ? h('section', null, h('h3', { class: 'eyebrow' }, 'Met in'), h('ul', { class: 'mets' }, ...w.ctx.map((c) => h('li', null, h('p', { lang: 'zh-Hant' }, ...marked(c.text, w.w, c.q)), sourceLink(c))))) : null,
       saved.length ? h('section', null, h('h3', { class: 'eyebrow' }, 'Saved for a card'), h('ul', { class: 'mets' }, ...saved.map((s) => h('li', null, h('p', { lang: 'zh-Hant' }, s.zh), s.en ? h('p', { class: 'en' }, s.en) : null)))) : null,
       w.hist?.length
-        ? h('section', null, h('h3', { class: 'eyebrow' }, 'History'), h('ol', { class: 'hist' }, ...[...w.hist].reverse().map((x) => h('li', { class: x.s }, zh(STAMP[x.s]?.zh ?? '?', 'seal'), h('span', null, `${STAMP[x.s]?.en ?? x.s} · ${when(x.t)}`)))))
+        ? h('section', null, h('h3', { class: 'eyebrow' }, 'History'), h('ol', { class: 'hist' }, ...settledHistory(w.hist).reverse().map((x) => h('li', { class: x.s }, zh(STAMP[x.s]?.zh ?? '?', 'seal'), h('span', null, `${STAMP[x.s]?.en ?? x.s} · ${when(x.t)}`)))))
         : null,
       h('p', { class: 'facts' }, w.looks ? `Looked up ${plural(w.looks, 'time')} · ` : '', `Added ${when(w.added)}`),
       h('button', { type: 'button', class: 'btn2 danger', 'data-remove': '' }, 'Remove from list'),
@@ -1076,6 +1075,23 @@ function wire() {
     // Esc lets go of the day chosen on the heatmap.
     if (e.key === 'Escape' && !sheet && day != null) {
       setDay(null);
+      return;
+    }
+    // Left and Right: the next filter (All · Fresh · Learning · Known); the heatmap's days take them first.
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !sheet && !e.defaultPrevented && !e.shiftKey) {
+      const order: Filter[] = ['all', ...STATUSES.map((x) => x.s)];
+      const to = order[(order.indexOf(filter) + (e.key === 'ArrowRight' ? 1 : order.length - 1)) % order.length];
+      e.preventDefault();
+      const inBar = !!t.closest('#d2-filter');
+      const inList = !!t.closest('#d2-list');
+      setFilter(to);
+      if (inBar) document.querySelector<HTMLElement>(`#d2-filter [data-f="${to}"]`)?.focus();
+      else if (inList && visible.length) {
+        // still on a row, so Up and Down go on working
+        if (!visible.some((x) => x.w === active)) active = visible[0].w;
+        roving();
+        itemEl(active)?.focus({ preventScroll: true });
+      }
       return;
     }
     const w = sheet ? data.words.find((x) => x.w === sheetWord) : t.closest('#d2-list [data-w]') ? wordOf(t) : undefined;

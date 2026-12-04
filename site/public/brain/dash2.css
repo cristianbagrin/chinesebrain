@@ -260,8 +260,10 @@ body.d2-app > footer { margin-top: 0; }
 @keyframes press { 0% { transform: scale(0.86); } 40% { transform: scale(1.05); } 100% { transform: none; } }
 @keyframes ink { from { opacity: 0.6; transform: scale(1); } to { opacity: 0; transform: scale(1.4); } }
 .stamps.big { gap: 8px; margin: 18px 0 4px; }
-.stamps.big .stamp { flex: 1; width: auto; height: 56px; gap: 2px; border-radius: 14px; font-size: 20px; grid-auto-flow: row; }
-.stamp-en { font: 600 12px/1 var(--ui); }
+.stamps.big .stamp { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; width: auto; height: 68px; padding: 0 8px; border: 1.5px solid var(--hair2); border-radius: 14px; font-size: 22px; }
+.stamps.big .stamp > * { display: block; line-height: 1; }
+.stamps.big .stamp[aria-pressed='true'] { border-color: var(--fill); box-shadow: none; }
+.stamp-en { font: 600 12.5px/1 var(--ui); letter-spacing: 0.01em; }
 
 /* ---------- The list: rows by month (or day), each heading held under the bar while its rows pass ---------- */
 .listwrap { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 20px; }
@@ -304,7 +306,9 @@ body.d2-app > footer { margin-top: 0; }
   .listing .row-zh { font-size: 28px; }
   .listing .row-zh.long { font-size: 21px; }
   .listwrap:has(.rail:not(:empty)) { grid-template-columns: minmax(0, 1fr) 156px; }
-  .rail:not(:empty) { position: sticky; top: calc(var(--bar-h, 64px) + 4px); display: flex; flex-direction: column; gap: 2px; max-height: calc(100vh - var(--bar-h, 64px) - 24px); overflow: auto; padding: 8px 4px 8px 0; }
+  .rail:not(:empty) { position: sticky; top: calc(var(--bar-h, 64px) + 4px); display: flex; flex-direction: column; gap: 2px; max-height: calc(100vh - var(--bar-h, 64px) - 24px); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; padding: 8px 4px 8px 0; }
+  /* no scrollbar: a classic one (a mouse plugged in) narrowed the rail and added a second, sideways one */
+  .rail::-webkit-scrollbar { display: none; }
   .rail .eyebrow { margin: 4px 10px 8px; }
   .rail a { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; color: var(--ink2); font-size: 14.5px; text-decoration: none; white-space: nowrap; transition: background 0.16s, color 0.16s; }
   .rail a:hover { color: var(--ink); background: color-mix(in srgb, var(--well) 60%, transparent); }
@@ -361,7 +365,7 @@ body.d2-app > footer { margin-top: 0; }
 /* ---------- One word: a small window in the middle ---------- */
 .sheet {
   position: fixed; inset: 0; width: min(520px, calc(100vw - 32px)); max-width: none; max-height: min(760px, calc(100dvh - 48px)); margin: auto; padding: 0;
-  border: 0; border-radius: 26px; background: var(--raised); color: var(--ink); box-shadow: var(--deep); overflow: auto; overscroll-behavior: contain;
+  border: 0; border-radius: 26px; background: var(--raised); color: var(--ink); box-shadow: var(--deep); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--hair2) transparent;
   font: 16px/1.5 var(--ui);
 }
 .sheet[open] { animation: win-in 0.26s var(--ease); }
@@ -378,7 +382,6 @@ body.d2-app > footer { margin-top: 0; }
 .sheet-close { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--well); color: var(--ink2); font-size: 24px; line-height: 1; cursor: pointer; }
 .sheet-hw { display: flex; justify-content: center; margin: 4px 0 10px; }
 .sheet-hw .hw { text-align: center; }
-.sheet-py { margin: 0; text-align: center; font-size: 17px; color: var(--ink2); }
 .sheet-gl { margin: 6px 0 0; text-align: center; font: 600 20px/1.35 var(--display); overflow-wrap: anywhere; }
 .sheet section { margin-top: 26px; }
 .sheet section .eyebrow { margin-bottom: 10px; }

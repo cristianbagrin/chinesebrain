@@ -1,5 +1,6 @@
 // Where the list lives: the extension in this browser (through src/content/bridge.ts), the account
 // on the server (cb.js's api), or, on staging and locally, a made-up list for trying the page.
+import { addStamp } from '../../../src/shared/history.ts';
 import type { PagePrefs } from '../../../src/shared/page-prefs.ts';
 import type { LogEvent, SavedSentence, Status, WordRecord } from '../../../src/shared/types.ts';
 import { chunks, resetChanges, storedRecord } from './model.ts';
@@ -171,7 +172,7 @@ export async function accountSource(): Promise<Source> {
     setStatus: (w, status) => {
       const old = words.get(w.w);
       const now = Date.now();
-      return put(status && old ? { ...old, s: status, updated: now, hist: [...(old.hist ?? []), { t: now, s: status }] } : null, w.w);
+      return put(status && old ? { ...old, s: status, updated: now, hist: addStamp(old.hist ?? [], now, status) } : null, w.w);
     },
     stored: async (word) => words.get(word) ?? null,
     restore: (rec) => put({ ...storedRecord(rec), updated: Date.now() }, rec.w),
@@ -238,7 +239,7 @@ export function fixtureSource(data: Data, kind: { email?: string; importable?: b
       await pause();
       const now = Date.now();
       words = status
-        ? words.map((x) => (x.w === w.w ? { ...x, s: status, updated: now, hist: [...x.hist, { t: now, s: status }] } : x))
+        ? words.map((x) => (x.w === w.w ? { ...x, s: status, updated: now, hist: addStamp(x.hist, now, status) } : x))
         : words.filter((x) => x.w !== w.w);
     },
     stored: async (word) => words.find((x) => x.w === word) ?? null,

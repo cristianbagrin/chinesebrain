@@ -447,6 +447,13 @@ button.help:focus-visible { outline: 2px solid var(--help-accent, #c8202f); outl
           mark(b.dataset.v), s[key] = b.dataset.v, save({ [key]: b.dataset.v }), key === "hoverMode" && syncSite();
         });
     }
+    let pronButtons = [...$("pronSeg").querySelectorAll("button")], markPron = () => pronButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === (s.pinyin ? s.pron : "off"))));
+    markPron();
+    for (let b of pronButtons)
+      b.addEventListener("click", () => {
+        let change = b.dataset.v === "off" ? { pinyin: !1 } : { pinyin: !0, pron: b.dataset.v };
+        Object.assign(s, change), markPron(), save(change);
+      });
     let syncColors = () => {
     }, syncSite = () => {
     }, tab = tabs[0], showStats = async () => {

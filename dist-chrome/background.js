@@ -692,6 +692,15 @@
 
   // src/background/store.ts
   init_browser_shim();
+
+  // src/shared/history.ts
+  init_browser_shim();
+  function addStamp(hist, t, s) {
+    let out = [...hist], last = out[out.length - 1];
+    return last && t - last.t < 6e5 && t >= last.t && out.pop(), out[out.length - 1]?.s !== s && out.push({ t, s }), out;
+  }
+
+  // src/background/store.ts
   async function storedKeys(prefix) {
     let local = import_browser_polyfill_min.default.storage.local;
     try {
@@ -734,7 +743,7 @@
         return;
       }
       let rec = prev ?? { w: word, s: status, added: now, updated: now, hist: [], looks: 0, ctx: [] };
-      prev?.s !== status && rec.hist.push({ t: now, s: status }), rec.s = status, rec.updated = now, entry && (rec.p = numberedToMarked(entry.tw || entry.py), rec.g = shortGloss(entry)), ctx && addContext(rec, ctx), this.words.set(word, rec), await import_browser_polyfill_min.default.storage.local.set({ ["w:" + word]: rec });
+      prev?.s !== status && (rec.hist = addStamp(rec.hist, now, status)), rec.s = status, rec.updated = now, entry && (rec.p = numberedToMarked(entry.tw || entry.py), rec.g = shortGloss(entry)), ctx && addContext(rec, ctx), this.words.set(word, rec), await import_browser_polyfill_min.default.storage.local.set({ ["w:" + word]: rec });
     }
     /** A deliberate lookup (click, or a popup that stayed open). */
     async looked(word, src, url, ctx) {

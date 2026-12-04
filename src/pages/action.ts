@@ -86,6 +86,19 @@ async function init() {
     }
   }
 
+  // Pronunciation: 注音, pinyin, or none (off is the old "pronunciation over the words" switch).
+  const pronButtons = [...$('pronSeg').querySelectorAll<HTMLButtonElement>('button')];
+  const markPron = () => pronButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === (s.pinyin ? s.pron : 'off'))));
+  markPron();
+  for (const b of pronButtons) {
+    b.addEventListener('click', () => {
+      const change: Partial<Settings> = b.dataset.v === 'off' ? { pinyin: false } : { pinyin: true, pron: b.dataset.v as Settings['pron'] };
+      Object.assign(s, change);
+      markPron();
+      void save(change);
+    });
+  }
+
   let syncColors = () => {};
   let syncSite = () => {};
   const tab = tabs[0];

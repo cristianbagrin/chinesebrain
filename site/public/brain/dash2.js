@@ -299,6 +299,19 @@
     }
   }
 
+  // src/shared/history.ts
+  function addStamp(hist, t, s) {
+    let out = [...hist], last = out[out.length - 1];
+    return last && t - last.t < 6e5 && t >= last.t && out.pop(), out[out.length - 1]?.s !== s && out.push({ t, s }), out;
+  }
+  function settledHistory(hist) {
+    let runs = [], sorted2 = [...hist].sort((a, b) => a.t - b.t);
+    return sorted2.forEach((x, i) => {
+      let next2 = sorted2[i + 1];
+      (!next2 || next2.t - x.t >= 6e5) && runs.push(x);
+    }), runs.filter((x, i) => i === 0 || runs[i - 1].s !== x.s);
+  }
+
   // src/shared/keys.ts
   var NAMES = {
     alt: ["Alt", "\u2325 Option"],
@@ -835,7 +848,7 @@
       load: async () => (await push([]), { words: [...words.values()].map((w) => ({ ...w, ctx: w.ctx ?? [], hist: w.hist ?? [] })), logs: [], saved: Object.fromEntries(saved) }),
       setStatus: (w, status) => {
         let old = words.get(w.w), now = Date.now();
-        return put(status && old ? { ...old, s: status, updated: now, hist: [...old.hist ?? [], { t: now, s: status }] } : null, w.w);
+        return put(status && old ? { ...old, s: status, updated: now, hist: addStamp(old.hist ?? [], now, status) } : null, w.w);
       },
       stored: async (word2) => words.get(word2) ?? null,
       restore: (rec) => put({ ...storedRecord(rec), updated: Date.now() }, rec.w),
@@ -873,7 +886,7 @@
       async setStatus(w, status) {
         await pause();
         let now = Date.now();
-        words = status ? words.map((x) => x.w === w.w ? { ...x, s: status, updated: now, hist: [...x.hist, { t: now, s: status }] } : x) : words.filter((x) => x.w !== w.w);
+        words = status ? words.map((x) => x.w === w.w ? { ...x, s: status, updated: now, hist: addStamp(x.hist, now, status) } : x) : words.filter((x) => x.w !== w.w);
       },
       stored: async (word2) => words.find((x) => x.w === word2) ?? null,
       async restore(rec) {
@@ -1210,7 +1223,7 @@
   async function setStatus(w, s) {
     if (w.s === s) return;
     let runBefore = streak(data.words), firstToday = !heat(data.words, 1)[0], before = headline(counts(data.words));
-    kept.has(w.w) || kept.set(w.w, w.updated), src.sounds && playStamp(s), w.s = s, w.updated = Date.now(), w.hist = [...w.hist ?? [], { t: w.updated, s }], active = w.w, redrawWord(w), sheetWord === w.w && renderSheet(w);
+    kept.has(w.w) || kept.set(w.w, w.updated), src.sounds && playStamp(s), w.s = s, w.updated = Date.now(), w.hist = addStamp(w.hist ?? [], w.updated, s), active = w.w, redrawWord(w), sheetWord === w.w && renderSheet(w);
     for (let b of document.querySelectorAll(`[data-w="${CSS.escape(w.w)}"] .pill, .sheet .stamp.${s}`)) b.classList.add("press");
     el("#d2-cover .heat .today")?.classList.add("press"), firstToday && el("#d2-run")?.classList.add("press");
     let after = headline(counts(data.words));
@@ -1259,13 +1272,11 @@
         { class: "sheet-in" },
         h("div", { class: "sheet-top" }, h("button", { type: "button", class: "sheet-close", "aria-label": "Close" }, "\xD7")),
         h("div", { class: "sheet-hw" }, headword(w, 72)),
-        // the reading once: over the squares when it pairs up with them, else on its own line
-        reading(w) && !([...w.w].length <= 4 && syllables(w)) ? h("p", { class: "sheet-py" }, reading(w)) : null,
         h("p", { class: `sheet-gl${w.g ? "" : " none"}`, id: "d2-sheet-gl" }, w.g || "No meaning saved"),
         stamps(w),
         w.ctx?.length ? h("section", null, h("h3", { class: "eyebrow" }, "Met in"), h("ul", { class: "mets" }, ...w.ctx.map((c) => h("li", null, h("p", { lang: "zh-Hant" }, ...marked(c.text, w.w, c.q)), sourceLink(c))))) : null,
         saved.length ? h("section", null, h("h3", { class: "eyebrow" }, "Saved for a card"), h("ul", { class: "mets" }, ...saved.map((s) => h("li", null, h("p", { lang: "zh-Hant" }, s.zh), s.en ? h("p", { class: "en" }, s.en) : null)))) : null,
-        w.hist?.length ? h("section", null, h("h3", { class: "eyebrow" }, "History"), h("ol", { class: "hist" }, ...[...w.hist].reverse().map((x) => h("li", { class: x.s }, zh(STAMP2[x.s]?.zh ?? "?", "seal"), h("span", null, `${STAMP2[x.s]?.en ?? x.s} \xB7 ${when(x.t)}`))))) : null,
+        w.hist?.length ? h("section", null, h("h3", { class: "eyebrow" }, "History"), h("ol", { class: "hist" }, ...settledHistory(w.hist).reverse().map((x) => h("li", { class: x.s }, zh(STAMP2[x.s]?.zh ?? "?", "seal"), h("span", null, `${STAMP2[x.s]?.en ?? x.s} \xB7 ${when(x.t)}`))))) : null,
         h("p", { class: "facts" }, w.looks ? `Looked up ${plural(w.looks, "time")} \xB7 ` : "", `Added ${when(w.added)}`),
         h("button", { type: "button", class: "btn2 danger", "data-remove": "" }, "Remove from list")
       )
@@ -1525,6 +1536,13 @@
       }
       if (e.key === "Escape" && !sheet2 && day != null) {
         setDay(null);
+        return;
+      }
+      if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !sheet2 && !e.defaultPrevented && !e.shiftKey) {
+        let order = ["all", ...STATUSES.map((x) => x.s)], to = order[(order.indexOf(filter) + (e.key === "ArrowRight" ? 1 : order.length - 1)) % order.length];
+        e.preventDefault();
+        let inBar = !!t.closest("#d2-filter"), inList = !!t.closest("#d2-list");
+        setFilter(to), inBar ? document.querySelector(`#d2-filter [data-f="${to}"]`)?.focus() : inList && visible.length && (visible.some((x) => x.w === active) || (active = visible[0].w), roving(), itemEl(active)?.focus({ preventScroll: !0 }));
         return;
       }
       let w = sheet2 ? data.words.find((x) => x.w === sheetWord) : t.closest("#d2-list [data-w]") ? wordOf(t) : void 0;
