@@ -99,7 +99,7 @@ export async function writeBack(env: Env, brain: Brain, files: E.Files, day: str
   const from = full ? '0000-00-00' : E.plus((await meta(env, 'brain_back_day')) ?? day, -2);
   const st = E.kwStatus(E.loadKw(files));
   // also every L inside its 14-day hold: if the extension marked it K, Plus's L goes back too (backPlan's `hold`)
-  const holdFrom = E.plus(day, -14), hold = new Set([...st].filter(([, [s, d]]) => s === 'L' && E.cmp(d, holdFrom) >= 0).map(([w]) => w));
+  const holdFrom = E.plus(day, -14), cards = E.cardWords(files), hold = new Set([...st].filter(([w, [s, d]]) => s === 'L' && E.cmp(d, holdFrom) >= 0 && cards.has(w)).map(([w]) => w));
   const want = [...st].filter(([w, [s, d]]) => (s === 'K' || s === 'L') && (E.cmp(d, from) >= 0 || hold.has(w))).slice(0, full ? 5000 : 400);
   if (!want.length) return void (await setMeta(env, 'brain_back_day', day).run());
   // every 台/臺 form of each word: the extension keeps the dictionary's headword (臺北), Plus writes 台

@@ -167,3 +167,13 @@ test('新 both ways: a queued word the extension never had goes there as fresh; 
   assert.deepEqual(r.add.map((x) => x.w), ['領養']);
   assert.deepEqual(r.drop, ['散步']);
 });
+
+test('E2: the 14-day hold keeps a carded word at L; an L he set himself in Chinese Brain gives way to his K', () => {
+  const day = '2026-12-04', since = T('2026-12-03T14:00:00Z'), now = T('2026-12-04T14:00:00Z'), pm = T('2026-12-04T06:00:00Z');
+  const files: E.Files = new Map([[E.LOG, HEAD + '2026-12-01\t表示\tcard\t-\t\n'], [E.KW, '一起\tL\t2026-12-04\n表示\tL\t2026-12-01\n']]);
+  const rec = (w: string) => ({ w, s: 'known', updated: pm, added: 1, hist: [{ t: pm, s: 'known' }], looks: 0, ctx: [] });
+  E.merge(files, [exportText([{ k: 'w:一起', v: rec('一起') }, { k: 'w:表示', v: rec('表示') }], since, now, () => 'L').text], day);
+  assert.match(files.get(E.KW)!, /一起\tK\t2026-12-04/); // a demo stamp's L, then his K: K
+  assert.match(files.get(E.KW)!, /表示\tL\t2026-12-01/); // carded three days ago: still L for now
+  assert.deepEqual([...E.cardWords(files)], ['表示']);
+});

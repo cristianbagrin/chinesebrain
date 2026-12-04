@@ -1188,11 +1188,17 @@ function brainEntry(r: BrainRow, q: Queue, status: Map<string, [string, string]>
   return [q.add(lane, w, r.pinyin.trim(), shortGloss(meaning), sources), null];
 }
 
+/** The words Plus teaches with a card (his Anki collection's targets and the cards filed in the log): the only L words
+ *  the 14-day hold keeps at L when Chinese Brain says K. 一起, Dec 4 2026: an L a demo stamped (K since September) and
+ *  his K right after it kept being sent back. */
+export function cardWords(files: Files) {
+  return new Set([...ankiTargets(files), ...readLog(files).filter((r) => r.kind === 'card').map((r) => key(r.target))]);
+}
 /** words.py merge: Chinese Brain exports (their texts, oldest first) into known-words.txt and the queue. */
 export function merge(files: Files, exports: string[], today: string) {
   const l = loadKw(files);
   const q = loadQueue(files);
-  const cards = new Set([...ankiTargets(files), ...readLog(files).filter((r) => r.kind === 'card').map((r) => key(r.target))]);
+  const cards = cardWords(files);
   const log: Record<string, string[]> = { added: [], flipped: [], removed: [], kept_L: [], file_newer: [], dequeued: [], repeat: [], saved: [], queued: [], skipped: [] };
   const cutoff = plus(today, -14);
   const before = kwTotal(l);
@@ -1219,7 +1225,8 @@ export function merge(files: Files, exports: string[], today: string) {
       }
       if (now === 'K') {
         if (!have) { l.push(`${k}\tK\t${date}`); log.added.push(`${k} K`); }
-        else if (have[1] === 'L' && cmp(have[2], cutoff) >= 0) { log.kept_L.push(`${have[0]} (L since ${have[2]})`); continue; }
+        // the 14-day hold is for a word Plus is teaching (it has a card); an L he set himself in Chinese Brain is his to undo
+        else if (have[1] === 'L' && cmp(have[2], cutoff) >= 0 && cards.has(k)) { log.kept_L.push(`${have[0]} (L since ${have[2]})`); continue; }
         else if (have[1] !== 'K') { l[idx.get(k)!] = `${have[0]}\tK\t${date}`; log.flipped.push(`${have[0]} ${have[1]}→K`); }
         if (queued && q.remove(w)) log.dequeued.push(`${w} (${name})`);
       } else if (now === 'L') {
