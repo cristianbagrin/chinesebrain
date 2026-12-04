@@ -199,6 +199,11 @@ html.opt-on .opt:not(.kept){animation:opt-in .14s var(--ease) both}
   .seg button[aria-selected="true"]::after{content:'';width:6px;height:6px;margin-top:-3px;border-right:1.6px solid var(--ink-3);border-bottom:1.6px solid var(--ink-3);transform:rotate(45deg);transition:transform .16s var(--ease)}
   .seg.open button[aria-selected="true"]::after{transform:translateY(4px) rotate(-135deg)}
   .seg button[aria-selected="true"] .dot{position:static;margin-left:-2px}
+  /* a hidden tab with news (reviews due, an essay marked) puts its dot beside the chevron; red wins over gold */
+  .seg::after{content:'';display:none;align-self:center;width:7px;height:7px;margin-left:7px;border-radius:50%}
+  .seg:has(button:not([aria-selected="true"]) .dot.gold:not([hidden]))::after{display:block;background:var(--gold);box-shadow:inset 0 0 0 1px var(--gold-edge)}
+  .seg:has(button:not([aria-selected="true"]) .dot:not(.gold):not([hidden]))::after{display:block;background:var(--red);box-shadow:none}
+  .seg.open::after{display:none}
 }
 .tabmenu{position:fixed;top:calc(env(safe-area-inset-top,0px) + var(--bar) - 4px);z-index:30;min-width:180px;display:flex;flex-direction:column;background:var(--surface);border-radius:var(--r);box-shadow:var(--sh-pop);padding:var(--s2);animation:tabmenu-in .16s var(--ease)}
 .tabmenu.out{opacity:0;transition:opacity .16s}

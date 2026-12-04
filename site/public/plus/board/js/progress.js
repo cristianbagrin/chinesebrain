@@ -160,8 +160,11 @@ function PR_chart(){
   const lx=X(last.date), ly=Y(last.v);
   // the forecast: one dotted line from today at his pace; the month's end and the exam are points on it
   let fc='';
+  // a label's real width in its own class (an estimate per character ran ~20% short, and numbers collided on a phone)
+  const MS=document.createElementNS('http://www.w3.org/2000/svg','svg');MS.style.cssText='position:absolute;visibility:hidden;left:0;top:0';el.appendChild(MS);
+  const tw=(t,cls='pr-pv')=>{const x=document.createElementNS('http://www.w3.org/2000/svg','text');x.setAttribute('class',cls);x.textContent=t;MS.appendChild(x);const w=x.getComputedTextLength();x.remove();return w;};
   // labels placed so far, as [left,right,top,bottom]: a point's number that would sit on another is left out (phones)
-  const boxes=[],tw=t=>t.length*7.4*k,free=b=>!boxes.some(o=>b[0]<o[1]+2&&b[1]>o[0]-2&&b[2]<o[3]&&b[3]>o[2]);
+  const boxes=[],free=b=>!boxes.some(o=>b[0]<o[1]+2&&b[1]>o[0]-2&&b[2]<o[3]&&b[3]>o[2]);
   const C=S.map((p,i)=>({x:X(p.date),y:Y(p.v),t:'pt',i}));
   if(F){
     const endD=x1, endV=Math.round((+D.total||0)+F.rate*days(T,endD));
@@ -170,8 +173,8 @@ function PR_chart(){
     [[ME,false],[exam,true]].forEach(([q,isEx])=>{if(!q)return;const x=X(q.date),y=Y(q.v);
       fc+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(4.6*k)}" class="pr-end"/>`;
       const lab='≈'+HB_fmt(PR_r10(q.v));
-      if(isEx){boxes.push([x-14*k-tw(lab),x-14*k,y-9*k-14*k,y-9*k+3]);fc+=`<text x="${f1(x-14*k)}" y="${f1(y-9*k)}" text-anchor="end" class="pr-fv">≈${HB_fmt(PR_r10(q.v))}</text>`;}
-      else if(!exam||X(exam.date)-x>90*k) boxes.push([x-tw(lab)/2,x+tw(lab)/2,y-14*k-13*k,y-14*k+3]),fc+=`<text x="${f1(x)}" y="${f1(y-14*k)}" text-anchor="middle" class="pr-fv sm">≈${HB_fmt(PR_r10(q.v))}</text>`;
+      if(isEx){boxes.push([x-14*k-tw(lab,'pr-fv'),x-14*k,y-9*k-14*k,y-9*k+3]);fc+=`<text x="${f1(x-14*k)}" y="${f1(y-9*k)}" text-anchor="end" class="pr-fv">≈${HB_fmt(PR_r10(q.v))}</text>`;}
+      else if(!exam||X(exam.date)-x>90*k) boxes.push([x-tw(lab,'pr-fv sm')/2,x+tw(lab,'pr-fv sm')/2,y-14*k-13*k,y-14*k+3]),fc+=`<text x="${f1(x)}" y="${f1(y-14*k)}" text-anchor="middle" class="pr-fv sm">≈${HB_fmt(PR_r10(q.v))}</text>`;
       C.push({x,y,t:'fc',date:q.date,v:q.v,exam:isEx});});
   }
   // the goals: gold circles; filled where he passed one, hollow where his pace meets the next
