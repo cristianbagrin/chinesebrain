@@ -30,3 +30,10 @@ test('reads the status from a minimal system', () => {
   ]);
   assert.match(E.statusText(files, '2026-11-20'), /\S/);
 });
+
+test('a second try at a test patches only the items it names', () => {
+  const prev = [{ target: 'a' }, { target: 'b' }, { target: 'c' }];
+  assert.deepEqual(E.patchItems(prev, { fix: { '2': { target: 'B' }, '3': null }, add: [{ target: 'd' }] }), [{ target: 'a' }, { target: 'B' }, { target: 'd' }]);
+  assert.deepEqual(E.patchItems(prev, {}), prev);
+  assert.deepEqual(E.patchItems(prev, { items: [{ target: 'x' }] }), [{ target: 'x' }]);
+});

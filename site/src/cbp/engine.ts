@@ -863,6 +863,19 @@ export function dailyPlan(files: Files, today: string, o: { short?: boolean; dri
 
 /** What a written test leaves out of its plan (nothing: []): a planned target missing, an R word or a word he
  *  failed to recognize written as something he says, a retest given a kind that doesn't move its schedule. */
+/** A second try at a test sends only what it fixed: {fix: {"3": item | null}, add: [items]} applied to the first try's
+ *  items (numbers from 1; null drops the item). A whole {items: [...]} is taken as it is. */
+export function patchItems(prev: Record<string, unknown>[], out: Record<string, unknown>): Record<string, unknown>[] {
+  if (Array.isArray(out.items)) return out.items as Record<string, unknown>[];
+  const fix = (out.fix && typeof out.fix === 'object' ? out.fix : {}) as Record<string, unknown>;
+  const items: (Record<string, unknown> | null)[] = prev.map((it, i) => {
+    const f = fix[String(i + 1)];
+    return f === undefined ? it : f && typeof f === 'object' ? (f as Record<string, unknown>) : null;
+  });
+  const add = Array.isArray(out.add) ? (out.add as unknown[]).filter((x): x is Record<string, unknown> => !!x && typeof x === 'object') : [];
+  return [...items.filter((x): x is Record<string, unknown> => !!x), ...add];
+}
+
 export function planProblems(slots: Slot[], doc: TestDoc) {
   const items = [...(doc.items ?? [])], problems: string[] = [];
   for (const s of slots) {

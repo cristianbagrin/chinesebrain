@@ -319,7 +319,7 @@ async function gradeOne(env: Env, it: Record<string, unknown>, a: Record<string,
 }
 
 /** What a test is written from: his rules (chinese.md Part 1, Tests and Voice), where he is (Part 3), the plan. */
-function testPrompt(files: E.Files, today: string, plan: string, problems?: string[]) {
+function testPrompt(files: E.Files, today: string, plan: string) {
   const md = files.get(E.MEMORY) ?? '';
   const part = (a: string, b: string) => {
     const i = md.indexOf(a), j = b ? md.indexOf(b, i + 1) : -1;
@@ -382,7 +382,7 @@ Each item is a JSON object:
 - model: the short answer a Taiwanese friend would give, matching every fact in the ask, in Traditional characters (in English when the ask asks for English). Only words he knows or is learning (the lists above), the target, and words from the ask, hear or read line.
 - check: what a clean answer shows, and which near-misses are partial or none. A synonym or paraphrase in place of the target is none, never fail.
 
-Reply with only {"items": [...]}.${problems?.length ? `\n\nYour last try was refused: ${problems.join('; ')}. Fix exactly that.` : ''}`;
+Reply with only {"items": [...]}.`;
 }
 
 /** A line read by an Azure Taiwan voice: m an 阿伯 (YunJhe), g HsiaoYu, else an 阿姨 (HsiaoChen). */
@@ -470,9 +470,16 @@ export async function writeTest(env: Env, files: E.Files, today: string, said: s
   const slots = E.planItems(files, today, { short, drill, play });
   const plan = E.planText(files, today, slots, { short, drill, play });
   let problems: string[] = [];
+  // A refused first try is not written again from scratch: the second try continues the same conversation, so the long
+  // prompt is read back from the cache (5% of the price) and the writer sends only the items it fixed (E.patchItems).
+  // On Dec 4 a full rewrite for one refused item cost as much as the test itself.
+  const model = await modelFor(env, 'test-model');
+  const msgs: Exclude<ai.Input, string> = [{ role: 'user', content: [{ type: 'text', text: testPrompt(files, today, plan), cache: true }] }];
+  let prev: Record<string, unknown>[] = [];
   for (let tries = 0; tries < 2; tries++) {
-    const out = json((await ai.text(env, await modelFor(env, 'test-model'), testPrompt(files, today, plan, problems), { effort: 'medium', maxTokens: 24000, job: 'daily test' })).text);
-    const doc: { items: Record<string, unknown>[]; id?: string; missed?: number } = { items: Array.isArray(out.items) ? out.items : [] };
+    const raw = (await ai.text(env, model, msgs, { effort: 'medium', maxTokens: 24000, job: 'daily test' })).text;
+    const out = json(raw);
+    const doc: { items: Record<string, unknown>[]; id?: string; missed?: number } = { items: tries ? E.patchItems(prev, out) : Array.isArray(out.items) ? out.items : [] };
     // a lesson's pairs and a drill's open item are set right by code, not asked again
     said.push(...E.drillRepair(files, doc));
     // Order it: tiles cleaned, the model, the accepted orders and the deal set by code; a retest a pass retires, marked
@@ -497,6 +504,8 @@ export async function writeTest(env: Env, files: E.Files, today: string, said: s
     if (problems.length || (missed.length && tries === 0)) {
       problems = [...problems, ...missed, ...unknown.map((u) => `${u}: use words he knows`)];
       said.push(`(first try refused: ${problems.join('; ')})`);
+      prev = doc.items;
+      msgs.push({ role: 'assistant', content: raw }, { role: 'user', content: `Code refused this test: ${problems.join('; ')}. Fix exactly that and nothing else. Item numbers count from 1 in the test as you sent it. Reply with only {"fix": {"<item number>": <the whole corrected item, or null to drop it>}, "add": [<any missing items, in full>]}; items you don't name stay as they are.` });
       continue;
     }
     if (missed.length) said.push(`! sent with: ${missed.join('; ')}`);
