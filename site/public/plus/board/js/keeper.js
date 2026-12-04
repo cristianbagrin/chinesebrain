@@ -53,11 +53,17 @@ function KP_render(D){
 function KP_details(){
   const list=KP_issues(KP.D); if(!list.length) return;
   const asks=new Set(((KP.D.keeper||{}).asks||[]).map(a=>a.w));
-  const row=x=>`<li class="kp-i"><p class="kp-l">${esc(x.line)}</p>${(x.more||[]).length?`<ul class="kp-more">${x.more.map(m=>{
+  const row=x=>`<li class="kp-i"><p class="kp-l">${esc(x.line)}</p>${x.k==='proposal'?`<span class="kp-acts"><button type="button" class="btn-q" data-settle="proposal">Done</button></span>`:''}${(x.more||[]).length?`<ul class="kp-more">${x.more.map(m=>{
       const w=x.k==='ask'?m.split(':')[0]:'';
       return `<li>${x.k==='ask'&&asks.has(w)?`<span class="kp-w zh" lang="zh-Hant">${esc(w)}</span><span class="kp-why">${esc(m.slice(w.length+1).trim())}</span><span class="kp-acts"><button type="button" class="btn-q" data-drop="${esc(w)}">Remove</button><button type="button" class="btn-q" data-keep="${esc(w)}">Keep</button></span>`:zh(m)}</li>`;}).join('')}</ul>`:''}</li>`;
   const el=KP_sheet(`<p class="nt-k">Needs a look</p><ul class="kp-list">${list.map(row).join('')}</ul>`,'Needs a look');
   el.addEventListener('click',async e=>{
+    const s=e.target.closest('[data-settle]');
+    if(s&&!KP.busy){KP.busy=true;s.closest('li.kp-i').classList.add('kp-going');
+      try{render(await KP_api('keeper/answer',{settle:s.dataset.settle}),'live');s.closest('li.kp-i').remove();if(!el.querySelector('.kp-i'))el.hide();}
+      catch(err){s.closest('li.kp-i').classList.remove('kp-going');toast(err.message);}
+      finally{KP.busy=false;}
+      return;}
     const b=e.target.closest('[data-drop],[data-keep]'); if(!b||KP.busy) return;
     const w=b.dataset.drop||b.dataset.keep; KP.busy=true; b.closest('li').classList.add('kp-going');
     try{const D=await KP_api('keeper/answer',{w,drop:!!b.dataset.drop});render(D,'live');b.closest('li').remove();if(!el.querySelector('[data-drop]'))el.hide();}

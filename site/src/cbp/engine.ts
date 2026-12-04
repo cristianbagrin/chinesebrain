@@ -1076,7 +1076,7 @@ export function card(files: Files, word: string, today: string) {
   out.push('Suggested next: ' + q.nextUp.slice(0, 3).map(([w, p, g]) => `${w} (${p} — ${g})`).join(' · '));
   const waiting = waitingTest(readLog(files));
   if (waiting) out.push(`Test ${waiting} is on the board.`);
-  else out.push('The next daily test comes at 10 pm.');
+  else out.push('The next daily test comes at 5:30 am.');
   return out.join('\n');
 }
 

@@ -3,9 +3,9 @@
 //   - he marks a word in the extension → its sync reaches his account (worker.js POST sync) → `poke`
 //   - Plus changes known-words or the queue (a test, an essay, set_known, add_words: plus.ts `change`) → `poke`
 // Cards carded on the board are filed the same way (`fileSoon`): the word turns L, leaves the queue, and Next up refills
-// within a minute (the board re-reads its data each minute) instead of at 10 pm.
+// within a minute (the board re-reads its data each minute) instead of at night.
 // `poke` waits a few seconds so a burst of changes runs once, and a lock keeps two runs from overlapping. The nightly
-// still runs the same steps at 10 pm (and every K and L on Mondays): a safety net if a run here was cut short.
+// still runs the same steps at 5:30 am (and every K and L on Mondays): a safety net if a run here was cut short.
 import * as E from './engine.ts';
 import { loadFiles, getDoc, listDocs, change, today as taipeiToday } from './plus.ts';
 import { readMarks, writeBack, freshBack, saveFiles, putDoc, cursorMayAdvance, meta, setMeta, type Brain, type Env } from './nightly.ts';

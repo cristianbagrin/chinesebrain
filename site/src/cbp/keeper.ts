@@ -70,10 +70,10 @@ export function jobIssues(s: JobState, today: string): Issue[] {
   const late = (name: string, k: string, day: string | undefined, by: string) => {
     if (!day || E.cmp(day, by) < 0) out.push({ k, line: `${name} last ran ${day ? fmt(day) : 'never'}.` });
   };
-  late('The 10 pm job', 'nightly', s.nightly?.day, E.plus(today, -1));
+  late('The night job', 'nightly', s.nightly?.day, E.plus(today, -1));
   late('The morning test job', 'test', s.test?.day, E.plus(today, -1));
   const thisMonth = s.monthlyRun?.day?.slice(0, 7) === today.slice(0, 7) ? s.monthlyRun : null;
-  for (const [r, name, k] of [[s.nightly, 'The 10 pm job', 'nightly!'], [s.test, 'The morning test job', 'test!'], [thisMonth, 'The monthly pass', 'monthly!']] as const) {
+  for (const [r, name, k] of [[s.nightly, 'The night job', 'nightly!'], [s.test, 'The morning test job', 'test!'], [thisMonth, 'The monthly pass', 'monthly!']] as const) {
     // the monthly's own "! " lines are its checks (counted here from the files): only a failed queue review is news
     const b = bangs(r).filter((x) => k !== 'monthly!' || x.startsWith('queue review'));
     if (b.length) out.push({ k, line: `${name} hit ${b.length === 1 ? 'a problem' : `${b.length} problems`}.`, more: b.slice(0, 6) });
@@ -202,14 +202,18 @@ export async function health(env: Env, o: { dry?: boolean; force?: boolean } = {
   const essays = (await listDocs(env as never, 'essays')).map((d) => d.data as Record<string, unknown>);
   const reviewed = new Set((await env.CBP.prepare("SELECT id FROM docs WHERE col = 'reviews'").all<{ id: string }>()).results.map((r) => r.id));
   const now = essayToday(essays);
-  const unmarked = essays.filter((e) => norm(e.text).trim() && String(e.date) < now && !reviewed.has(`d${String(e.day).padStart(3, '0')}`)).map((e) => ({ day: Number(e.day), date: String(e.date) }));
+  // marking began with DAY 49 (Oct 2026): essays before the first one marked never will be, and aren't a stuck job
+  const firstMarked = Math.min(...[...reviewed].map((id) => Number(id.slice(1))).filter((n) => n > 0));
+  const unmarked = essays.filter((e) => norm(e.text).trim() && String(e.date) < now && Number(e.day) > firstMarked && !reviewed.has(`d${String(e.day).padStart(3, '0')}`)).map((e) => ({ day: Number(e.day), date: String(e.date) }));
   const state: JobState = { nightly: await j('nightly'), test: await j('job.test'), live: await j('brain_live'), weekly: await meta(env, 'job.weekly.day'), monthly: await meta(env, 'job.monthly.month'), mtest: await meta(env, 'job.mtest.month'), unmarked, monthlyRun: await j('job.monthly') };
   const rows = (await env.CBP.prepare('SELECT model, job, calls, input, output, cache_read FROM spend WHERE month = ?').bind(today.slice(0, 7)).all<ai.SpendRow>()).results;
   const board = ((await getDoc(env as never, 'board', 'data')) ?? {}) as Record<string, unknown>;
   const issues = [...jobIssues(state, today), ...[budgetIssue(rows, today)].filter((x): x is Issue => !!x), ...queueIssues(files, today, asks)];
   // the monthly pass's proposal (a Part 1–2 rule failing), while it is this month's: nobody saw it on Progress
   const al = board.alerts as { day?: string; list?: string[] } | null;
-  for (const a of al?.list ?? []) if (a.startsWith('Proposal: ') && String(al?.day ?? '').slice(0, 7) === today.slice(0, 7)) issues.push({ k: 'proposal', line: 'The monthly pass proposes a change to your rules.', more: [a.slice(10)] });
+  // one he marked Done (keeper.js) stays away
+  const settled = JSON.parse((await meta(env, 'keeper.settled')) ?? '[]') as string[];
+  for (const a of al?.list ?? []) if (a.startsWith('Proposal: ') && !settled.includes(a) && String(al?.day ?? '').slice(0, 7) === today.slice(0, 7)) issues.push({ k: 'proposal', line: 'The monthly pass proposes a change to your rules.', more: [a.slice(10)] });
   // the queue's ages, for the monthly review
   const seen = JSON.parse((await meta(env, 'keeper.seen')) ?? 'null') as Seen | null;
   const since = seen ? {} : await firstSeen(env);
@@ -233,7 +237,8 @@ async function firstSeen(env: Env) {
 }
 
 /** He answered about a word he added: drop it from the queue, or keep it (never asked again). */
-export async function answer(env: Env, b: { w?: unknown; drop?: unknown }) {
+export async function answer(env: Env, b: { w?: unknown; drop?: unknown; settle?: unknown }) {
+  if (b.settle === 'proposal') return settleProposal(env);
   const w = E.key(String(b.w ?? ''));
   if (!HAN.test(w)) throw new Error('No such word.');
   const today = taipeiToday();
@@ -256,6 +261,18 @@ export async function answer(env: Env, b: { w?: unknown; drop?: unknown }) {
   const issues = (k.issues ?? []).map((x) => (x.k === 'ask' ? { ...x, more: (x.more ?? []).filter((m) => !m.startsWith(w + ':')) } : x)).filter((x) => x.k !== 'ask' || x.more?.length);
   const files = await loadFiles(env as never);
   return putDoc(env, 'board', 'data', { ...E.boardPayload(files, today), keeper: { ...k, issues, asks } }, 'update');
+}
+
+/** He marked the monthly pass's proposal Done (it's in place, or he decided against it): it leaves the health line. */
+async function settleProposal(env: Env) {
+  const board = ((await getDoc(env as never, 'board', 'data')) ?? {}) as Record<string, unknown>;
+  const al = board.alerts as { list?: string[] } | null;
+  const settled = JSON.parse((await meta(env, 'keeper.settled')) ?? '[]') as string[];
+  const now = (al?.list ?? []).filter((a) => a.startsWith('Proposal: '));
+  await setMeta(env, 'keeper.settled', JSON.stringify([...new Set([...settled, ...now])].slice(-12))).run();
+  const k = (board.keeper ?? {}) as { issues?: Issue[] };
+  const files = await loadFiles(env as never);
+  return putDoc(env, 'board', 'data', { ...E.boardPayload(files, taipeiToday()), keeper: { ...k, issues: (k.issues ?? []).filter((x) => x.k !== 'proposal') } }, 'update');
 }
 
 // ---------- focus sprints ----------

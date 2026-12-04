@@ -1,5 +1,5 @@
-// Chinese Brain Plus, Stage 6: the 10 pm job on Cloudflare (a Cron Trigger), which the Mac's chinese-nightly task did
-// with words.py. Every night at 10 pm in Taipei:
+// Chinese Brain Plus, Stage 6: the night job on Cloudflare (a Cron Trigger), which the Mac's chinese-nightly task did
+// with words.py. Every morning at 5:30 in Taipei (10 pm until Dec 4, 2026), after the essay is marked:
 //   1. what he marked in the Chinese Brain extension since last night, from his account, merged (brain.ts)
 //   2. a finished test filed into test-log.tsv; answers the page couldn't grade are graded here (Sonnet)
 //   3. the cards he carded filed, the card kit and the board's numbers rebuilt
@@ -513,8 +513,8 @@ export async function writeTest(env: Env, files: E.Files, today: string, said: s
 }
 
 // ---------- the night ----------
-/** `testOnly` (5:30 am, his call 2026-12-03: "I wanna wake up to a new test"): the finished test filed and today's test
- *  written, nothing else; the 10 pm run then passes `noTest`. */
+/** The 5:30 am run does everything (his calls: 2026-12-03 "I wanna wake up to a new test"; 2026-12-04 the 10 pm run
+ *  folded in). `testOnly`: the finished test filed and a test written, nothing else; `noTest`: everything but the test. */
 export async function nightly(env: Env, brain: Brain | null, o: { day?: string; noTest?: boolean; testOnly?: boolean } = {}) {
   if (o.testOnly) brain = null;
   const day = o.day ?? taipeiToday();
@@ -600,7 +600,8 @@ export async function nightly(env: Env, brain: Brain | null, o: { day?: string; 
   }
   said.push(`${changed} file(s) written`);
   if (!o.testOnly) await snapshot(env, day).catch((e) => said.push(`! snapshot: ${(e as Error).message}`));
-  await env.CBP.batch([setMeta(env, o.testOnly ? 'job.test' : 'nightly', JSON.stringify({ day, at: Date.now(), said }))]);
+  const report = JSON.stringify({ day, at: Date.now(), said });
+  await env.CBP.batch([...(o.testOnly ? [] : [setMeta(env, 'nightly', report)]), ...(o.noTest ? [] : [setMeta(env, 'job.test', report)])]);
   return said;
 }
 

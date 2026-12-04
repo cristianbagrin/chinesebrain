@@ -69,7 +69,7 @@ test('the grader: the last JSON wins, Chinese punctuation by code, a second try 
   const p = gradePrompt({ it, a: { ...it.retry, answer: '我可以錄音嗎？' }, retry: true });
   assert.match(p, /A teacher is about to explain the homework/);
   assert.doesNotMatch(p, /我想錄音|阿姨，你說/);
-  // the board's prompt (test.js) and the 10 pm job's are the same words
+  // the board's prompt (test.js) and the night job's are the same words
   const src = readFileSync(new URL('../site/public/plus/board/js/test.js', import.meta.url), 'utf8');
   const board = new Function('overlayText', src.slice(src.indexOf('function gradePrompt(s){'), src.indexOf('// the answer\'s JSON')) + ';return gradePrompt;')(() => '');
   for (const s of [{ it, a: { ...it.retry, answer: '我可以錄音嗎？' }, retry: true }, { it, a: { ...it, answer: '請問，我可以錄下來嗎？' }, retry: false }]) assert.equal(board(s), gradePrompt(s));

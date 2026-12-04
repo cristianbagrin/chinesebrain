@@ -267,7 +267,7 @@ const TOOLS = [
   { name: 'add_improve', description: "Put an item on his To improve list (the board's Essays page): his words → the natural way, sentence structure or natural phrasing that will keep coming back (never a missing word).", inputSchema: S({ mine: { type: 'string' }, nat: { type: 'string' }, note: { type: 'string' } }, ['mine', 'nat']) },
   { name: 'review_stats', description: 'His reviews (Anki, rebuilt in CBP): cards by state, due today and the backlog, the next days\' forecast, reviews in all.', inputSchema: S({}) },
   { name: 'test', description: "The test on his board now: its items, his answers, grades and times. start: true writes and sends today's test now if none is open (or replaces one he hasn't touched).", inputSchema: S({ start: { type: 'boolean' } }) },
-  { name: 'nightly', description: "The 10 pm job's last report (merged Chinese Brain marks, filed test and cards, the test it sent), the other jobs' last runs (essay marks, weekly, monthly, monthly test) and the monthly checks that failed. run: true runs it now (no_test: true skips writing a test).", inputSchema: S({ run: { type: 'boolean' }, no_test: { type: 'boolean' } }) },
+  { name: 'nightly', description: "The night job's last report (5:30 am) (merged Chinese Brain marks, filed test and cards, the test it sent), the other jobs' last runs (essay marks, weekly, monthly, monthly test) and the monthly checks that failed. run: true runs it now (no_test: true skips writing a test).", inputSchema: S({ run: { type: 'boolean' }, no_test: { type: 'boolean' } }) },
 ];
 
 /** Change files through the engine and keep them: the replaced versions go into history. */

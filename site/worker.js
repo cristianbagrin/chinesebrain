@@ -757,7 +757,7 @@ async function plusMachine(request, env, url) {
     // Cards: the word's mark moves from <u> to <mark>, once (src/cbp/cards.ts markWord; ?dry=1 counts only)
     if (url.pathname === '/api/plus/push/mark-word') return json(await cards.markWord(env, url.searchParams.get('dry') === '1'));
     // (end Cards)
-    // the 10 pm job and the essay corrections, run now (src/cbp/nightly.ts): ?day=YYYY-MM-DD, ?notest=1
+    // the night job (5:30 am) and the essay corrections, run now (src/cbp/nightly.ts): ?day=YYYY-MM-DD, ?notest=1
     if (url.pathname === '/api/plus/push/nightly') return long(async () => nightly.nightly(env, await ownerBrain(env), { day: url.searchParams.get('day') ?? undefined, noTest: url.searchParams.get('notest') === '1' }));
     // his Todoist "Chinese" project as the nightly would read it, closing nothing
     if (url.pathname === '/api/plus/push/todoist') {
@@ -892,7 +892,7 @@ async function api(request, env, path) {
           // (end Cards)
           // a note made on the Cards page joins his collection once reviews live here (src/cbp/anki.ts)
           if (body.col === 'notes' && body.op === 'set') out.anki = await anki.fromBoard(env, String(body.id), body.data).catch((e) => (console.error(e), null));
-          // a card carded on the board is filed within seconds, not at 10 pm (src/cbp/live.ts): Next up refills now
+          // a card carded on the board is filed within seconds, not at night (src/cbp/live.ts): Next up refills now
           if (body.col === 'cards') live.fileSoon(env, waitUntil);
           return out;
         }
@@ -1253,30 +1253,31 @@ const MOVED = { '/welcome': '/brain/guide#welcome', '/brain/welcome': '/brain/gu
 export default {
   // every half hour (one trigger, wrangler.jsonc): the evening nudge; the night jobs at two hours, Taipei time. Nothing polls: each run does what is due and stops, and only work that
   // needs judging calls Claude.
-  //   10 pm  the nightly (src/cbp/nightly.ts): Chinese Brain marks, the finished test filed, cards, the day's test;
-  //          then, if it filed a monthly test, that test's lessons
   //   5 am   yesterday's essay (its day ended at 4) marked with its bookkeeping; then the week's pass over it (tried
   //          Monday to Wednesday until it runs once that week); the month's pass (tried the 1st to the 7th until it runs
   //          once that month); the media sweep
   //   5:30   the monthly test (the 1st to the 7th, until it is sent or skipped; it takes the place of that day's test),
-  //          on its own tick so the 1st's 5 am run isn't carrying the month's pass and the test at once
+  //          on its own tick so the 1st's 5 am run isn't carrying the month's pass and the test at once; then the nightly
+  //          (src/cbp/nightly.ts: Chinese Brain marks, the finished test filed, Todoist, cards, the day's test, the
+  //          snapshot) and, if it filed a monthly test, that test's lessons. (A 10 pm run until Dec 4, 2026: folded in
+  //          once the marks synced live and the test moved to the morning, his call.)
   async scheduled(event, env, ctx) {
     const t = new Date(event.scheduledTime + 8 * 3600e3), hour = t.getUTCHours();
     // Habit: one trigger every half hour (wrangler.jsonc). Each run checks the evening nudge (src/cbp/push.ts); the
-    // night jobs below run only at 10 pm and 5 am, as their own two triggers did before.
+    // night jobs below run only at 5 and 5:30 am.
     if (event.cron === '*/30 * * * *') {
       ctx.waitUntil(push.nudge(env, { now: event.scheduledTime }).then((r) => r && console.log('nudge', JSON.stringify(r)), (e) => console.error('nudge', e)));
-      if (!(hour === 22 && t.getUTCMinutes() < 30) && hour !== 5) return;
+      if (hour !== 5) return;
     }
     // (end Habit)
     const todo = [];
     // each job keeps in meta what it did, so trying it on several days runs it once (jobs.ts)
     // the daily test is written at 5:30 am, after the essay is marked (his call, 2026-12-03: wake up to a new test)
-    if (hour === 22) todo.push(['nightly', () => ownerBrain(env).then((b) => nightly.nightly(env, b, { noTest: true }))], ['monthly-test lessons', () => jobs.afterTest(env)]);
-    else if (t.getUTCMinutes() >= 30) {
+    if (hour !== 5) return; // a run by hand at another hour does nothing
+    if (t.getUTCMinutes() >= 30) {
       // the monthly test, after the month's pass at 5:00; while he's halfway through a test it waits a day (to the 7th)
       if (t.getUTCDate() <= 7) todo.push(['monthly-test', () => jobs.monthlyTest(env)]);
-      todo.push(['test', () => nightly.nightly(env, null, { testOnly: true })]);
+      todo.push(['nightly', () => ownerBrain(env).then((b) => nightly.nightly(env, b))], ['monthly-test lessons', () => jobs.afterTest(env)]);
       // the keeper's health check, after every night job (behind plus.keeper; plain code)
       todo.push(['keeper', () => keeper.health(env)]);
     } else {

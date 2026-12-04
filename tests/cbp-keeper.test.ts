@@ -22,7 +22,7 @@ test('health: nothing to say while every job ran on time', () => {
 test('health: a job that missed its night, its week or its month is named, with its last day', () => {
   const k = (s: KP.JobState, t = TODAY) => KP.jobIssues(s, t).map((x) => x.k);
   assert.deepEqual(k(ok({ nightly: { day: '2026-12-07' } })), ['nightly']);
-  assert.match(KP.jobIssues(ok({ nightly: { day: '2026-12-07' } }), TODAY)[0].line, /10 pm job last ran Dec 7/);
+  assert.match(KP.jobIssues(ok({ nightly: { day: '2026-12-07' } }), TODAY)[0].line, /night job last ran Dec 7/);
   assert.deepEqual(k(ok({ test: null })), ['test']);
   // Thursday: the weekly must have run this Monday; on Tuesday last week's run is still fine
   assert.deepEqual(k(ok({ weekly: '2026-11-30' })), ['weekly']);

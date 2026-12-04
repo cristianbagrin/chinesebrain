@@ -7,7 +7,7 @@
 //   5 am, the 1st   the month, right after its last essay: code freezes the numbers, refills the Test lane, checks the
 //                   pieces agree; Opus writes This month and keeps the Watch list tight (`monthly`); then the monthly
 //                   test, which takes the place of that day's test (`monthlyTest`)
-//   10 pm           after the nightly files a monthly test: its lessons (`afterTest`)
+//   5:30 am         after the nightly files a monthly test: its lessons (`afterTest`)
 // Each keeps what it did in meta (`job.<name>`), which the connector's `nightly` tool shows; every Claude call's
 // tokens go into the D1 table `spend` (ai.ts).
 import * as E from './engine.ts';
@@ -346,7 +346,7 @@ async function checks(env: Env, files: E.Files, today: string) {
   const mk = /last run ([\d-]+)\.\*\*/.exec(md)?.[1];
   if (!mk || E.cmp(mk, E.plus(today, -8)) < 0) out.push(`The weekly essay pass last ran ${mk ?? 'never'}.`);
   const n = JSON.parse((await meta(env, 'nightly')) ?? '{}');
-  if (!n.day || E.cmp(n.day, E.plus(today, -1)) < 0) out.push(`The 10 pm job last ran ${n.day ?? 'never'}.`);
+  if (!n.day || E.cmp(n.day, E.plus(today, -1)) < 0) out.push(`The night job last ran ${n.day ?? 'never'}.`);
   return [...stateChecks(files, today), ...out];
 }
 /** The checks that read only the files (no job times): retests without a right form, last month's monthly test, lanes
@@ -621,7 +621,7 @@ Does the photo show what the stop needs, clearly enough that he can answer from 
   return report(env, 'mtest', [`sent ${sent.title} (${sent.id}), ${sent.items.length} stops`, ...said]);
 }
 
-/** After he finishes a monthly test and the 10 pm job files it: what to learn from his answers, as dated Lessons lines,
+/** After he finishes a monthly test and the night job files it: what to learn from his answers, as dated Lessons lines,
  *  and the result under Runs (monthly-test.md, "After he finishes"). Runs after the nightly; once per test. */
 export async function afterTest(env: Env) {
   const id = await meta(env, 'job.mtest.sent');
