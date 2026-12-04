@@ -143,7 +143,7 @@ Questions or bugs: chris@cristianbagrin.com
 
 Copyright © Cristian Bagrin. All rights reserved.
 
-Data: CC-CEDICT (CC BY-SA 4.0); Taiwan readings from the MOE Revised Mandarin Dictionary via g0v/moedict-data (CC BY-ND 3.0 TW, pinyin only); word frequencies from wordfreq (CC BY-SA 4.0); names and foods from Wikidata (CC0). Font: LXGW WenKai TC (SIL Open Font License 1.1).
+Data: CC-CEDICT (CC BY-SA 4.0); Taiwan readings from the MOE Revised Mandarin Dictionary via g0v/moedict-data (CC BY-ND 3.0 TW, pinyin only); word frequencies from wordfreq (CC BY-SA 4.0); names and foods from Wikidata (CC0). Fonts: Iansui and LXGW WenKai TC (SIL Open Font License 1.1).
 ```
 
 **Categories**: Language Support · Photos, Music & Videos
@@ -347,7 +347,7 @@ Mozilla takes at most 3,000 characters here (`scripts/release-notes.mjs` checks)
 ```
 Build (Node 22): npm ci && npm run build (esbuild bundles src/ + static/ into dist/, not minified). The upload is dist/ zipped by web-ext.
 
-Prebuilt data in static/data: dict (scripts/build_data.py: CC-CEDICT, MOE readings, wordfreq), names (scripts/build_names.py: Wikidata, CC0), examples (scripts/build_examples.py). Font static/fonts/zh*.woff2: LXGW WenKai TC (SIL OFL 1.1, static/fonts/OFL.txt), cut by scripts/build_fonts.py; used only on the extension's pages.
+Prebuilt data in static/data: dict (scripts/build_data.py: CC-CEDICT, MOE readings, wordfreq), names (scripts/build_names.py: Wikidata, CC0), examples (scripts/build_examples.py). Font static/fonts/zh*.woff2: Iansui, bold stamps LXGW WenKai TC (SIL OFL 1.1, static/fonts/OFL.txt), cut by scripts/build_fonts.py; used only on the extension's pages.
 
 Permissions:
 - <all_urls> + content script: hover lookup on any page the user reads.

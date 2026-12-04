@@ -9,7 +9,7 @@ pinyin and punctuation, as WOFF2. Rarer characters fall back to the system's Chi
 Output: static/fonts/zh.woff2 (regular), static/fonts/zh-bold.woff2 (only the name 中文腦 and
 the stamps 新學熟) and static/fonts/OFL.txt (the font's license).
 
-Usage: python3 scripts/build_fonts.py [kai|song|hei|round]   (needs: pip install fonttools brotli)
+Usage: python3 scripts/build_fonts.py [iansui|kai|song|hei|round]   (default iansui)   (needs: pip install fonttools brotli)
 Source fonts are downloaded to .cache/fonts/.
 """
 import gzip
@@ -29,6 +29,10 @@ GF = 'https://raw.githubusercontent.com/google/fonts/main/ofl/'
 
 # Each choice: (regular, bold) as (file, url, weight to pin for variable fonts).
 FONTS = {
+    # Iansui (芫荽): the same hand as WenKai, drawn to Taiwan's Ministry of Education forms (為 真, not 爲 眞). Regular only,
+    # so the few bold characters (BOLD_TEXT, the same shapes in both) stay WenKai Bold.
+    'iansui': (('Iansui-Regular.ttf', GF + 'iansui/Iansui-Regular.ttf', None),
+               ('LXGWWenKaiTC-Bold.ttf', GF + 'lxgwwenkaitc/LXGWWenKaiTC-Bold.ttf', None)),
     'kai': (('LXGWWenKaiTC-Regular.ttf', GF + 'lxgwwenkaitc/LXGWWenKaiTC-Regular.ttf', None),
             ('LXGWWenKaiTC-Bold.ttf', GF + 'lxgwwenkaitc/LXGWWenKaiTC-Bold.ttf', None)),
     'song': (('NotoSerifTC.ttf', GF + 'notoseriftc/NotoSerifTC%5Bwght%5D.ttf', 500),
@@ -40,6 +44,7 @@ FONTS = {
 }
 # Each font's license, shipped next to it (OFL 1.1 asks for the notice to travel with the font).
 LICENSES = {
+    'iansui': GF + 'iansui/OFL.txt',
     'kai': GF + 'lxgwwenkaitc/OFL.txt',
     'song': GF + 'notoseriftc/OFL.txt',
     'hei': GF + 'notosanstc/OFL.txt',
@@ -96,14 +101,16 @@ def build(src: str, weight, text: str, out: str):
 
 
 def main():
-    choice = sys.argv[1] if len(sys.argv) > 1 else 'kai'
+    choice = sys.argv[1] if len(sys.argv) > 1 else 'iansui'
     (rname, rurl, rw), (bname, burl, bw) = FONTS[choice]
     os.makedirs(OUT, exist_ok=True)
     text = ranked_han()[:HAN_COUNT] + ''.join(chr(c) for c in range(0x20, 0x7F)) + PINYIN + PUNCT + BOLD_TEXT
     build(source(rname, rurl), rw, text, os.path.join(OUT, 'zh.woff2'))
     build(source(bname, burl), bw, BOLD_TEXT, os.path.join(OUT, 'zh-bold.woff2'))
-    with open(source(f'LICENSE-{choice}.txt', LICENSES[choice]), encoding='utf8') as f, open(os.path.join(OUT, 'OFL.txt'), 'w', encoding='utf8') as out:
-        out.write(f.read())
+    with open(os.path.join(OUT, 'OFL.txt'), 'w', encoding='utf8') as out:
+        for c in [choice] + (['kai'] if choice == 'iansui' else []):
+            with open(source(f'LICENSE-{c}.txt', LICENSES[c]), encoding='utf8') as f:
+                out.write(f.read() + '\n')
 
 
 if __name__ == '__main__':

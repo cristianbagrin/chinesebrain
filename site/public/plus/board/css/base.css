@@ -19,14 +19,15 @@
   --lane-life:#7D93B8; --lane-tw:#C25B80; --lane-test:#C8962E;
   --on-ink:#FFFFFF; --glass:rgba(250,250,252,.86); --shade:rgba(21,23,28,.10);
 
-  /* type: Latin UI (Inter), display Chinese (words, examples, the list: WenKai), pen Chinese (his writing: WenKai,
-     a touch bigger and thicker). 2026-11-01: fonts baked in (Inter, WenKai, WenKai); the font experiments are gone. */
+  /* type: Latin UI (Inter), display Chinese (words, examples, the list: Iansui), pen Chinese (his writing: Iansui,
+     a touch bigger and thicker). Iansui is WenKai's hand drawn to Taiwan's standard forms (為 真, not 爲 眞; his call
+     2026-12-04); WenKai Bold stays only for single bold seals and stamps, whose characters look the same in both. */
   --latin:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --zh:"LXGW WenKai TC","Noto Sans TC","PingFang TC","Heiti TC",sans-serif;
-  --pen:"LXGW WenKai TC","Noto Sans TC","PingFang TC","Heiti TC",sans-serif;
+  --zh:"Iansui","Noto Sans TC","PingFang TC","Heiti TC",sans-serif;
+  --pen:"Iansui","Noto Sans TC","PingFang TC","Heiti TC",sans-serif;
   --ui:var(--latin);
-  /* his writing in WenKai: bigger than the text around it (--pen-k) and a hair thicker (--pen-stroke, a text stroke,
-     since WenKai only ships 400 and 700). His picks (2026-11-01): 117% on Today, 110% on Essays, 0.25px. Use .pen, or font-size:calc(X * var(--pen-k)) and
+  /* his writing in Iansui: bigger than the text around it (--pen-k) and a hair thicker (--pen-stroke, a text stroke,
+     since Iansui only ships 400). His picks (2026-11-01): 117% on Today, 110% on Essays, 0.25px. Use .pen, or font-size:calc(X * var(--pen-k)) and
      -webkit-text-stroke:var(--pen-stroke) currentColor, on every surface that shows his own Chinese writing. */
   
 }

@@ -3,7 +3,7 @@
  * The colors come from the logo: a red tile, a paper-white 口, ink chopsticks with gold bands.
  * Status colors (新 學 熟) are the ones words wear on every page you read.
  */
-/* Chinese in 楷書, the hand students write in 田字格 squares (LXGW WenKai TC, OFL: fonts/OFL.txt).
+/* Chinese in 楷書, the hand students write in 田字格 squares (Iansui, Taiwan's standard forms; the bold stamps LXGW WenKai TC; OFL: fonts/OFL.txt).
    The 7,000 most common characters; rarer ones fall back to the system's Chinese font. */
 @font-face { font-family: 'CB Zh'; src: url('fonts/zh.woff2') format('woff2'); font-weight: 400; font-display: block; }
 @font-face { font-family: 'CB Zh'; src: url('fonts/zh-bold.woff2') format('woff2'); font-weight: 600 900; font-display: block; unicode-range: U+4E2D, U+6587, U+8166, U+65B0, U+5B78, U+719F; }

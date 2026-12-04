@@ -98,7 +98,7 @@ npm run data                      # CC-CEDICT + MOE readings + frequencies -> st
 python3 scripts/build_examples.py # data-src/examples/ -> static/data/examples.tsv.gz
 python3 scripts/build_names.py    # Wikidata names + foods -> static/data/names.tsv.gz (slow when Wikidata rate-limits)
 pip install fonttools brotli
-python3 scripts/build_fonts.py    # LXGW WenKai TC, 7,000 most common characters -> static/fonts/zh.woff2
+python3 scripts/build_fonts.py    # Iansui, 7,000 most common characters -> static/fonts/zh.woff2
 ```
 
 `tests/youtube-mock/` is a small stand-in for the YouTube player, used to test
@@ -153,7 +153,7 @@ Gemini, on request.
   Only the pinyin field is used, unchanged.
 - Names and foods: [Wikidata](https://www.wikidata.org/), CC0.
 - Word frequencies: [wordfreq](https://github.com/rspeer/wordfreq), CC BY-SA 4.0.
-- Font on the extension's pages: [LXGW WenKai TC](https://github.com/lxgw/LxgwWenkaiTC)
+- Font on the extension's pages: [Iansui](https://github.com/ButTaiwan/iansui) (bold stamps: [LXGW WenKai TC](https://github.com/lxgw/LxgwWenkaiTC))
   (霞鶩文楷), SIL Open Font License 1.1 (`static/fonts/OFL.txt`), cut down to
   the 7,000 most common characters.
 - Example sentences: written for this project by language models from a

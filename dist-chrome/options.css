@@ -3,7 +3,7 @@
  * rounded white group, the control inside the row it changes. One accent: the logo's red.
  * Spacing on an 8px grid. (The toolbar menu keeps its own look in pages.css.)
  */
-/* Chinese in 楷書 (LXGW WenKai TC, OFL: fonts/OFL.txt); it sits at English line height. */
+/* Chinese in 楷書 (Iansui, Taiwan's standard forms; OFL: fonts/OFL.txt); it sits at English line height. */
 @font-face { font-family: 'CB Zh'; src: url('fonts/zh.woff2') format('woff2'); font-weight: 400; font-display: block; }
 @font-face { font-family: 'CB Zh'; src: url('fonts/zh-bold.woff2') format('woff2'); font-weight: 600 900; font-display: block; unicode-range: U+4E2D, U+6587, U+8166, U+65B0, U+5B78, U+719F; }
 

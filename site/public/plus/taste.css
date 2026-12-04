@@ -5,7 +5,7 @@
   --ink:#2A1F27; --ink-2:#5B4F57; --ink-3:#8C8288;
   --plum:#843265; --plum-wash:#F3E5EE; --olive:#5E7A1C; --olive-wash:#E9F0D6; --rose:#B4463E; --rose-wash:#F8E4E1;
   --ui:"Instrument Sans",system-ui,sans-serif; --head:"Newsreader",Georgia,serif;
-  --zh:"LXGW WenKai TC","PingFang TC","Noto Sans TC",sans-serif;
+  --zh:"Iansui","PingFang TC","Noto Sans TC",sans-serif;
 }
 *{box-sizing:border-box}
 html.locked body{visibility:hidden}

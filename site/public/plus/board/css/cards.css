@@ -90,7 +90,7 @@ html:has(#view-cards:not([hidden])) .appbar.lift{box-shadow:none}
 .cd-h{font-family:var(--ui);font-size:var(--fs-s);font-weight:500;line-height:var(--lh-snug);color:var(--ink-3);letter-spacing:.005em;margin:0 0 var(--s3)}
 
 .cd-head{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-.cd-w{font-family:var(--zh);font-weight:700;font-size:var(--fs-3xl);line-height:1;letter-spacing:.02em;margin:0}
+.cd-w{font-family:var(--zh);font-weight:400;-webkit-text-stroke:.7px currentColor;font-size:var(--fs-3xl);line-height:1;letter-spacing:.02em;margin:0}
 /* pinyin over the big word (Settings › Pinyin shown): smaller for its size, and the reading under it steps aside */
 .cd-w.rb-on.rb-on{line-height:1.45}
 .cd-w rt{font-size:max(.34em,calc(14px * var(--k)));font-weight:400;letter-spacing:.01em}
