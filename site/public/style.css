@@ -122,8 +122,8 @@ html.deciding main { visibility: hidden; }
 @keyframes pop { 0% { transform: scale(0.4); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
 .bravo { display: none; align-items: center; gap: 14px; margin: 12px 0 0; padding-top: 12px; border-top: 1px dashed var(--line); color: var(--ink2); font-size: 15px; }
 .play.all .bravo { display: flex; }
-.seal.big { --c: var(--red); width: 52px; height: 52px; font-size: 30px; border-width: 3px; border-radius: 10px; transform: rotate(-8deg); animation: stampin 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
-@keyframes stampin { 0% { transform: rotate(-20deg) scale(2.2); opacity: 0; } 100% { transform: rotate(-8deg) scale(1); opacity: 1; } }
+.seal.big { --c: var(--red); width: 52px; height: 52px; font-size: 30px; border-width: 3px; border-radius: 10px; animation: stampin 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes stampin { 0% { transform: scale(2.2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 .w { border-radius: 3px; cursor: default; transition: background 0.15s; }
 .w.on { box-shadow: inset 0 -2px 0 var(--red); }
 .w.st-fresh { background: #ffd3d8; } .w.st-learning { background: #ffe680; } .w.st-known { background: #c9eed5; }
@@ -232,8 +232,8 @@ html.deciding main { visibility: hidden; }
 .log .colored { margin: 0; font-size: 22px; color: var(--ink); }
 .sounds { display: flex; gap: 12px; }
 .sounds .seal { width: 40px; height: 40px; padding: 0; font-size: 20px; background: #fff; cursor: pointer; transition: transform 0.1s, background 0.1s, color 0.1s; }
-.sounds .seal:hover { transform: rotate(-4deg); }
-.sounds .seal.press { transform: scale(1.15) rotate(-6deg); background: var(--c); color: #fff; }
+.sounds .seal:hover { transform: scale(1.06); }
+.sounds .seal.press { transform: scale(1.15); background: var(--c); color: #fff; }
 @media (max-width: 520px) { .log > li { grid-template-columns: 1fr; padding: 12px; } .log time { padding: 0 0 2px; font-size: 13px; } }
 /* Not found */
 .lost { text-align: center; padding-top: 96px; padding-bottom: 120px; }

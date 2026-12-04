@@ -3,6 +3,7 @@
 import { markedToNumbered, pronMarked, splitPinyin, zhuyinWord, type Pron } from '../../src/shared/zhuyin.ts';
 
 const KEY = 'cb-pron';
+const OFF = 'cb-readings';
 const root = document.documentElement;
 
 /** Set by the extension: then the site follows its Settings and offers no switch of its own. */
@@ -18,6 +19,31 @@ export function sitePron(): Pron {
   }
 }
 
+/**
+ * Readings shown at all? The extension's switch for them (`pinyin`, data-cb-pinyin, live), else the
+ * visitor's own Off (the Dashboard's menu). Off hides them on the Dashboard; search still finds by them.
+ */
+export function readingsOn(): boolean {
+  const ext = root.dataset.cbPinyin;
+  if (ext) return ext !== 'false';
+  try {
+    return localStorage.getItem(OFF) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+/** The visitor's own choice, without the extension: 注音, pinyin or off. */
+export function setSiteReadings(v: Pron | 'off') {
+  try {
+    localStorage.setItem(OFF, v === 'off' ? 'off' : 'on');
+    if (v !== 'off') localStorage.setItem(KEY, v);
+  } catch {
+    /* kept for this page only */
+  }
+  dispatchEvent(new Event('cb-pron'));
+}
+
 export function setSitePron(p: Pron) {
   try {
     localStorage.setItem(KEY, p);
@@ -29,18 +55,19 @@ export function setSitePron(p: Pron) {
 
 /** Calls `redraw` whenever the choice changes: here, in another tab, or in the extension's Settings. */
 export function onPron(redraw: () => void) {
-  let last = sitePron();
+  const now = () => `${sitePron()} ${readingsOn()}`;
+  let last = now();
   const check = () => {
-    if (sitePron() === last) return;
-    last = sitePron();
+    if (now() === last) return;
+    last = now();
     redraw();
   };
   addEventListener('cb-pron', () => {
-    last = sitePron();
+    last = now();
     redraw();
   });
-  addEventListener('storage', (e) => e.key === KEY && check());
-  new MutationObserver(check).observe(root, { attributes: true, attributeFilter: ['data-cb-pron'] });
+  addEventListener('storage', (e) => (e.key === KEY || e.key === OFF) && check());
+  new MutationObserver(check).observe(root, { attributes: true, attributeFilter: ['data-cb-pron', 'data-cb-pinyin'] });
 }
 
 /** A saved reading ("yèshì") as numbered syllables, one per character, or null. */

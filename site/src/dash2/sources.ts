@@ -18,6 +18,8 @@ export interface Source {
   /** The extension's settings this page may change (PAGE_PREFS), as they are now; absent without it (or an old one). */
   prefs?: Partial<PagePrefs>;
   setPrefs?(change: Partial<PagePrefs>): Promise<void>;
+  /** Open the extension's Settings (the one place for them), when it can. */
+  openSettings?(): Promise<void>;
   load(): Promise<Data>;
   setStatus(w: WordRecord, status: Status | null): Promise<void>;
   /** The record as stored (before a removal), for Undo. */
@@ -73,7 +75,10 @@ export function extensionHere(ms = 900): Promise<boolean> {
 const OLD = 'Not something the page can ask for.';
 
 export async function extensionSource(): Promise<Source> {
-  const prefs = await ask<{ sounds: boolean; can?: string[]; now?: Partial<PagePrefs> }>({ type: 'prefs' });
+  const prefs = await ask<{ sounds: boolean; can?: string[]; now?: Partial<PagePrefs>; options?: boolean }>({ type: 'prefs' });
+  // An extension that doesn't mark the page with its readings switch yet: as it is now (not live).
+  const root = document.documentElement.dataset;
+  if (!root.cbPinyin && typeof prefs.now?.pinyin === 'boolean') root.cbPinyin = String(prefs.now.pinyin);
   const acct = await ask<{ signedIn: boolean; email: string }>({ type: 'account' }).catch(() => ({ signedIn: false, email: '' }));
   const load = () => ask<Data>({ type: 'allData' }).then((d) => ({ words: d.words, logs: d.logs ?? [], saved: d.saved ?? {} }));
   const setStatus = (w: WordRecord, status: Status | null) => ask({ type: 'setStatus', word: w.w, status }).then(() => {});
@@ -88,6 +93,7 @@ export async function extensionSource(): Promise<Source> {
       Object.assign(this.prefs ?? {}, change);
       if (typeof change.sounds === 'boolean') this.sounds = change.sounds;
     },
+    openSettings: prefs.options ? () => ask({ type: 'openOptions' }).then(() => {}) : undefined,
     load,
     setStatus,
     stored: (word) => ask<WordRecord | null>({ type: 'getWord', word }),
@@ -209,11 +215,15 @@ export function fixtureSource(data: Data, kind: { email?: string; importable?: b
   const pause = () => new Promise((r) => setTimeout(r, 120));
   // Standing in for the extension (unless it plays the account): its settings, as the bridge would show them.
   const ext = kind.importable !== false;
-  if (ext) document.documentElement.dataset.cbPron ||= 'zhuyin';
+  if (ext) {
+    document.documentElement.dataset.cbPron ||= 'zhuyin';
+    document.documentElement.dataset.cbPinyin ||= 'true';
+  }
   return {
     kind: 'fixture',
     email: kind.email ?? '',
     sounds: false,
+    openSettings: ext ? async () => {} : undefined,
     prefs: ext ? { pron: document.documentElement.dataset.cbPron as PagePrefs['pron'], pinyin: true, translation: 'blur', pageColors: false, sounds: false } : undefined,
     setPrefs: ext
       ? async function (this: Source, change) {

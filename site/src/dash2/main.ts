@@ -1,6 +1,7 @@
 // The new Dashboard (behind the `brain.dash2` switch, see gate.ts): your words as a Taiwanese exercise
-// notebook, in an app of three pages: Words (/brain/dashboard), Import & export (/brain/dashboard/import)
-// and Settings (/brain/dashboard/settings). It takes over the page today's Dashboard loads
+// notebook, in an app of two pages: Words (/brain/dashboard) and Import & export (/brain/dashboard/import,
+// with Start over; /brain/dashboard/settings, its old address, opens it too). Chinese Brain's settings live
+// in the extension only (its popup and Settings page); this page follows them live. It takes over the page today's Dashboard loads
 // (site/public/brain/dashboard.html) and reuses its welcome and trouble cards; signed out, the site's
 // own header stays, and in the app it gives way to the app's (tabs and the account).
 import { shownSentence } from '../../../src/shared/context.ts';
@@ -10,26 +11,31 @@ import { clock } from '../../../src/shared/time.ts';
 import type { SavedSentence, Status, WordRecord } from '../../../src/shared/types.ts';
 import { ago, download, h, today } from '../../../src/pages/common.ts';
 import { markedToNumbered, markedToZhuyin, PRON_LABEL, PRONS, zhuyinParts } from '../../../src/shared/zhuyin.ts';
-import { fromExtension, numbered, onPron, readingOf, setSitePron, sitePron } from '../pron.ts';
+import type { Pron } from '../../../src/shared/zhuyin.ts';
+import { fromExtension, numbered, onPron, readingOf, readingsOn, setSiteReadings, sitePron } from '../pron.ts';
 import { fixture } from './fixture.ts';
 import { testHost } from './gate.ts';
 import { keyName } from '../keys.ts';
-import { bestStreak, boxSize, counts, groupByWhen, heat, levels, matches, milestone, plural, sorted, STATUSES, storedRecord, streak, type Filter, type Sort } from './model.ts';
+import { bestStreak, boxSize, counts, dayOf, groupByWhen, headline, heat, levels, matches, milestone, plural, sorted, stampedOn, STATUSES, storedRecord, streak, type Filter, type Sort } from './model.ts';
 import { accountSource, extensionHere, extensionSource, fixtureSource, type Data, type Source } from './sources.ts';
 
 declare const token: () => string;
 
-type Tab = 'words' | 'io' | 'settings';
+type Tab = 'words' | 'io';
 const BASE = '/brain/dashboard';
 const TABS: { t: Tab; path: string; name: string; title: string }[] = [
   { t: 'words', path: BASE, name: 'Words', title: 'Your words' },
   { t: 'io', path: `${BASE}/import`, name: 'Import & export', title: 'Import & export' },
-  { t: 'settings', path: `${BASE}/settings`, name: 'Settings', title: 'Settings' },
 ];
-const FIRST = 60;
-const MORE = 120;
 const TSV = 'text/tab-separated-values;charset=utf-8';
 const TEST = testHost();
+/**
+ * A long list is one page: every word under sticky month headings, with a rail of months to jump to (a "Jump"
+ * window on phones). Tried against sticky day headings with more as you scroll, and 100 words a page (Dec 4).
+ * Rows built at once; the rest follow a moment later, so the page answers at once with thousands of words.
+ */
+const FIRST = 120;
+const BATCH = 400;
 
 let src: Source;
 let data: Data = { words: [], logs: [], saved: {} };
@@ -37,7 +43,8 @@ let tab: Tab = 'words';
 let filter: Filter = 'all';
 let query = '';
 let sort: Sort = 'updated';
-let shown = FIRST;
+/** The heatmap's day (a `dayOf` number) the list is narrowed to, or null. */
+let day: number | null = null;
 /** The words on screen now, in order, and the one the keyboard is on. */
 let visible: WordRecord[] = [];
 let active = '';
@@ -79,6 +86,7 @@ function zhuyinOf(w: WordRecord): string {
 
 /** The reading of each character (注音 or pinyin, as chosen), or null when it doesn't pair up. */
 function syllables(w: WordRecord): string[] | null {
+  if (!readingsOn()) return null;
   const chars = [...w.w];
   const split = (w.p ?? '').split(/\s+/).filter(Boolean);
   const syl = w.syl?.length === chars.length ? w.syl : split.length === chars.length ? split : undefined;
@@ -101,14 +109,16 @@ function headword(w: WordRecord, roomy = 56): HTMLElement {
   const box = h(
     'div',
     { class: `hw${chars.length > 6 ? ' long' : ''}`, lang: 'zh-Hant' },
-    syl || !w.p ? null : h('div', { class: 'hw-py', lang: 'en' }, reading(w)),
+    syl || !reading(w) ? null : h('div', { class: 'hw-py', lang: 'en' }, reading(w)),
     h('div', { class: `hw-chars${syl ? '' : ' bare'}${sitePron() === 'zhuyin' ? ' zy' : ''}` }, ...chars.map((ch, i) => h('span', { class: 'ch', 'data-py': syl?.[i] ?? '' }, h('b', null, ch)))),
   );
   box.style.setProperty('--box', `${boxSize(chars.length, roomy)}px`);
   return box;
 }
 
+/** The word's reading as chosen (注音 or pinyin), or nothing with readings off. */
 function reading(w: WordRecord): string {
+  if (!readingsOn()) return '';
   return w.p ? (sitePron() === 'zhuyin' ? readingOf(w.p, [...w.w].length) : w.p) : '';
 }
 
@@ -126,7 +136,7 @@ function marked(text: string, word: string, alt?: string): (Node | string)[] {
   return out.filter((x) => x !== '');
 }
 
-/** The three stamps, as in the card; the one set is inked and tilted. */
+/** The three stamps, as in the card; the one set is inked. */
 function stamps(w: WordRecord): HTMLElement {
   return h(
     'div',
@@ -137,9 +147,39 @@ function stamps(w: WordRecord): HTMLElement {
 
 // ---------- The app's header: tabs and the account ----------
 
+/** Readings for a visitor without the extension (with it, its own Settings decide them). */
+function readingsPicker(): HTMLElement {
+  const now: Pron | 'off' = readingsOn() ? sitePron() : 'off';
+  const opts: [Pron | 'off', string][] = [...PRONS.map((p): [Pron, string] => [p, PRON_LABEL[p]]), ['off', 'Off']];
+  return h(
+    'div',
+    { class: 'me-readings' },
+    h('p', { class: 'me-label', id: 'd2-readings' }, 'Readings'),
+    h('div', { class: 'me-pron', role: 'group', 'aria-labelledby': 'd2-readings' }, ...opts.map(([v, label]) => h('button', { type: 'button', 'data-readings': v, 'aria-pressed': String(now === v) }, label))),
+  );
+}
+
+/** A cog, drawn (no icon font): the extension's Settings. */
+function gearIcon(): SVGElement {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(NS, 'path');
+  path.setAttribute(
+    'd',
+    'M10.3 2.6h3.4l.5 2.5c.7.3 1.4.7 2 1.1l2.4-.8 1.7 2.9-1.9 1.7a7.6 7.6 0 0 1 0 2.3l1.9 1.7-1.7 2.9-2.4-.8c-.6.5-1.3.9-2 1.1l-.5 2.5h-3.4l-.5-2.5a7.6 7.6 0 0 1-2-1.1l-2.4.8-1.7-2.9 1.9-1.7a7.6 7.6 0 0 1 0-2.3L3.7 8.3l1.7-2.9 2.4.8c.6-.5 1.3-.9 2-1.1l.5-2.5ZM12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z',
+  );
+  svg.append(path);
+  return svg;
+}
+
 function appHeader(): HTMLElement {
   const tabs = h('nav', { class: 'd2-tabs', 'aria-label': 'Dashboard' }, ...TABS.map(({ t, path, name }) => h('a', { href: path, 'data-tab': t }, name)));
   const email = src.email;
+  // Chinese Brain's settings are the extension's, in one place: the gear opens them there. An extension too old
+  // to be asked shows none, and without the extension the account menu has the one choice this page needs.
+  const gear = src.openSettings ? h('button', { type: 'button', class: 'd2-gear', 'aria-label': 'Settings', 'data-settings': '' }, gearIcon()) : null;
   let me: HTMLElement;
   if (email) {
     const out = token() ? h('button', { type: 'button', class: 'me-out' }, 'Sign out') : null;
@@ -147,23 +187,28 @@ function appHeader(): HTMLElement {
       (out as HTMLButtonElement).disabled = true;
       await fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` }, body: '{}' }).catch(() => {});
       for (const k of ['cb-token', 'cb-email']) localStorage.removeItem(k);
+      sessionStorage.removeItem('cb-dash2');
       location.href = '/brain';
     });
     me = h(
       'details',
       { class: 'd2-me' },
       h('summary', { 'aria-label': `Signed in as ${email}` }, h('span', { class: 'me-face', 'aria-hidden': 'true' }, email[0].toUpperCase())),
-      h('div', { class: 'me-menu' }, h('p', { class: 'me-who' }, email), h('a', { href: '/account' }, 'Account'), h('a', { href: '/brain/guide' }, 'How it works'), out),
+      h('div', { class: 'me-menu' }, h('p', { class: 'me-who' }, email), fromExtension() ? null : readingsPicker(), h('a', { href: '/account' }, 'Account'), h('a', { href: '/brain/guide' }, 'How it works'), out),
     );
     document.addEventListener('click', (e) => {
       if (!me.contains(e.target as Node)) me.removeAttribute('open');
     });
   } else me = h('a', { class: 'btn2 d2-signin', href: `/account?next=${BASE}` }, 'Sign in');
-  return h('header', { class: 'd2-head' }, h('div', { class: 'd2-head-in' }, h('a', { class: 'd2-home', href: '/brain' }, h('img', { src: '/icon.png', alt: '' }), h('span', null, 'Chinese Brain')), tabs, me));
+  // Signed in, the logo leads back to your words; signed out, to Chinese Brain's home page.
+  const home = h('a', { class: 'd2-home', href: token() ? BASE : '/brain', ...(token() ? { 'data-tab': 'words' } : {}) }, h('img', { src: '/icon.png', alt: '' }), h('span', null, 'Chinese Brain'));
+  return h('header', { class: 'd2-head' }, h('div', { class: 'd2-head-in' }, home, tabs, h('div', { class: 'd2-end' }, gear, me)));
 }
 
 function tabOf(path: string): Tab {
   const p = path.replace(/\/$/, '');
+  // The old Settings page: what it had besides the extension's settings (Start over) is under Import & export now.
+  if (p === `${BASE}/settings`) return 'io';
   return TABS.find((x) => x.path === p)?.t ?? 'words';
 }
 
@@ -179,7 +224,7 @@ function go(t: Tab, push = false) {
     else a.removeAttribute('aria-current');
   }
   for (const x of TABS) el(`#d2-${x.t}`).hidden = x.t !== t;
-  if (t !== 'words') closeSheet();
+  if (t !== 'words') closeSheet(true);
   if (t === 'words' && was !== 'words') render(false);
   if (t !== 'words') void renderShelf();
   if (push) scrollTo({ top: 0 });
@@ -191,26 +236,70 @@ function weeksShown(): number {
   return matchMedia('(max-width: 640px)').matches ? 17 : 26;
 }
 
-/** Stamps per day as a grid of weeks (Monday on top), ending today. */
+const dayDate = (d: number) => new Date(d * 86_400_000 + new Date(d * 86_400_000).getTimezoneOffset() * 60_000 + 12 * 3600_000);
+/** "Wed, Dec 3" (with the year when it isn't this one). */
+function dayName(d: number, long = false): string {
+  const t = dayDate(d);
+  const today = dayOf(Date.now());
+  if (d === today) return 'Today';
+  if (d === today - 1) return 'Yesterday';
+  return t.toLocaleDateString('en-US', { weekday: long ? 'long' : 'short', month: 'short', day: 'numeric', ...(t.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
+}
+
+/** "today", "yesterday", "on Wed, Dec 3": after "stamped". */
+function onDay(d: number): string {
+  const name = dayName(d);
+  return name === 'Today' || name === 'Yesterday' ? name.toLowerCase() : `on ${name}`;
+}
+
+/**
+ * Stamps per day as a grid of weeks (Monday on top), ending today. Each day is a button: pointing at it (or
+ * moving to it with the arrow keys) says its date and count under the grid; choosing it shows that day's words.
+ */
 function heatmap(words: WordRecord[], weeks: number): HTMLElement {
   const now = new Date();
   const dow = (now.getDay() + 6) % 7; // Monday 0
   const days = (weeks - 1) * 7 + dow + 1;
   const values = heat(words, days);
   const lv = levels(values);
-  const total = values.reduce((a, b) => a + b, 0);
-  const grid = h('div', { class: 'heat', role: 'img', 'aria-label': `${plural(total, 'stamp')} in the last ${weeks} weeks` });
+  const today = dayOf(Date.now());
+  const grid = h('div', { class: 'heat', role: 'group', 'aria-label': `Stamps per day, the last ${weeks} weeks` });
   grid.style.setProperty('--weeks', String(weeks));
-  for (let i = 0; i < weeks * 7; i++) grid.append(h('i', { 'data-l': i < days ? String(lv[i]) : 'x', class: i === days - 1 ? 'today' : '' }));
+  const focusDay = day ?? today;
+  for (let i = 0; i < weeks * 7; i++) {
+    if (i >= days) {
+      grid.append(h('i', { 'data-l': 'x' }));
+      continue;
+    }
+    const d = today - (days - 1 - i);
+    const n = values[i];
+    grid.append(
+      h('button', {
+        type: 'button',
+        'data-l': String(lv[i]),
+        'data-day': String(d),
+        'data-n': String(n),
+        class: d === today ? 'today' : '',
+        tabindex: d === focusDay ? '0' : '-1',
+        'aria-pressed': String(day === d),
+        'aria-label': `${dayName(d, true)}: ${plural(n, 'stamp')}`,
+      }),
+    );
+  }
   return grid;
 }
 
-/** The quieter milestone: words you know (熟). Not their count (the filter has it), only what's next or just passed. */
-function knownLine(known: number): HTMLElement | null {
-  const { next } = milestone(known);
-  if (reachedKnown) return h('p', { class: 'mile-known hit', id: 'd2-mileKnown' }, zh('熟', 'seal'), h('span', null, h('b', null, `${num(reachedKnown)} known`), ' · new milestone'));
-  if (!next || !known) return null;
-  return h('p', { class: 'mile-known', id: 'd2-mileKnown' }, zh('熟', 'seal'), h('span', null, `${num(next - known)} more to `, h('b', null, `${num(next)} known`)));
+/** Under the grid: this week's stamps, or the day pointed at or chosen. */
+function dayLine(d: number | null): (Node | string)[] {
+  if (d == null) {
+    const week = heat(data.words, ((new Date().getDay() + 6) % 7) + 1).reduce((a, b) => a + b, 0);
+    return [h('b', null, num(week)), week === 1 ? ' stamp this week' : ' stamps this week'];
+  }
+  const n = heat(data.words, dayOf(Date.now()) - d + 1)[0];
+  return [h('span', { class: 'day-name' }, dayName(d)), ' · ', h('b', null, num(n)), n === 1 ? ' stamp' : ' stamps'];
+}
+function showDay(d: number | null) {
+  el('#d2-dayline')?.replaceChildren(...dayLine(d));
 }
 
 function renderCover() {
@@ -220,25 +309,28 @@ function renderCover() {
   const run = streak(data.words);
   const best = bestStreak(data.words);
   const todayN = heat(data.words, 1)[0];
-  const week = heat(data.words, ((new Date().getDay() + 6) % 7) + 1).reduce((a, b) => a + b, 0);
-  const { got, next } = milestone(c.all);
-  const mile = next
+  // One number, one goal: the words you know (or, before the first, all of them) and the next milestone.
+  const top = headline(c);
+  const passed = top.what === 'known' ? reachedKnown : reached;
+  const unit = top.what === 'known' ? (top.n === 1 ? ' word known' : ' words known') : top.n === 1 ? ' word' : ' words';
+  const goal = top.next
     ? h(
         'div',
         { class: 'mile' },
-        h('div', { class: 'mile-bar', role: 'progressbar', 'aria-valuemin': String(got), 'aria-valuemax': String(next), 'aria-valuenow': String(c.all), 'aria-label': `Next: ${num(next)} words` }, h('i', { style: `width:${Math.max(3, Math.round(((c.all - got) / (next - got)) * 100))}%` })),
-        h('p', null, h('b', null, num(next - c.all)), ` more to ${num(next)}`),
+        h('div', { class: 'mile-bar', role: 'progressbar', 'aria-valuemin': String(top.got), 'aria-valuemax': String(top.next), 'aria-valuenow': String(top.n), 'aria-label': `Next: ${num(top.next)}` }, h('i', { style: `width:${Math.max(3, Math.round(((top.n - top.got) / (top.next - top.got)) * 100))}%` })),
+        h('p', null, h('b', null, num(top.next - top.n)), ` more to ${num(top.next)}`),
       )
     : null;
-  const hit = reached ? h('p', { class: 'mile-hit' }, h('span', { class: 'mile-seal', 'aria-hidden': 'true' }, num(reached)), h('span', null, h('b', null, 'New milestone'), next ? ` · next at ${num(next)}` : '')) : null;
+  const hit = passed ? h('p', { class: 'mile-hit', id: 'd2-mile' }, h('span', { class: 'mile-seal', 'aria-hidden': 'true' }, num(passed)), h('span', null, h('b', null, 'New milestone'), top.next ? ` · next: ${num(top.next)}` : '')) : null;
   // The streak: a red seal with the count, inked once today has a stamp.
   const seal = h('span', { class: `run-seal${todayN ? ' inked' : ''}`, id: 'd2-run' }, h('b', null, String(run)));
+  const yours = `Your best: ${num(best)}`;
   const runLine = run
-    ? h('div', { class: 'run' }, seal, h('div', null, h('p', { class: 'run-big' }, run === 1 ? 'day in a row' : 'days in a row'), h('p', { class: 'run-sub' }, todayN ? (best > run ? `Best ${num(best)}` : best > 1 ? 'Your best yet' : 'Stamp tomorrow to keep it going') : 'Stamp a word today to keep it')))
-    : h('div', { class: 'run' }, seal, h('div', null, h('p', { class: 'run-big' }, 'Start a run'), h('p', { class: 'run-sub' }, best > 1 ? `Stamp a word today · best ${num(best)}` : 'Stamp a word today')));
+    ? h('div', { class: 'run' }, seal, h('div', null, h('p', { class: 'run-big' }, run === 1 ? 'day in a row' : 'days in a row'), h('p', { class: 'run-sub' }, todayN ? (best > run ? yours : best > 1 ? 'Your best yet' : 'Stamp tomorrow to keep it going') : 'Stamp a word today to keep it')))
+    : h('div', { class: 'run' }, seal, h('div', null, h('p', { class: 'run-big' }, 'Start a run'), h('p', { class: 'run-sub' }, best > 1 ? `Stamp a word today. ${yours}` : 'Stamp a word today')));
   cover.replaceChildren(
-    h('div', { class: 'tally' }, h('p', { class: 'tally-big' }, h('b', null, num(c.all)), c.all === 1 ? ' word' : ' words'), h('div', { class: 'miles' }, hit ?? mile, knownLine(c.known))),
-    h('div', { class: 'pulse' }, heatmap(data.words, weeksShown()), h('div', { class: 'pulse-foot' }, runLine, h('p', { class: 'week' }, h('b', null, num(week)), week === 1 ? ' stamp this week' : ' stamps this week'))),
+    h('div', { class: 'tally' }, h('p', { class: 'tally-big' }, h('b', null, num(top.n)), unit), hit ?? goal),
+    h('div', { class: 'pulse' }, heatmap(data.words, weeksShown()), h('div', { class: 'pulse-foot' }, runLine, h('p', { class: 'week', id: 'd2-dayline' }, ...dayLine(day)))),
   );
 }
 
@@ -248,37 +340,160 @@ function renderBar() {
   const c = counts(data.words);
   el('#d2-filter').replaceChildren(
     ...[{ s: 'all' as const, zh: '', en: 'All' }, ...STATUSES].map(({ s, zh: ch, en }) =>
-      h('button', { type: 'button', class: `seg ${s}`, 'data-f': s, 'aria-pressed': String(filter === s), 'aria-label': s === 'all' ? 'All' : `${en}: ${num(c[s])}` }, ch ? zh(ch, 'seal') : null, h('span', { class: 'seg-en' }, en), s === 'all' ? null : h('span', { class: 'seg-n' }, num(c[s]))),
+      h('button', { type: 'button', class: `seg ${s}`, 'data-f': s, 'aria-pressed': String(filter === s), 'aria-label': `${en}: ${num(c[s])}` }, ch ? zh(ch, 'seal') : null, h('span', { class: 'seg-en' }, en), h('span', { class: 'seg-n' }, num(c[s]))),
     ),
   );
+  // A day chosen on the heatmap: said in the bar, with the way back to every day.
+  el('#d2-day').replaceChildren(...(day == null ? [] : [h('button', { type: 'button', class: 'daychip', 'data-clear-day': '', 'aria-label': `Words stamped ${onDay(day)}. Show every day` }, h('span', null, dayName(day)), h('span', { class: 'x', 'aria-hidden': 'true' }, '×'))]));
 }
 
 // ---------- The list ----------
 
 function computeVisible(): WordRecord[] {
-  const list = data.words.filter((w) => (filter === 'all' || w.s === filter || kept.has(w.w)) && matches(w, query, zhuyinOf));
+  const list = data.words.filter((w) => (filter === 'all' || w.s === filter || kept.has(w.w)) && (day == null || stampedOn(w, day)) && matches(w, query, zhuyinOf));
   return sorted(list, sort, kept);
 }
 
+/** Bumped on every render: rows still being added for an older one stop. */
+let building = 0;
+/** Rows waiting to be added (the rest of a long list), in order, and where each goes. */
+let pending: { into: HTMLElement; w: WordRecord }[] = [];
+
+/** Add the waiting rows now (before a jump, or the keyboard reaching the end). */
+function buildAll() {
+  for (const { into, w } of pending) into.append(row(w));
+  pending = [];
+  roving();
+}
+
+function buildSoon(run: number) {
+  setTimeout(() => {
+    if (run !== building || !pending.length) return;
+    for (const { into, w } of pending.splice(0, BATCH)) into.append(row(w));
+    roving();
+    buildSoon(run);
+  }, 16);
+}
+
+const whenKey = (w: WordRecord) => kept.get(w.w) ?? (sort === 'added' ? w.added : w.updated);
+
 function render(keepFocus = true) {
   const had = keepFocus && document.activeElement?.closest?.('#d2-list') ? active : '';
+  const run = ++building;
+  pending = [];
   renderCover();
   renderBar();
   visible = computeVisible();
   const list = el('#d2-list');
   el('#d2-bar').hidden = !data.words.length;
-  const page = visible.slice(0, shown);
+  const rail = el('#d2-rail');
+  rail.replaceChildren();
   if (!data.words.length) list.replaceChildren(emptyNotebook());
   else if (!visible.length) list.replaceChildren(emptyFilter());
-  else if (sort === 'updated' || sort === 'added')
-    list.replaceChildren(...groupByWhen(page, Date.now(), (w) => kept.get(w.w) ?? (sort === 'added' ? w.added : w.updated)).map((g) => h('section', { class: 'group' }, h('h3', { class: 'eyebrow' }, g.label), h('div', { class: 'rows', role: 'list' }, ...g.words.map(row)))));
-  else list.replaceChildren(h('section', { class: 'group' }, h('div', { class: 'rows', role: 'list' }, ...page.map(row))));
-  const total = visible.length;
-  el('#d2-more').textContent = total > shown ? `${num(shown)} of ${num(total)}` : '';
-  el('#d2-sentinel').hidden = total <= shown;
+  else {
+    const grouped = sort === 'updated' || sort === 'added';
+    const groups = grouped ? groupByWhen(visible, Date.now(), whenKey) : [{ label: '', key: 'all', words: visible }];
+    let built = 0;
+    list.replaceChildren(
+      ...groups.map((g) => {
+        const into = h('div', { class: 'rows', role: 'list' });
+        for (const w of g.words) {
+          if (built++ < FIRST) into.append(row(w));
+          else pending.push({ into, w });
+        }
+        const head = g.label
+          ? h('h3', { class: 'ghead', id: `d2-g-${g.key}` }, h('span', { class: 'eyebrow' }, g.label), h('span', { class: 'gcount' }, num(g.words.length)), h('button', { type: 'button', class: 'ghead-jump', 'data-jumps': '' }, 'Jump', chevron()))
+          : null;
+        return h('section', { class: 'group', 'data-key': g.key, ...(g.label ? { 'aria-labelledby': `d2-g-${g.key}` } : {}) }, head, into);
+      }),
+    );
+    if (pending.length) buildSoon(run);
+    // The months to jump to, beside a long list.
+    if (grouped && groups.length > 2 && visible.length > 40)
+      rail.replaceChildren(h('p', { class: 'eyebrow' }, 'Jump to'), ...groups.map((g) => h('a', { href: `#d2-g-${g.key}`, 'data-jump': g.key }, h('span', null, g.label), h('span', { class: 'gcount' }, num(g.words.length)))));
+    watchGroups();
+  }
   if (!visible.some((w) => w.w === active)) active = visible[0]?.w ?? '';
   roving();
   if (had) itemEl(active)?.focus({ preventScroll: true });
+}
+
+/** The rail follows the scroll: the month under the bar is the one marked. */
+let groupWatch: IntersectionObserver | undefined;
+function watchGroups() {
+  groupWatch?.disconnect();
+  const rail = el('#d2-rail');
+  if (!rail.childElementCount) return;
+  const seen = new Map<string, boolean>();
+  groupWatch = new IntersectionObserver(
+    (es) => {
+      for (const e of es) seen.set((e.target as HTMLElement).dataset.key!, e.isIntersecting);
+      const first = [...document.querySelectorAll<HTMLElement>('#d2-list .group')].find((g) => seen.get(g.dataset.key!));
+      for (const a of rail.querySelectorAll<HTMLElement>('[data-jump]')) a.toggleAttribute('aria-current', a.dataset.jump === first?.dataset.key);
+    },
+    { rootMargin: '-120px 0px -40% 0px' },
+  );
+  for (const g of document.querySelectorAll('#d2-list .group')) groupWatch.observe(g);
+}
+
+function chevron(): SVGElement {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 12 12');
+  svg.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS(NS, 'path');
+  p.setAttribute('d', 'M3 4.5l3 3 3-3');
+  svg.append(p);
+  return svg;
+}
+
+/** Phones (no room for the rail): the same months in a small window, from any heading. */
+function openJumps() {
+  const d = el<HTMLDialogElement>('#d2-jump');
+  const now = el('#d2-rail').querySelector<HTMLElement>('[aria-current]')?.dataset.jump;
+  const items = [...el('#d2-rail').querySelectorAll<HTMLElement>('[data-jump]')].map((a) =>
+    h('button', { type: 'button', 'data-jump': a.dataset.jump!, ...(a.dataset.jump === now ? { 'aria-current': 'true' } : {}) }, ...[...a.children].map((c) => c.cloneNode(true))),
+  );
+  d.replaceChildren(h('div', { class: 'dlg' }, h('h2', null, 'Jump to'), h('div', { class: 'jumps' }, ...items)));
+  d.showModal();
+  d.querySelector<HTMLElement>('[aria-current]')?.focus();
+}
+
+/** Move to a group: every row built first, so it's where it will stay. */
+function jump(key: string) {
+  buildAll();
+  const g = document.querySelector<HTMLElement>(`#d2-list .group[data-key="${CSS.escape(key)}"]`);
+  if (!g) return;
+  g.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  const first = g.querySelector<HTMLElement>('[data-w]');
+  if (first) {
+    active = first.dataset.w!;
+    roving();
+    first.focus({ preventScroll: true });
+  }
+}
+
+/** One word changed in place: its row redrawn where it is, the cover and the counts with it. */
+function redrawWord(w: WordRecord) {
+  renderCover();
+  renderBar();
+  const it = itemEl(w.w);
+  if (!it) return render();
+  const focused = it.contains(document.activeElement);
+  const fresh = row(w);
+  fresh.tabIndex = it.tabIndex;
+  it.replaceWith(fresh);
+  if (focused) fresh.focus({ preventScroll: true });
+}
+
+function setDay(d: number | null) {
+  day = d;
+  kept.clear();
+  render(false);
+  // The day's words out of sight (a phone, mostly): brought up under the bar.
+  const list = el('#d2-list');
+  if (d != null && list.getBoundingClientRect().top > innerHeight - 120)
+    scrollTo({ top: scrollY + list.getBoundingClientRect().top - el('#d2-bar').offsetHeight - 12, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
 function itemEl(word: string): HTMLElement | null {
@@ -314,6 +529,10 @@ const ENCOURAGE: Record<Filter, string> = {
 };
 
 function emptyFilter(): HTMLElement {
+  if (day != null && !query) {
+    const b = h('button', { type: 'button', class: 'btn2', 'data-clear-day': '' }, 'Show every day');
+    return h('div', { class: 'empty' }, h('p', null, `No ${filter === 'all' ? '' : `${STAMP[filter as Status].en.toLowerCase()} `}words stamped ${onDay(day)}.`), b);
+  }
   if (!query) return h('div', { class: 'empty' }, h('p', null, ENCOURAGE[filter]));
   const elsewhere = data.words.filter((w) => matches(w, query, zhuyinOf)).length;
   const p = h('div', { class: 'empty' }, h('p', null, `Nothing ${filter === 'all' ? '' : `${STAMP[filter as Status].en.toLowerCase()} `}matches “${query}”.`));
@@ -347,26 +566,26 @@ async function setStatus(w: WordRecord, s: Status) {
   if (w.s === s) return;
   const runBefore = streak(data.words);
   const firstToday = !heat(data.words, 1)[0];
-  const knownBefore = milestone(counts(data.words).known).got;
+  const before = headline(counts(data.words));
   if (!kept.has(w.w)) kept.set(w.w, w.updated);
   if (src.sounds) playStamp(s);
   w.s = s;
   w.updated = Date.now();
   w.hist = [...(w.hist ?? []), { t: w.updated, s }];
   active = w.w;
-  render();
+  redrawWord(w);
   if (sheetWord === w.w) renderSheet(w);
   for (const b of document.querySelectorAll(`[data-w="${CSS.escape(w.w)}"] .pill, .sheet .stamp.${s}`)) b.classList.add('press');
   // The day's first stamp lands in today's square, and the run grows.
-  el('#d2-cover .heat i.today')?.classList.add('press');
+  el('#d2-cover .heat .today')?.classList.add('press');
   if (firstToday) el('#d2-run')?.classList.add('press');
   // Stamping 熟 here can pass a milestone of words known: it lands on the cover, and is remembered.
-  const knownNow = milestone(counts(data.words).known).got;
-  if (knownNow > knownBefore) {
-    reachedKnown = knownNow;
-    pref('cb-dash-mile-known', String(knownNow));
+  const after = headline(counts(data.words));
+  if (after.what === 'known' && after.got > (before.what === 'known' ? before.got : 0)) {
+    reachedKnown = after.got;
+    pref('cb-dash-mile-known', String(after.got));
     renderCover();
-    el('#d2-mileKnown .seal')?.classList.add('press');
+    el('#d2-mile .mile-seal')?.classList.add('press');
   }
   const runNow = streak(data.words);
   if (firstToday && runNow > 1 && runNow > runBefore) toast(runNow >= bestStreak(data.words) && runNow > 2 ? `${runNow} days in a row. Your best yet.` : `${runNow} days in a row.`);
@@ -405,25 +624,34 @@ async function restore(w: WordRecord) {
 function setFilter(f: Filter) {
   filter = f;
   kept.clear();
-  shown = FIRST;
   history.replaceState(null, '', `${location.pathname}${location.search}${f === 'all' ? '' : `#${f}`}`);
   render(false);
 }
 
-// ---------- The detail sheet ----------
+// ---------- One word: a small window in the middle ----------
 
 let sheetWord = '';
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function openSheet(w: WordRecord) {
   sheetWord = w.w;
   renderSheet(w);
   const d = el<HTMLDialogElement>('#d2-sheet');
+  d.classList.remove('closing');
   if (!d.open) d.showModal();
   el<HTMLElement>('.sheet-close', d).focus();
 }
-function closeSheet() {
+/** Close it, eased out (Esc, the backdrop, ×); `now` skips the easing (leaving the tab). */
+function closeSheet(now = false) {
   const d = el<HTMLDialogElement>('#d2-sheet');
-  if (d?.open) d.close();
+  if (!d?.open || d.classList.contains('closing')) return;
+  if (now || calm()) return d.close();
+  d.classList.add('closing');
+  setTimeout(() => {
+    if (!d.classList.contains('closing')) return;
+    d.classList.remove('closing');
+    d.close();
+  }, 160);
 }
 
 function renderSheet(w: WordRecord) {
@@ -437,8 +665,8 @@ function renderSheet(w: WordRecord) {
       h('div', { class: 'sheet-top' }, h('button', { type: 'button', class: 'sheet-close', 'aria-label': 'Close' }, '×')),
       h('div', { class: 'sheet-hw' }, headword(w, 72)),
       // the reading once: over the squares when it pairs up with them, else on its own line
-      w.p && !([...w.w].length <= 4 && syllables(w)) ? h('p', { class: 'sheet-py' }, reading(w)) : null,
-      h('p', { class: `sheet-gl${w.g ? '' : ' none'}`, id: 'd2-sheet-title' }, w.g || 'No meaning saved'),
+      reading(w) && !([...w.w].length <= 4 && syllables(w)) ? h('p', { class: 'sheet-py' }, reading(w)) : null,
+      h('p', { class: `sheet-gl${w.g ? '' : ' none'}`, id: 'd2-sheet-gl' }, w.g || 'No meaning saved'),
       stamps(w),
       w.ctx?.length ? h('section', null, h('h3', { class: 'eyebrow' }, 'Met in'), h('ul', { class: 'mets' }, ...w.ctx.map((c) => h('li', null, h('p', { lang: 'zh-Hant' }, ...marked(c.text, w.w, c.q)), sourceLink(c))))) : null,
       saved.length ? h('section', null, h('h3', { class: 'eyebrow' }, 'Saved for a card'), h('ul', { class: 'mets' }, ...saved.map((s) => h('li', null, h('p', { lang: 'zh-Hant' }, s.zh), s.en ? h('p', { class: 'en' }, s.en) : null)))) : null,
@@ -449,7 +677,8 @@ function renderSheet(w: WordRecord) {
       h('button', { type: 'button', class: 'btn2 danger', 'data-remove': '' }, 'Remove from list'),
     ),
   );
-  d.setAttribute('aria-labelledby', 'd2-sheet-title');
+  d.setAttribute('aria-label', w.w);
+  d.setAttribute('aria-describedby', 'd2-sheet-gl');
 }
 
 // ---------- Toast ----------
@@ -468,7 +697,7 @@ function toast(msg: string | HTMLElement, action?: string, fn?: () => void, ms =
   toastTimer = setTimeout(() => t.classList.remove('on'), ms);
 }
 
-// ---------- Import & export, Settings ----------
+// ---------- Import & export, Start over ----------
 
 const phone = () => matchMedia('(pointer: coarse)').matches;
 
@@ -495,66 +724,9 @@ async function renderShelf() {
   el('#d2-importFile').closest('label')!.toggleAttribute('data-off', !can);
   el('#d2-importNeeds').hidden = can;
   el('#d2-importNeeds').textContent = phone() ? 'Import from a computer.' : 'Importing needs Chinese Brain in this browser.';
-  renderPrefs();
   el('#d2-resetInfo').textContent = empty ? (beforeReset ? 'Your list was reset.' : 'Your list is empty.') : `Delete all ${plural(data.words.length, 'word')} and their saved sentences.`;
   el('#d2-reset').hidden = empty;
   el('#d2-undoReset').hidden = !beforeReset;
-}
-
-type PrefKey = 'pron' | 'translation' | 'pageColors' | 'sounds';
-const ONOFF = [
-  { v: true, label: 'On' },
-  { v: false, label: 'Off' },
-];
-const PREF_ROWS: { k: PrefKey; label: string; note: string; opts: { v: string | boolean; label: string }[] }[] = [
-  { k: 'pron', label: 'Readings', note: 'Above words, here and on every website.', opts: PRONS.map((p) => ({ v: p, label: PRON_LABEL[p] })) },
-  { k: 'translation', label: 'English line', note: 'Under subtitles.', opts: [{ v: 'show', label: 'Show' }, { v: 'blur', label: 'Blur' }, { v: 'hide', label: 'Hide' }] },
-  { k: 'pageColors', label: 'Word colors', note: 'Your words tinted by status on every website.', opts: ONOFF },
-  { k: 'sounds', label: 'Stamp sound', note: 'A short thud when you stamp a word.', opts: ONOFF },
-];
-
-/**
- * Settings that are the extension's own: shown as it has them now, and a change goes straight to it
- * (the bridge's setPrefs). Without the extension, only the readings, kept in this browser.
- */
-function renderPrefs() {
-  const now = src.setPrefs && src.prefs;
-  // changed in the extension's own Settings meanwhile: the page has already followed it
-  if (now && fromExtension()) now.pron = sitePron();
-  const rows = now ? PREF_ROWS.filter((r) => now[r.k] !== undefined) : PREF_ROWS.slice(0, 1);
-  const value = (k: PrefKey) => (now ? now[k] : sitePron());
-  el('#d2-prefs').replaceChildren(
-    ...rows.map((r) =>
-      h(
-        'div',
-        { class: 'pref' },
-        h('div', { class: 'pref-txt' }, h('p', { class: 'pref-name', id: `d2-pref-${r.k}` }, r.label), h('p', { class: 'pref-note' }, r.k === 'pron' && !now ? 'Above every word.' : r.note)),
-        h('div', { class: 'pron', role: 'group', 'aria-labelledby': `d2-pref-${r.k}` }, ...r.opts.map((o) => h('button', { type: 'button', 'data-pref': r.k, 'data-v': JSON.stringify(o.v), 'aria-pressed': String(value(r.k) === o.v) }, o.label))),
-      ),
-    ),
-  );
-  // An extension too old to take changes from the page: its readings, said, not offered.
-  el('#d2-prefsOld').hidden = !(fromExtension() && !now);
-  el('#d2-prefsOld').replaceChildren(h('b', null, PRON_LABEL[sitePron()]), ', as in Chinese Brain’s settings.');
-  el('#d2-prefs').hidden = fromExtension() && !now;
-}
-
-async function setPref(k: PrefKey, v: string | boolean) {
-  if (!src.setPrefs || !src.prefs) {
-    if (k === 'pron') setSitePron(v as 'zhuyin' | 'pinyin');
-    return;
-  }
-  const was = src.prefs[k];
-  (src.prefs as Record<string, unknown>)[k] = v;
-  renderPrefs();
-  if (k === 'sounds' && v === true) playStamp('known');
-  try {
-    await src.setPrefs({ [k]: v });
-  } catch (e) {
-    (src.prefs as Record<string, unknown>)[k] = was;
-    renderPrefs();
-    toast(e instanceof Error ? e.message : 'That didn’t save. Try again.');
-  }
 }
 
 async function exportNew(deliver: (text: string) => Promise<unknown> | unknown) {
@@ -673,7 +845,7 @@ function checkMilestone() {
   reachedKnown = passed('cb-dash-mile-known', counts(data.words).known);
 }
 
-/** The page's three panes, built once. */
+/** The page's two panes, built once. */
 function frame(): HTMLElement {
   const sortSel = h(
     'select',
@@ -700,11 +872,11 @@ function frame(): HTMLElement {
         'div',
         { class: 'bar', id: 'd2-bar' },
         h('div', { class: 'segs', id: 'd2-filter', role: 'group', 'aria-label': 'Show' }),
+        h('div', { id: 'd2-day', class: 'dayslot' }),
         h('div', { class: 'find' }, h('input', { type: 'search', id: 'd2-q', placeholder: 'Search', 'aria-label': 'Search words, readings or meanings', autocomplete: 'off', spellcheck: 'false' })),
         sortSel,
       ),
-      h('div', { id: 'd2-list', class: 'listing', 'aria-live': 'off' }),
-      h('div', { class: 'morebar' }, h('span', { id: 'd2-more' }), h('div', { id: 'd2-sentinel', class: 'sentinel' })),
+      h('div', { class: 'listwrap' }, h('div', { id: 'd2-list', class: 'listing', 'aria-live': 'off' }), h('nav', { id: 'd2-rail', class: 'rail', 'aria-label': 'Jump to' })),
     ),
     h(
       'div',
@@ -727,12 +899,6 @@ function frame(): HTMLElement {
         h('p', { id: 'd2-exportInfo' }),
         h('div', { class: 'acts' }, h('button', { type: 'button', class: 'btn2 primary', id: 'd2-exportNew' }, 'Download new'), h('button', { type: 'button', class: 'btn2', id: 'd2-copyNew' }, 'Copy'), h('button', { type: 'button', class: 'btn2 quiet', id: 'd2-exportAll' }, 'Everything')),
       ),
-    ),
-    h(
-      'div',
-      { id: 'd2-settings', class: 'pane shelf', hidden: '' },
-      h('h1', { class: 'pane-h' }, 'Settings'),
-      h('section', { class: 'shelf-tile' }, h('h2', null, 'Preferences'), h('p', { id: 'd2-prefsOld', hidden: '' }), h('div', { class: 'prefs', id: 'd2-prefs' })),
       h(
         'section',
         { class: 'shelf-tile reset' },
@@ -750,7 +916,7 @@ function picker(): HTMLElement {
   const fx = h(
     'select',
     { 'aria-label': 'Data' },
-    ...['', 'none', 'one', 'typical', 'worst', 'big', 'signedout'].map((f) => {
+    ...['', 'none', 'one', 'typical', 'chris', 'worst', 'big', 'signedout'].map((f) => {
       const o = h('option', { value: f }, f || 'real data') as HTMLOptionElement;
       o.selected = (q.get('fixture') ?? '') === f;
       return o;
@@ -772,14 +938,15 @@ function wordOf(target: EventTarget | null): WordRecord | undefined {
 
 /** Move the keyboard's place down or up the list. */
 function moveBy(key: string) {
-  const items = [...document.querySelectorAll<HTMLElement>('#d2-list [data-w]')];
+  if (key === 'End') buildAll();
+  let items = [...document.querySelectorAll<HTMLElement>('#d2-list [data-w]')];
   const i = Math.max(0, items.findIndex((x) => x.dataset.w === active));
   let j = key === 'Home' ? 0 : key === 'End' ? items.length - 1 : key === 'ArrowUp' || key === 'k' ? i - 1 : i + 1;
-  j = Math.min(items.length - 1, Math.max(0, j));
-  if (j >= items.length - 1 && visible.length > shown) {
-    shown += MORE;
-    render();
+  if (j >= items.length - 1 && pending.length) {
+    buildAll();
+    items = [...document.querySelectorAll<HTMLElement>('#d2-list [data-w]')];
   }
+  j = Math.min(items.length - 1, Math.max(0, j));
   active = items[j]?.dataset.w ?? active;
   roving();
   itemEl(active)?.focus();
@@ -807,8 +974,23 @@ function wire() {
     const t = e.target as HTMLElement;
     const f = t.closest<HTMLElement>('[data-f]');
     if (f) return setFilter(f.dataset.f as Filter);
-    const p = t.closest<HTMLElement>('[data-pref]');
-    if (p) return void setPref(p.dataset.pref as PrefKey, JSON.parse(p.dataset.v!));
+    const cell = t.closest<HTMLElement>('.heat [data-day]');
+    if (cell) {
+      const d = Number(cell.dataset.day);
+      setDay(day === d ? null : d);
+      el<HTMLElement>(`.heat [data-day="${d}"]`)?.focus({ preventScroll: true });
+      return;
+    }
+    if (t.closest('[data-clear-day]')) {
+      setDay(null);
+      return el<HTMLElement>('.heat [tabindex="0"]')?.focus({ preventScroll: true });
+    }
+    if (t.closest('[data-jumps]')) return openJumps();
+    const j = t.closest<HTMLAnchorElement>('[data-jump]');
+    if (j) {
+      e.preventDefault();
+      return jump(j.dataset.jump!);
+    }
     const w = wordOf(t);
     if (!w) return;
     active = w.w;
@@ -817,27 +999,53 @@ function wire() {
     if (t.closest('a, button')) return;
     openSheet(w);
   });
+  // The heatmap: pointing at a day (or moving to it with the arrows) says it under the grid.
+  const cover = el('#d2-cover');
+  const dayAt = (t: EventTarget | null) => (t as HTMLElement | null)?.closest?.<HTMLElement>('.heat [data-day]');
+  cover.addEventListener('pointerover', (e) => {
+    const c = dayAt(e.target);
+    if (c) showDay(Number(c.dataset.day));
+  });
+  cover.addEventListener('pointerout', (e) => {
+    if (dayAt(e.target) && !dayAt(e.relatedTarget)) showDay(day);
+  });
+  cover.addEventListener('focusin', (e) => {
+    const c = dayAt(e.target);
+    if (c) showDay(Number(c.dataset.day));
+  });
+  cover.addEventListener('focusout', (e) => {
+    if (!dayAt(e.relatedTarget)) showDay(day);
+  });
+  cover.addEventListener('keydown', (e) => {
+    const c = dayAt(e.target);
+    const step = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }[e.key];
+    if (!c || !step) return;
+    e.preventDefault();
+    const to = el<HTMLElement>(`.heat [data-day="${Number(c.dataset.day) + step}"]`);
+    if (!to) return;
+    c.tabIndex = -1;
+    to.tabIndex = 0;
+    to.focus();
+  });
+  // The header: the extension's Settings, or (without it) the readings.
+  document.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('[data-settings]')) return void src.openSettings?.().catch(() => toast('Open Settings from Chinese Brain’s menu in the toolbar.'));
+    const r = t.closest<HTMLElement>('[data-readings]');
+    if (r) {
+      setSiteReadings(r.dataset.readings as Pron | 'off');
+      for (const b of document.querySelectorAll<HTMLElement>('[data-readings]')) b.setAttribute('aria-pressed', String(b === r));
+    }
+  });
   const q = el<HTMLInputElement>('#d2-q');
   q.addEventListener('input', () => {
     query = q.value;
-    shown = FIRST;
     render(false);
   });
   el<HTMLSelectElement>('#d2-sort').addEventListener('change', (e) => {
     sort = (e.target as HTMLSelectElement).value as Sort;
-    shown = FIRST;
     render(false);
   });
-  // More as you scroll.
-  new IntersectionObserver(
-    (es) => {
-      if (tab === 'words' && es.some((x) => x.isIntersecting) && visible.length > shown) {
-        shown += MORE;
-        render();
-      }
-    },
-    { rootMargin: '600px' },
-  ).observe(el('#d2-sentinel'));
   // Keys (not shown on the page): / search, arrows move, 1 2 3 stamp, Enter opens, Delete removes.
   document.addEventListener('keydown', (e) => {
     if (tab !== 'words' || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -863,6 +1071,11 @@ function wire() {
         query = '';
         render(false);
       }
+      return;
+    }
+    // Esc lets go of the day chosen on the heatmap.
+    if (e.key === 'Escape' && !sheet && day != null) {
+      setDay(null);
       return;
     }
     const w = sheet ? data.words.find((x) => x.w === sheetWord) : t.closest('#d2-list [data-w]') ? wordOf(t) : undefined;
@@ -897,6 +1110,33 @@ function wire() {
     if (st) return void setStatus(w, st.dataset.stamp as Status);
     if (t.closest('[data-remove]')) return void remove(w);
   });
+  const jumps = el<HTMLDialogElement>('#d2-jump');
+  jumps.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    const b = t.closest<HTMLElement>('[data-jump]');
+    if (t === jumps || b) jumps.close();
+    if (b) jump(b.dataset.jump!);
+  });
+  // Headings stick right under the bar, however tall it wraps.
+  const bar = el('#d2-bar');
+  new ResizeObserver(() => d2.style.setProperty('--bar-h', `${bar.offsetHeight}px`)).observe(bar);
+  sheet.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    closeSheet();
+  });
+  // Tab and Shift+Tab go round inside the window.
+  sheet.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const all = [...sheet.querySelectorAll<HTMLElement>('button, a[href]')].filter((x) => !(x as HTMLButtonElement).disabled && x.offsetParent);
+    const [first, last] = [all[0], all[all.length - 1]];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last?.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first?.focus();
+    }
+  });
   sheet.addEventListener('close', () => {
     sheetWord = '';
     itemEl(active)?.focus({ preventScroll: true });
@@ -907,7 +1147,11 @@ function wire() {
     const w = data.words.find((x) => x.w === sheetWord);
     if (w) renderSheet(w);
   });
-  addEventListener('resize', () => tab === 'words' && renderCover());
+  let weeks = weeksShown();
+  addEventListener('resize', () => {
+    if (tab === 'words' && weeks !== weeksShown()) renderCover();
+    weeks = weeksShown();
+  });
   // Export.
   el('#d2-exportNew').addEventListener('click', () => exportNew((text) => download(`chinese-brain-${today()}.tsv`, text, TSV)));
   el('#d2-copyNew').addEventListener('click', () =>
@@ -971,7 +1215,8 @@ async function start() {
   main.className = 'd2-main';
   document.body.classList.add('d2-page');
   // The old Dashboard's "Export & import" link, and its address: that's a page of its own now.
-  if (location.hash === '#export' || location.hash === '#import') history.replaceState(null, '', `${BASE}/import${location.search}`);
+  // The same for the old Settings page (Start over is there now).
+  if (location.hash === '#export' || location.hash === '#import' || location.pathname.replace(/\/$/, '') === `${BASE}/settings`) history.replaceState(null, '', `${BASE}/import${location.search}`);
   let picked: Source | 'signedout';
   try {
     picked = await pickSource();
@@ -997,7 +1242,7 @@ async function start() {
   document.body.classList.add('d2-app');
   const f = location.hash.slice(1);
   if (['fresh', 'learning', 'known'].includes(f)) filter = f as Filter;
-  main.append(frame(), h('dialog', { id: 'd2-sheet', class: 'sheet' }), h('dialog', { id: 'd2-reset-dlg', class: 'modal' }), h('div', { id: 'd2-toast', class: 'toast', role: 'status', 'aria-live': 'polite' }));
+  main.append(frame(), h('dialog', { id: 'd2-sheet', class: 'sheet' }), h('dialog', { id: 'd2-reset-dlg', class: 'modal' }), h('dialog', { id: 'd2-jump', class: 'modal', 'aria-label': 'Jump to' }), h('div', { id: 'd2-toast', class: 'toast', role: 'status', 'aria-live': 'polite' }));
   wire();
   data = await src.load();
   checkMilestone();

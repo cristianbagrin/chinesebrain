@@ -2179,7 +2179,7 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
   }
 
   // src/content/bridge.ts
-  var PASSED = /* @__PURE__ */ new Set(["allData", "setStatus", "getWord", "importWords", "importList", "account", "syncNow", "resetWords", "restoreList"]);
+  var PASSED = /* @__PURE__ */ new Set(["allData", "setStatus", "getWord", "importWords", "importList", "account", "syncNow", "resetWords", "restoreList", "openOptions"]);
   function signal(did) {
     location.origin === "https://chinese.cristianbagrin.com" && window === window.top && window.postMessage({ cb: "did", did }, location.origin);
   }
@@ -2193,7 +2193,7 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
         let m = d.msg;
         if (m?.type === "prefs") {
           let s = state.settings, now = Object.fromEntries(Object.keys(PAGE_PREFS).map((k) => [k, s[k]]));
-          reply({ sounds: s.sounds, pron: s.pron, version: import_browser_polyfill_min.default.runtime.getManifest().version, can: Object.keys(PAGE_PREFS), now });
+          reply({ sounds: s.sounds, pron: s.pron, version: import_browser_polyfill_min.default.runtime.getManifest().version, can: Object.keys(PAGE_PREFS), now, options: !0 });
         } else if (m?.type === "setPrefs") {
           let want = pagePrefs(m.settings);
           if (!want) return reply(void 0, "Not something the page can ask for.");
@@ -2204,7 +2204,8 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
       }
     });
     let pron2 = () => {
-      document.documentElement.dataset.cbPron !== state.settings.pron && (document.documentElement.dataset.cbPron = state.settings.pron);
+      let root = document.documentElement.dataset;
+      root.cbPron !== state.settings.pron && (root.cbPron = state.settings.pron), root.cbPinyin !== String(state.settings.pinyin) && (root.cbPinyin = String(state.settings.pinyin));
     };
     pron2(), state.onChange(pron2), document.documentElement.dataset.cbExt = import_browser_polyfill_min.default.runtime.getManifest().version, window.postMessage({ cb: "ready" }, location.origin);
   }
@@ -2953,12 +2954,11 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
 .stamp:hover { border-style: solid; color: var(--text); }
 /* Pressing answers at once; the springy curve is only for letting go. */
 .stamp:active { transform: scale(0.9); transition-duration: 0.05s; }
-.stamp.on:active { transform: rotate(-6deg) scale(0.9); }
 .stamp.fresh { border-color: color-mix(in srgb, var(--fresh) 45%, var(--line)); }
 .stamp.learning { border-color: color-mix(in srgb, var(--learning) 75%, var(--line)); }
 .stamp.known { border-color: color-mix(in srgb, var(--known) 45%, var(--line)); }
-/* A stamp that's set looks like a seal: filled, a thin inner frame, a little crooked. */
-.stamp.on { transform: rotate(-6deg); color: #fff; border-style: solid; }
+/* A stamp that's set looks like a seal: filled, a thin inner frame, standing straight. */
+.stamp.on { color: #fff; border-style: solid; }
 .stamp.fresh.on { background: var(--fresh); border-color: var(--fresh); box-shadow: inset 0 0 0 2px var(--fresh), inset 0 0 0 3px rgba(255, 255, 255, 0.6); }
 .stamp.learning.on { background: var(--learning); border-color: var(--learning); color: var(--text); box-shadow: inset 0 0 0 2px var(--learning), inset 0 0 0 3px rgba(255, 255, 255, 0.6); }
 .stamp.known.on { background: var(--known); border-color: var(--known); box-shadow: inset 0 0 0 2px var(--known), inset 0 0 0 3px rgba(255, 255, 255, 0.6); }
@@ -2972,9 +2972,9 @@ ruby.zy rt { font-size: 0.36em; opacity: 0.85; }
 .stamp.learning { --ink: var(--learning); }
 .stamp.known { --ink: var(--known); }
 @keyframes pop {
-  0% { transform: rotate(-9deg) scale(0.86); }
-  40% { transform: rotate(-5deg) scale(1.05); }
-  100% { transform: rotate(-6deg) scale(1); }
+  0% { transform: scale(0.86); }
+  40% { transform: scale(1.05); }
+  100% { transform: scale(1); }
 }
 @keyframes ink {
   from { opacity: 0.6; transform: scale(1); }

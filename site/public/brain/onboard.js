@@ -217,7 +217,8 @@
   };
 
   // site/src/pron.ts
-  var KEY = "cb-pron", root = document.documentElement;
+  var KEY = "cb-pron";
+  var root = document.documentElement;
   function sitePron() {
     let ext2 = root.dataset.cbPron;
     if (ext2 === "pinyin" || ext2 === "zhuyin") return ext2;
