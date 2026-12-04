@@ -14,9 +14,9 @@ Reads the .colpkg only; never touches Anki or its folder.
       Replays every card's review history through site/src/cbp/fsrs.ts and compares it with the memory Anki stored.
   node scripts/cbp-anki.ts live [--staging]
       Switch day: notes made on /plus join this collection from now on (meta live). Before it they go to Anki
-      (scripts/cbp-push.py --anki) and come over with the import.
+      (the old Mac push) and come over with the import.
 
-The key is CBP_PUSH_KEY in ~/.cbp-push.env, as for cbp-push.py.
+The key is CBP_PUSH_KEY in ~/.cbp-push.env.
 */
 import { readFileSync, writeFileSync, mkdtempSync, rmSync, existsSync, copyFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

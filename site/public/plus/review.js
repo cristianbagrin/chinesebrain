@@ -16,7 +16,7 @@
    click (Backspace takes it out) and dragged to move it.
    Add (the button, Shift+Cmd+Enter, or the board's Enter) keeps every picture on the site, saves db
    `notes/<card id>` and cards the word. Unsaved fields survive a reload (localStorage, per word). Until reviews move
-   here (Stage 4), the Mac's nightly hands new notes to Anki (scripts/cbp-push.py --anki). */
+   here (Stage 4), the Mac's nightly hands new notes to Anki (the old Mac push). */
 (() => {
   const RV = { notes: {}, st: {}, pics: {}, busy: {}, saving: false, shown: '', kept: {}, pending: new Set(), slot: {} };
   // a word's cards: the first is notes/<card id> (as before), the next ones notes/<card id>.2, .3…

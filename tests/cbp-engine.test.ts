@@ -1,5 +1,5 @@
 // Chinese Brain Plus engine: the places where JavaScript and Python disagree, which words.py's answers depend on.
-// The full comparison with words.py runs on real data: scripts/cbp-parity.ts, and nightly through scripts/cbp-push.py.
+// The full comparison with words.py runs on real data: scripts/cbp-parity.ts.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../site/src/cbp/engine.ts';

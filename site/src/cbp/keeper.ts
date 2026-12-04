@@ -63,15 +63,17 @@ export type JobState = {
 };
 const bangs = (r: Run) => (r?.said ?? []).filter((x) => x.startsWith('! ')).map((x) => x.slice(2));
 
-/** Every job ran when it should have, and its last run said nothing went wrong. `today` is Taipei's date; the check
- *  runs at 5:30 am, after the night's jobs, but any time of day gives the same answer. */
-export function jobIssues(s: JobState, today: string): Issue[] {
+/** Every job ran when it should have, and its last run said nothing went wrong. `today` is Taipei's date. The check runs
+ *  at 6 am on its own tick, so a night job that died with its run is still reported; `ranToday` (after 5:30 am) expects
+ *  today's night job and test, else yesterday's do. */
+export function jobIssues(s: JobState, today: string, ranToday = false): Issue[] {
   const out: Issue[] = [];
   const late = (name: string, k: string, day: string | undefined, by: string) => {
     if (!day || E.cmp(day, by) < 0) out.push({ k, line: `${name} last ran ${day ? fmt(day) : 'never'}.` });
   };
-  late('The night job', 'nightly', s.nightly?.day, E.plus(today, -1));
-  late('The morning test job', 'test', s.test?.day, E.plus(today, -1));
+  const due = ranToday ? today : E.plus(today, -1);
+  late('The night job', 'nightly', s.nightly?.day, due);
+  late('The morning test job', 'test', s.test?.day, due);
   const thisMonth = s.monthlyRun?.day?.slice(0, 7) === today.slice(0, 7) ? s.monthlyRun : null;
   for (const [r, name, k] of [[s.nightly, 'The night job', 'nightly!'], [s.test, 'The morning test job', 'test!'], [thisMonth, 'The monthly pass', 'monthly!']] as const) {
     // the monthly's own "! " lines are its checks (counted here from the files): only a failed queue review is news
@@ -208,7 +210,8 @@ export async function health(env: Env, o: { dry?: boolean; force?: boolean } = {
   const state: JobState = { nightly: await j('nightly'), test: await j('job.test'), live: await j('brain_live'), weekly: await meta(env, 'job.weekly.day'), monthly: await meta(env, 'job.monthly.month'), mtest: await meta(env, 'job.mtest.month'), unmarked, monthlyRun: await j('job.monthly') };
   const rows = (await env.CBP.prepare('SELECT model, job, calls, input, output, cache_read FROM spend WHERE month = ?').bind(today.slice(0, 7)).all<ai.SpendRow>()).results;
   const board = ((await getDoc(env as never, 'board', 'data')) ?? {}) as Record<string, unknown>;
-  const issues = [...jobIssues(state, today), ...[budgetIssue(rows, today)].filter((x): x is Issue => !!x), ...queueIssues(files, today, asks)];
+  const t = new Date(Date.now() + 8 * 3600e3), after = t.getUTCHours() * 60 + t.getUTCMinutes() >= 5 * 60 + 45;
+  const issues = [...jobIssues(state, today, after), ...[budgetIssue(rows, today)].filter((x): x is Issue => !!x), ...queueIssues(files, today, asks)];
   // the monthly pass's proposal (a Part 1–2 rule failing), while it is this month's: nobody saw it on Progress
   const al = board.alerts as { day?: string; list?: string[] } | null;
   // one he marked Done (keeper.js) stays away

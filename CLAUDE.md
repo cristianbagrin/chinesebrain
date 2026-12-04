@@ -56,14 +56,14 @@
   `/weekly`, `/monthly`, `/monthly-test` (`?force=1`), `/try-test`, `/brain-back` (`?dry=1`) (Bearer CBP_PUSH_KEY; staging's is
   CBP_STAGING_PUSH_KEY in `~/.cbp-push.env`; staging has no crons and shares production's accounts, so `brain-back` only
   dry-runs there) run them by hand.
-  The board's code lives in `site/public/plus/board` and is edited there now (`scripts/cbp-board.py` copied it from the old folder);
+  The board's code lives in `site/public/plus/board` and is edited there now ;
   `plus/runtime.js` stands in for claude.ai's database and `sample`; `plus/review.js` adds his review card beside the study card on
   the Cards page (`site/src/cbp/cards.ts`: pictures from Wikimedia Commons or drawn on Pollinations, Azure voices, media in R2; a daily
   sweep, `cards.clean`, drops media nothing points to; pictures over 200 KB are kept as a ≤1024px WebP through the
 Cloudflare Images binding, `IMAGES`, 5,000 free a month; `push/shrink` did the old ones in place on Nov 28, originals under `orig/` in R2). The Tutor pane (from the right on any page; `plus/tutor.js` from `site/src/cbp/tutor/`, server
   `tutor.ts`; Scene and Ask modes) is behind `plus.tutor`. Staging has no AI keys: it borrows production's through the `Brains` entrypoint, and its Account
   objects are production's. A Claude session he opens himself reads and writes it through the connector
-  at `/mcp/<CBP_MCP_KEY>` (tools in `plus.ts`). `scripts/cbp-push.py` is retired.
+  at `/mcp/<CBP_MCP_KEY>` (tools in `plus.ts`).
 - **Plus's shared parts** (`plus/kit.js` from `site/src/cbp/kit/`, loaded right after the board's `core.js`): `SETTINGS` (the one
   Settings panel; choices are `LAB.define(…, {scope:'account'})` in core.js, account ones saved by `site/src/cbp/settings.ts` in
   meta `settings`, which the night jobs read through `modelFor`), `KEYS` (every shortcut, rebindable: `KEYS.is(e, id)`, never
@@ -77,7 +77,7 @@ Cloudflare Images binding, `IMAGES`, 5,000 free a month; `push/shrink` did the o
   monthly (`optimize`). Every change goes through `change()` so Cmd+Z / Shift+Cmd+Z undo it. Settings › Download for Anki writes a
   legacy `.colpkg` in the browser (`review/export.ts`, sql.js in `plus/vendor`, hence `'wasm-unsafe-eval'` in PLUS_CSP). Since Nov 23
   it is `live`: notes saved on the Cards page join the collection (`anki.fromBoard`, the note type he picks there) and
-  `cbp-push.py --anki` stops. A new import (`cbp-anki.ts import <file>`) replaces the collection. Never touch his Anki.
+  the Mac's hand-off to Anki stopped. A new import (`cbp-anki.ts import <file>`) replaces the collection. Never touch his Anki.
 - **Durable Objects free tier: 5 million rows read a day across all Account objects**, and past it every page that
   touches accounts fails until 00:00 UTC. Anything called per request (auth checks, polling, each image) reads one row
   (`_who`), never a count or a scan; `_me` is for pages that show the counts.

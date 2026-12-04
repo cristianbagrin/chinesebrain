@@ -207,3 +207,12 @@ test('queue review: code\'s list, then the moves applied only to it, one hand ad
   assert.ok(q.find('點餐')[1]);
   assert.match(f.get(E.LN)!, /## Parked \(2\)/);
 });
+
+test('health at 6 am: a night job that ran yesterday but not this morning is late', () => {
+  const s = ok({ nightly: { day: KP_prev(TODAY) }, test: { day: KP_prev(TODAY) } });
+  assert.deepEqual(KP.jobIssues(s, TODAY).map((x) => x.k), []);
+  assert.deepEqual(KP.jobIssues(s, TODAY, true).map((x) => x.k), ['nightly', 'test']);
+});
+function KP_prev(d: string) {
+  return new Date(Date.parse(d + 'T00:00:00Z') - 86_400_000).toISOString().slice(0, 10);
+}

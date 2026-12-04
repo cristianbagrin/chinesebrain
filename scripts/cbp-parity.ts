@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as E from '../site/src/cbp/engine.ts';
 
-/** The engine's Files from a life/chinese folder: the same names the Mac pushes (see scripts/cbp-push.py). */
+/** The engine's Files from a life/chinese folder: the same names the Mac pushes. */
 export function filesFrom(dir: string): E.Files {
   const f: E.Files = new Map();
   const put = (name: string, path: string) => existsSync(path) && f.set(name, readFileSync(path, 'utf8'));

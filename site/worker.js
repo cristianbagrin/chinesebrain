@@ -1261,12 +1261,15 @@ export default {
   //          (src/cbp/nightly.ts: Chinese Brain marks, the finished test filed, Todoist, cards, the day's test, the
   //          snapshot) and, if it filed a monthly test, that test's lessons. (A 10 pm run until Dec 4, 2026: folded in
   //          once the marks synced live and the test moved to the morning, his call.)
+  //   6 am   the keeper's health check (src/cbp/keeper.ts), on its own run: if the night job's run dies, this still says so.
   async scheduled(event, env, ctx) {
     const t = new Date(event.scheduledTime + 8 * 3600e3), hour = t.getUTCHours();
     // Habit: one trigger every half hour (wrangler.jsonc). Each run checks the evening nudge (src/cbp/push.ts); the
     // night jobs below run only at 5 and 5:30 am.
     if (event.cron === '*/30 * * * *') {
       ctx.waitUntil(push.nudge(env, { now: event.scheduledTime }).then((r) => r && console.log('nudge', JSON.stringify(r)), (e) => console.error('nudge', e)));
+      // 6 am: the keeper's health check on its own run, so a night job that died with its invocation is still reported
+      if (hour === 6 && t.getUTCMinutes() < 30) ctx.waitUntil(keeper.health(env).then((r) => r && console.log('keeper', JSON.stringify(r)), (e) => console.error('keeper', e)));
       if (hour !== 5) return;
     }
     // (end Habit)
@@ -1278,8 +1281,6 @@ export default {
       // the monthly test, after the month's pass at 5:00; while he's halfway through a test it waits a day (to the 7th)
       if (t.getUTCDate() <= 7) todo.push(['monthly-test', () => jobs.monthlyTest(env)]);
       todo.push(['nightly', () => ownerBrain(env).then((b) => nightly.nightly(env, b))], ['monthly-test lessons', () => jobs.afterTest(env)]);
-      // the keeper's health check, after every night job (behind plus.keeper; plain code)
-      todo.push(['keeper', () => keeper.health(env)]);
     } else {
       todo.push(['essay', () => jobs.essays(env)]);
       if (t.getUTCDay() >= 1 && t.getUTCDay() <= 3) todo.push(['weekly', () => jobs.weekly(env)]);
@@ -1314,7 +1315,7 @@ async function route(request, env) {
     if (env.STAGING && !STAGING_OPEN.test(url.pathname) && !(await stagingPass(request, env))) {
       return Response.redirect(`${url.origin}/staging`, 302);
     }
-    // The Mac's push to Chinese Brain Plus (scripts/cbp-push.py) and Claude's connector: each with its own secret.
+    // The push endpoints (run by hand) and Claude's connector: each with its own secret.
     if (url.pathname.startsWith('/api/plus/push') || url.pathname.startsWith('/mcp/')) return plusMachine(request, env, url);
     // Chinese Brain Plus's pictures and sounds, by unguessable name
     if (request.method === 'GET' && url.pathname.startsWith('/api/plus/media/')) return cards.media(env, url.pathname.slice(16));

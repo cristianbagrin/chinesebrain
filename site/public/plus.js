@@ -1,5 +1,5 @@
 // Chinese Brain Plus. Shows nothing until the server says this account has the `plus` switch; anyone else gets the
-// not-found page, so the address gives nothing away. Then the board's scripts load, in order (scripts/cbp-board.py).
+// not-found page, so the address gives nothing away. Then the board's scripts load, in order.
 // With no signal it opens with the switches this device last saw, so the reviews (kept on the device) still work.
 (async () => {
   const board = document.currentScript.dataset.board.split(' ');

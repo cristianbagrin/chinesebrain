@@ -1,7 +1,7 @@
 // The taste test (Stage 2 of Chinese Brain Plus): the same study cards, test grades, essay corrections and card
 // pictures from several models, shown to Chris side by side without saying which is which. He picks the best of each.
 // Text: Claude Sonnet vs Opus (is Opus worth twice the price?); pictures: the Pollinations models his credit covers.
-// The samples come from his own board (scripts/cbp-taste.py); the models answer here, a few at a time (an hourly
+// The samples come from his own board; the models answer here, a few at a time (an hourly
 // cron and /api/plus/push/taste-run). An item with a fixed answer in `data.claude` adds it to the lineup.
 import * as AI from './ai.ts';
 
@@ -146,7 +146,7 @@ export async function results(env: Env) {
   return byJob;
 }
 
-/** The Mac sends the samples (scripts/cbp-taste.py) and who takes the test. */
+/** The Mac sends the samples and who takes the test. */
 export async function load(env: Env, body: { items?: Item[]; models?: Model[] }) {
   const st: Stmt[] = [];
   for (const it of body.items ?? []) st.push(env.CBP.prepare('INSERT OR REPLACE INTO taste_items (id, job, ord, data) VALUES (?, ?, ?, ?)').bind(it.id, it.job, it.ord, JSON.stringify(it.data)));
